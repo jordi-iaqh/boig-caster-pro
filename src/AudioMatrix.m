@@ -23,6 +23,8 @@
     if (!(self=[super initWithWindow:w])) return nil;
     w.title=@"Gestor de buses y canales de audio";w.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     w.releasedWhenClosed=NO;w.contentMinSize=NSMakeSize(1000,240);
+    // Ventana de herramienta: siempre delante de la mesa y del panel de la entrada (también flotante).
+    w.level=NSFloatingWindowLevel; w.hidesOnDeactivate=YES; w.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
     [w center];[w setFrameAutosaveName:@"BoigAudioBusManager"];
     _table=[NSTableView new];_table.usesAlternatingRowBackgroundColors=YES;_table.rowHeight=34;
     _table.intercellSpacing=NSMakeSize(2,2);

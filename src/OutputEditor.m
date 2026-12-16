@@ -80,6 +80,8 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
     CGFloat h=rec ? 375 : 590;
     NSPanel *panel=[[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,506,h) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
     panel.releasedWhenClosed=NO;
+    // Ventana de herramienta: siempre delante de la mesa y del panel de la entrada (también flotante).
+    panel.level=NSFloatingWindowLevel; panel.hidesOnDeactivate=YES; panel.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
     if (!(self=[super initWithWindow:panel])) return nil;
     _index=index; _body=panel.contentView;
     panel.title=rec ? @"Configuración de grabación" : [NSString stringWithFormat:@"Configuración de STREAM %ld",(long)index+1];

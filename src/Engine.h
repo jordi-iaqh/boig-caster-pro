@@ -144,6 +144,14 @@ NSRect BCLayerContentRect(NSDictionary *layer, double sourceW, double sourceH);
 - (void)toggleSolo:(MRInput *)input additive:(BOOL)additive;
 - (void)refreshMonitoring;
 - (float)busPeak:(NSUInteger)bus right:(BOOL)right;
+// Máster y buses (0 = Master, 1–5 = A–E): silencio, escucha en auriculares y AFL (solo tras el fader).
+- (BOOL)isBusMuted:(NSUInteger)bus;
+- (void)setBus:(NSUInteger)bus muted:(BOOL)muted;
+- (BOOL)busInHeadphones:(NSUInteger)bus;
+- (void)toggleBusHeadphones:(NSUInteger)bus;
+- (BOOL)busSoloActive:(NSUInteger)bus;
+- (void)toggleBusSolo:(NSUInteger)bus additive:(BOOL)additive;
+- (uint32_t)audibleBuses:(uint32_t)mixers;               // quita los buses silenciados de una máscara de pistas
 - (void)updateMixersFor:(MRInput *)input;                // aplica los envíos M/A–E a las pistas
 - (void)refreshHeadphones;                               // recalcula la mezcla de auriculares
 @property (nonatomic) float headphonesVolume;            // volumen general de auriculares (0..1,4)

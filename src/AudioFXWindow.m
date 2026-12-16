@@ -1,5 +1,6 @@
 // Ventana del procesador de audio de una entrada.
 #import "AudioFX.h"
+#import "VoiceClean.h"
 
 static NSColor *fxBg(void){ return [NSColor colorWithSRGBRed:.075 green:.085 blue:.115 alpha:1]; }
 static NSColor *fxPanel(void){ return [NSColor colorWithSRGBRed:.11 green:.125 blue:.165 alpha:1]; }
@@ -133,6 +134,7 @@ static const double kMinF=20, kMaxF=20000, kRange=18;
     NSPopUpButton *_type; NSTextField *_bandTitle;
     BCGRBar *_gr[3], *_agcBar, *_limBar; NSTextField *_agcText, *_meterText;
     NSTimer *_timer;
+    NSButton *_vcCheck; NSSlider *_vcSlider; NSTextField *_vcVal;
 }
 static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
 + (void)showForInput:(MRInput *)input {
@@ -154,7 +156,7 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
 - (instancetype)initWithInput:(MRInput *)input {
     obs_source_t *f=BCAudioFXFor(input,YES); if(!f) return nil;
     self=[self initWithFilter:f title:[NSString stringWithFormat:@"Audio · %ld  %@",(long)input.number,input.title] key:[NSValue valueWithNonretainedObject:input]];
-    if(self) _input=input;
+    if(self){ _input=input; [self buildVoiceRow]; }
     return self;
 }
 - (instancetype)initWithFilter:(obs_source_t *)f title:(NSString *)title key:(id)key {
@@ -165,6 +167,8 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     win.title=title;
     win.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; win.backgroundColor=fxBg();
     win.releasedWhenClosed=NO; [win center];
+    // Ventana de herramienta: siempre delante de la mesa y del panel de la entrada (también flotante).
+    win.level=NSFloatingWindowLevel; win.hidesOnDeactivate=YES; win.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(closing:) name:NSWindowWillCloseNotification object:win];
     [self build];
     _timer=[NSTimer scheduledTimerWithTimeInterval:1/15.0 target:self selector:@selector(tick) userInfo:nil repeats:YES];
@@ -261,10 +265,39 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     // ── Pie: medidores y acciones
     _meterText=[self label:@"" at:NSMakeRect(28,68,640,18) size:11.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.7]];
     _meterText.font=[NSFont monospacedDigitSystemFontOfSize:11.5 weight:NSFontWeightRegular];
-    [self label:@"Cadena: entrada → EQ → compresor multibanda → autoganancia → ganancia de salida → limitador → fader y buses. Se guarda con la sesión." at:NSMakeRect(28,50,W-56,16) size:10.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.45]];
+    [self label:@"Cadena: entrada → limpieza de voz IA → EQ → compresor multibanda → autoganancia → ganancia de salida → limitador → fader y buses. Se guarda con la sesión." at:NSMakeRect(28,50,W-56,16) size:10.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.45]];
     NSButton *reset=[NSButton buttonWithTitle:@"Restablecer todo" target:self action:@selector(resetAll:)]; reset.frame=NSMakeRect(W-330,10,150,30); [_content addSubview:reset];
     NSButton *done=[NSButton buttonWithTitle:@"Listo" target:self.window action:@selector(performClose:)]; done.frame=NSMakeRect(W-170,10,150,30); done.keyEquivalent=@"\r"; [_content addSubview:done];
     [self sync];
+}
+
+#pragma mark Limpieza de voz IA (filtro propio, el primero de la cadena)
+- (void)buildVoiceRow {
+    obs_source_t *a=_input.audioSource; if(!a) return;
+    obs_source_t *f=BCVoiceCleanFor(a,NO);
+    BOOL on=f && obs_source_enabled(f); double atten=100;
+    if(f){ obs_data_t *s=obs_source_get_settings(f); atten=obs_data_get_double(s,"atten"); obs_data_release(s); obs_source_release(f); }
+    _vcCheck=[NSButton checkboxWithTitle:@"Limpieza de voz IA" target:self action:@selector(voiceToggle:)];
+    _vcCheck.frame=NSMakeRect(28,15,170,20); _vcCheck.state=on; _vcCheck.font=[NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
+    _vcCheck.toolTip=@"DeepFilterNet: quita ruido de fondo y eco de sala de la voz. Va antes del ecualizador. Solo para voz: no la actives en música.";
+    [_content addSubview:_vcCheck];
+    [self label:@"Intensidad" at:NSMakeRect(200,17,70,16) size:11 bold:NO color:[NSColor colorWithWhite:1 alpha:.6]];
+    _vcSlider=[NSSlider sliderWithValue:atten minValue:6 maxValue:100 target:self action:@selector(voiceAtten:)];
+    _vcSlider.frame=NSMakeRect(268,16,220,18); _vcSlider.controlSize=NSControlSizeSmall; _vcSlider.continuous=YES; _vcSlider.enabled=on;
+    [_content addSubview:_vcSlider];
+    _vcVal=[self label:[NSString stringWithFormat:@"%.0f dB",atten] at:NSMakeRect(494,17,60,16) size:11 bold:NO color:NSColor.whiteColor];
+    _vcVal.font=[NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
+}
+- (void)voiceToggle:(NSButton *)b {
+    obs_source_t *f=BCVoiceCleanFor(_input.audioSource,YES); if(!f) return;
+    obs_source_set_enabled(f,b.state==NSControlStateValueOn); obs_source_release(f);
+    _vcSlider.enabled=b.state==NSControlStateValueOn;
+}
+- (void)voiceAtten:(NSSlider *)sl {
+    obs_source_t *f=BCVoiceCleanFor(_input.audioSource,YES); if(!f) return;
+    double v=round(sl.doubleValue); obs_data_t *u=obs_data_create(); obs_data_set_double(u,"atten",v);
+    obs_source_update(f,u); obs_data_release(u); obs_source_release(f);
+    _vcVal.stringValue=[NSString stringWithFormat:@"%.0f dB",v];
 }
 
 #pragma mark Valores

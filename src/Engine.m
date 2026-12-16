@@ -32,6 +32,7 @@ void BCRegisterDJFX(void);   // DJFX.m: efectos de DJ por plato
 #import "ControlSurface.h"
 #import "Grade.h"
 #import "AudioFX.h"
+#import "VoiceClean.h"
 #import "Shortcuts.h"
 #import "Engine.h"
 #import "DeckPlayer.h"
@@ -336,6 +337,8 @@ static void ensure_qt_core_application(void)
     NSMutableArray<BCWaveRecorder *> *_waves;
     NSMutableArray<NSValue *> *_isoCanvases, *_isoOutputs, *_isoEncoders;
     _Atomic(float) _auxPeaks[5][2];
+    uint32_t _mutedBuses, _hpBuses, _soloBuses;          // bits: 0 = Master, 1–5 = A–E
+    NSMutableDictionary<NSNumber *, BCBusMonitor *> *_busCues;
 }
 
 + (instancetype)shared
@@ -522,7 +525,7 @@ static struct obs_video_info make_ovi(uint32_t w, uint32_t h)
         MRLog(@"AVISO: algún módulo base no cargó (ver log)");
     obs_log_loaded_modules();
     obs_post_load_modules();
-    BCRegisterGuestInput(); BCRegisterVirtualOutput(); BCRegisterGrade(); BCRegisterAudioFX(); BCRegisterDJFX(); BCRegisterDeckPlayer(); BCRegisterGraphics(); BCRegisterTextHD(); BCRegisterCaptions(); BCRegisterNDI();
+    BCRegisterGuestInput(); BCRegisterVirtualOutput(); BCRegisterGrade(); BCRegisterAudioFX(); BCRegisterVoiceClean(); BCRegisterDJFX(); BCRegisterDeckPlayer(); BCRegisterGraphics(); BCRegisterTextHD(); BCRegisterCaptions(); BCRegisterNDI();
     BCRegisterChannelMatrix(); BCRegisterSoloMonitor(); BCRegisterFileWriters(); BCRegisterRoundLayer(); BCRegisterWhiteboard(); BCRegisterWebKit(); BCRegisterMotion();
     if ([profile[@"monitorDevice"] length]) obs_set_audio_monitoring_device([profile[@"monitorName"] UTF8String], [profile[@"monitorDevice"] UTF8String]);
 
@@ -925,6 +928,7 @@ static void listEnded(void *context, calldata_t *event)
         obs_volmeter_attach_source(inp.volmeter, inp.externalAudio ?: inp.source);
         obs_volmeter_add_callback(inp.volmeter, volmeter_cb, (__bridge void *)inp);
         [BCReturnMixer.shared tapSource:inp.externalAudio ?: inp.source];
+        BCVoiceCleanEnsure(inp.externalAudio ?: inp.source);   // limpieza de voz IA en micrófonos físicos
         inp.peakL = inp.peakR = -96;
         [self updateMixersFor:inp];
     }
@@ -1305,6 +1309,7 @@ static NSString *kindName(MRInputKind k);
     [self refreshMonitoring];
     [self updateMixersFor:input];
     obs_volmeter_attach_source(input.volmeter,input.audioSource); obs_source_release(previous);
+    BCVoiceCleanEnsure(input.audioSource);
     return YES;
 }
 - (BOOL)playListItem:(NSUInteger)index input:(MRInput *)input {
@@ -1700,7 +1705,7 @@ static NSMapTable<NSNumber *, MRInput *> *gOvlMemory;
 // Auriculares (como en vMix): sin Solo suenan las entradas marcadas para auriculares,
 // con su fader, su volumen propio de auriculares, Mute y Follow. Con Solo activo
 // solo suenan las entradas en Solo (AFL tras el fader, PFL antes), aunque estén silenciadas.
-- (BOOL)anySolo { for(MRInput *i in self.inputs) if(i.soloActive) return YES; return NO; }
+- (BOOL)anySolo { if(_soloBuses) return YES; for(MRInput *i in self.inputs) if(i.soloActive) return YES; return NO; }
 - (float)headphoneGain:(MRInput *)i solo:(BOOL)solo {
     float g;
     if(solo) g=i.soloPFL?1:[self volumeOf:i];
@@ -1716,10 +1721,46 @@ static NSMapTable<NSNumber *, MRInput *> *gOvlMemory;
         else if(i.cue) [i.cue setGain:gain];
         else i.cue=[[BCSoloMonitor alloc] initWithSource:i.audioSource gain:gain];
     }
+    // Máster y buses en auriculares: con Solo activo solo los que están en AFL.
+    if(!_busCues) _busCues=[NSMutableDictionary dictionary];
+    for(NSUInteger bus=0;bus<BCBusCount;bus++){
+        BOOL listen=solo?(_soloBuses>>bus)&1:(_hpBuses>>bus)&1;
+        if(!listen) [_busCues removeObjectForKey:@(bus)];
+        else if(_busCues[@(bus)]) [_busCues[@(bus)] setGain:self.headphonesVolume];
+        else { BCBusMonitor *m=[[BCBusMonitor alloc] initWithMix:bus gain:self.headphonesVolume]; if(m) _busCues[@(bus)]=m; }
+    }
 }
 - (void)refreshHeadphones {
     BOOL solo=[self anySolo];
     for(MRInput *i in self.inputs) if(i.cue) [i.cue setGain:[self headphoneGain:i solo:solo]];
+    for(BCBusMonitor *m in _busCues.allValues) [m setGain:self.headphonesVolume];
+}
+- (BOOL)isBusMuted:(NSUInteger)bus { return bus<BCBusCount && (_mutedBuses>>bus)&1; }
+- (BOOL)busInHeadphones:(NSUInteger)bus { return bus<BCBusCount && (_hpBuses>>bus)&1; }
+- (BOOL)busSoloActive:(NSUInteger)bus { return bus<BCBusCount && (_soloBuses>>bus)&1; }
+- (uint32_t)audibleBuses:(uint32_t)mixers { return mixers & ~_mutedBuses; }
+- (void)setBus:(NSUInteger)bus muted:(BOOL)muted {
+    if(bus>=BCBusCount) return;
+    if(muted) _mutedBuses|=1u<<bus; else _mutedBuses&=~(1u<<bus);
+    // Un bus silenciado deja de recibir a todas las entradas (sus envíos se conservan).
+    for(MRInput *i in self.inputs) if(i.volmeter) [self updateMixersFor:i];
+    [BCSoundboard.shared rerouteAll];
+}
+- (void)toggleBusHeadphones:(NSUInteger)bus {
+    if(bus>=BCBusCount) return;
+    _hpBuses^=1u<<bus; [self refreshMonitoring];
+}
+- (void)toggleBusSolo:(NSUInteger)bus additive:(BOOL)additive {
+    if(bus>=BCBusCount) return;
+    BOOL enable=!((_soloBuses>>bus)&1);
+    if(!additive){
+        // Solo exclusivo: se apagan los demás solos (de buses y de entradas).
+        if(_soloBuses&~(1u<<bus)) enable=YES;
+        for(MRInput *i in self.inputs) if(i.soloActive){ i.soloActive=NO; enable=YES; }
+        _soloBuses=0;
+    }
+    if(enable) _soloBuses|=1u<<bus; else _soloBuses&=~(1u<<bus);
+    [self refreshMonitoring];
 }
 - (void)setHeadphonesVolume:(float)v {
     _headphonesVolume=MAX(0,MIN(1.4f,v));
@@ -1731,6 +1772,7 @@ static NSMapTable<NSNumber *, MRInput *> *gOvlMemory;
     BOOL enable=!input.soloActive;
     if(!additive) {
         for(MRInput *i in self.inputs) if(i!=input && i.soloActive){enable=YES;i.soloActive=NO;}
+        if(_soloBuses){ enable=YES; _soloBuses=0; }
     }
     input.soloActive=enable;
     [self refreshMonitoring];
@@ -1754,7 +1796,7 @@ static BOOL audibleIn(MRInput *scene,MRInput *input) {
 // Pista 1 = Master, 2 = Bus A, 3 = Bus B, 4 = Bus C, 5 = Bus D, 6 = Bus E.
 - (void)updateMixersFor:(MRInput *)input
 {
-    uint32_t m = input.buses & 63;
+    uint32_t m = input.buses & 63 & ~_mutedBuses;
     if(![self followAllows:input]) m=0;
     obs_source_set_audio_mixers(input.externalAudio ?: input.source, m);
 }
@@ -2221,7 +2263,7 @@ static NSString *kindName(MRInputKind k)
     for(int channel=1;channel<=kOverlays;channel++)if([self overlayInput:channel])overlays[@(channel).stringValue]=@([self overlayInput:channel].number);
     NSMutableDictionary *memory=[NSMutableDictionary new];   // última entrada de cada overlay (botones centrales)
     for(int channel=1;channel<=kOverlays;channel++)if([self overlayMemory:channel])memory[@(channel).stringValue]=@([self overlayMemory:channel].number);
-    NSDictionary *preset = @{@"overlays":overlays,@"overlayMemory":memory,@"ftb":@(self.ftbActive),@"format": @"mesa-realizacion-preset", @"version": @1, @"inputs": ins,
+    NSDictionary *preset = @{@"overlays":overlays,@"overlayMemory":memory,@"ftb":@(self.ftbActive),@"busMute":@(_mutedBuses & ~1u),@"busHeadphones":@(_hpBuses),@"format": @"mesa-realizacion-preset", @"version": @1, @"inputs": ins,
                              @"preview": @(self.previewInput.number), @"program": @(self.programInput.number),
                              @"transitionMs": @(self.transitionMs), @"transitionButtons": buttons};
     return [BCPresetMedia relativeIfNeeded:preset directory:path.stringByDeletingLastPathComponent];
@@ -2267,6 +2309,7 @@ static NSString *kindName(MRInputKind k)
     if (e[@"position"]) [i applyPosition:e[@"position"]];
     if ([MREngine.isoFormats containsObject:e[@"isoFormat"] ?: @""]) i.isoFormat=e[@"isoFormat"];
     loadFilters(i.source,e[@"filters"]); BCEnsureHouseLUTs(i); if (i.externalAudio) loadFilters(i.externalAudio,e[@"micFilters"]);
+    BCVoiceCleanEnsure(i.audioSource);
     if ([e[@"mono"] boolValue]) obs_source_set_flags(i.audioSource,obs_source_get_flags(i.audioSource)|OBS_SOURCE_FLAG_FORCE_MONO);
     if (e[@"balance"]) obs_source_set_balance_value(i.audioSource,[e[@"balance"] floatValue]);
     obs_source_set_sync_offset(i.audioSource,[e[@"sync"] longLongValue]);
@@ -2332,6 +2375,10 @@ static NSString *kindName(MRInputKind k)
         if(item)[self setOverlayMemory:channel input:item];
     }
     if(self.ftbActive!=[p[@"ftb"] boolValue])[self fadeToBlack];
+    // Silencio de buses A–E y escucha de buses (el Master nunca se abre silenciado: no se corta una emisión por sorpresa).
+    _mutedBuses=[p[@"busMute"] unsignedIntValue] & 62; _hpBuses=[p[@"busHeadphones"] unsignedIntValue] & 63; _soloBuses=0;
+    for(MRInput *i in self.inputs) if(i.volmeter) [self updateMixersFor:i];
+    [self refreshMonitoring];
     [self renumberInputsByPosition];   // el número de cada caja es su posición: 1, 2, 3…
     return YES;
 }
@@ -2755,8 +2802,8 @@ static void bcRemoveAllFilters(obs_source_t *source)
         }
         if (![c[@"listFiles"] isEqual:e[@"listFiles"]] || ![c[@"repeatList"] isEqual:e[@"repeatList"]])
             [self changeList:e[@"listFiles"] ?: @[] repeat:[e[@"repeatList"] boolValue] input:i];
-        if (![c[@"filters"] isEqual:e[@"filters"]]) { bcRemoveAllFilters(i.source); loadFilters(i.source, e[@"filters"]); BCEnsureHouseLUTs(i); }
-        if (i.externalAudio && ![c[@"micFilters"] isEqual:e[@"micFilters"]]) { bcRemoveAllFilters(i.externalAudio); loadFilters(i.externalAudio, e[@"micFilters"]); }
+        if (![c[@"filters"] isEqual:e[@"filters"]]) { bcRemoveAllFilters(i.source); loadFilters(i.source, e[@"filters"]); BCEnsureHouseLUTs(i); BCVoiceCleanEnsure(i.audioSource); }
+        if (i.externalAudio && ![c[@"micFilters"] isEqual:e[@"micFilters"]]) { bcRemoveAllFilters(i.externalAudio); loadFilters(i.externalAudio, e[@"micFilters"]); BCVoiceCleanEnsure(i.externalAudio); }
         uint32_t flags = obs_source_get_flags(i.audioSource);
         obs_source_set_flags(i.audioSource, [e[@"mono"] boolValue] ? (flags | OBS_SOURCE_FLAG_FORCE_MONO) : (flags & ~OBS_SOURCE_FLAG_FORCE_MONO));
         if (e[@"balance"]) obs_source_set_balance_value(i.audioSource, [e[@"balance"] floatValue]);

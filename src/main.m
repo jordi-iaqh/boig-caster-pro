@@ -12,6 +12,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import "Grade.h"
 #import "AudioFX.h"
+#import "VoiceClean.h"
 #import "GuestInput.h"
 #import "Slides.h"
 #import "Teleprompter.h"
@@ -245,6 +246,48 @@ static void run_selftest_audiofx(void)
     MREngine *e=[MREngine shared]; NSString *err=nil;
     if(![e startWithError:&err]){fprintf(stderr,"AUDIOFX FAIL start\n");exit(2);}
     BOOL ok=BCAudioFXSelfTest();
+    ok&=BCVoiceCleanSelfTest();
+    {   // Máster y buses: el silencio quita la pista sin perder el envío; AFL y AUR abren la escucha del bus.
+        MRInput *t=[e addInputKind:MRInputKindAudio title:@"Bus prueba" settings:@{@"device_id":@"default"}];
+        BOOL bok=NO;
+        if(t){
+            t.buses=1|2; [e updateMixersFor:t];
+            uint32_t before=obs_source_get_audio_mixers(t.audioSource);
+            [e setBus:1 muted:YES]; uint32_t muted=obs_source_get_audio_mixers(t.audioSource);
+            [e setBus:1 muted:NO]; uint32_t after=obs_source_get_audio_mixers(t.audioSource);
+            [e toggleBusHeadphones:0]; [e toggleBusSolo:1 additive:NO];
+            BOOL solo=[e busSoloActive:1] && [e busInHeadphones:0];
+            [e toggleBusSolo:1 additive:NO]; [e toggleBusHeadphones:0];
+            bok=before==3 && muted==1 && after==3 && t.buses==3 && solo && ![e busSoloActive:1];
+            fprintf(stderr,"BUSES mezclas %u → silencio A %u → %u · AFL/AUR %s\n",before,muted,after,solo?"sí":"no");
+            [e removeInput:t];
+        }
+        fprintf(stderr,bok?"BUSES OK\n":"BUSES FAIL\n"); ok&=bok;
+    }
+    {   // Limpieza automática: activada en el primer micrófono físico, desactivada en uno virtual.
+        AudioObjectPropertyAddress pa={kAudioHardwarePropertyDevices,kAudioObjectPropertyScopeGlobal,kAudioObjectPropertyElementMain};
+        UInt32 sz=0; AudioObjectGetPropertyDataSize(kAudioObjectSystemObject,&pa,0,NULL,&sz);
+        AudioObjectID devs[128]; if(sz>sizeof devs) sz=sizeof devs; AudioObjectGetPropertyData(kAudioObjectSystemObject,&pa,0,NULL,&sz,devs);
+        NSString *phys=nil,*virt=nil;
+        for(UInt32 k=0;k<sz/4;k++){
+            AudioObjectPropertyAddress ia={kAudioDevicePropertyStreams,kAudioObjectPropertyScopeInput,kAudioObjectPropertyElementMain}; UInt32 ss=0;
+            if(AudioObjectGetPropertyDataSize(devs[k],&ia,0,NULL,&ss)||!ss) continue;
+            UInt32 t=0,ts=4; AudioObjectPropertyAddress ta={kAudioDevicePropertyTransportType,kAudioObjectPropertyScopeGlobal,kAudioObjectPropertyElementMain};
+            AudioObjectGetPropertyData(devs[k],&ta,0,NULL,&ts,&t);
+            CFStringRef u=NULL; UInt32 us=sizeof u; AudioObjectPropertyAddress ua={kAudioDevicePropertyDeviceUID,kAudioObjectPropertyScopeGlobal,kAudioObjectPropertyElementMain};
+            if(AudioObjectGetPropertyData(devs[k],&ua,0,NULL,&us,&u)||!u) continue;
+            NSString *uid=CFBridgingRelease(u);
+            if(t==kAudioDeviceTransportTypeVirtual||t==kAudioDeviceTransportTypeAggregate){ if(!virt) virt=uid; } else if(t&&!phys) phys=uid;
+        }
+        BOOL (^state)(NSString *,BOOL *)=^BOOL(NSString *uid,BOOL *on){
+            MRInput *m=[e addInputKind:MRInputKindAudio title:@"Micro prueba" settings:@{@"device_id":uid}];
+            obs_source_t *f=m?BCVoiceCleanFor(m.audioSource,NO):NULL; if(!f) return NO;
+            *on=obs_source_enabled(f); obs_source_release(f); [e removeInput:m]; return YES; };
+        BOOL on=NO, vok=YES, pok=YES;
+        if(phys){ pok=state(phys,&on) && on; fprintf(stderr,"VOZIA micro físico %s: %s\n",phys.UTF8String,pok?"activada":"FAIL"); }
+        if(virt){ vok=state(virt,&on) && !on; fprintf(stderr,"VOZIA micro virtual %s: %s\n",virt.UTF8String,vok?"desactivada":"FAIL"); }
+        ok&=pok&&vok;
+    }
     // Renumeración por posición y LUTs de la casa.
     MRInput *a=[e addInputKind:MRInputKindColour title:@"Uno" settings:@{@"color":@(0xFF3366CC)}];
     MRInput *b=[e addInputKind:MRInputKindColour title:@"Dos" settings:@{@"color":@(0xFF33CC66)}];

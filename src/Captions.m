@@ -328,6 +328,7 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
 }
 - (void)buildPanel {
     NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 760, 600) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
+    w.level=NSFloatingWindowLevel; w.hidesOnDeactivate=YES; w.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
     w.title = @"Subtítulos en directo"; w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; [w center]; w.delegate = self;
     NSView *v = w.contentView;
     _toggle = [NSButton buttonWithTitle:@"" target:self action:@selector(toggleClicked:)]; _toggle.frame = NSMakeRect(16, 546, 300, 36); [v addSubview:_toggle];

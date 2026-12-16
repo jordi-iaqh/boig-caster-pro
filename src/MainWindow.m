@@ -471,6 +471,7 @@ static CGFloat vuX(float db, CGFloat w) { return w * (MAX(-60.f, MIN(0.f, db)) +
 
 @interface MRMeter : NSView
 @property (nonatomic) float l, r; // dBFS
+@property (nonatomic) BOOL horizontal;   // barras de izquierda a derecha (filas de buses)
 @end
 @implementation MRMeter
 - (void)drawRect:(NSRect)rect
@@ -480,6 +481,18 @@ static CGFloat vuX(float db, CGFloat w) { return w * (MAX(-60.f, MIN(0.f, db)) +
     NSRectFill(self.bounds);
     CGFloat w = (self.bounds.size.width - 1) / 2, H = self.bounds.size.height;
     float vals[2] = {self.l, self.r};
+    if (self.horizontal) {
+        CGFloat W = self.bounds.size.width, h = (H - 1) / 2;
+        NSGradient *g = [[NSGradient alloc] initWithColorsAndLocations:mrGreen, 0.0, RGB(220, 200, 40), 0.8, mrRed, 1.0, nil];
+        for (int i = 0; i < 2; i++) {
+            float db = MAX(-60.0f, MIN(0.0f, vals[i]));
+            NSRect bar = NSMakeRect(0, i * (h + 1), W * (db + 60) / 60.0, h);
+            [NSGraphicsContext saveGraphicsState]; NSRectClip(bar);
+            [g drawInRect:NSMakeRect(0, i * (h + 1), W, h) angle:0];
+            [NSGraphicsContext restoreGraphicsState];
+        }
+        return;
+    }
     for (int i = 0; i < 2; i++) {
         float db = MAX(-60.0f, MIN(0.0f, vals[i]));
         CGFloat h = H * (db + 60) / 60.0;
@@ -526,6 +539,20 @@ static CGFloat vuX(float db, CGFloat w) { return w * (MAX(-60.f, MIN(0.f, db)) +
 @property(nonatomic) BOOL headphones;   // tira de salida de auriculares
 @property(nonatomic) BOOL djCaster;     // tira del máster de DJ Caster
 @property(nonatomic,copy) void (^openAudio)(void);
+- (void)enableBusControls;   // Master: silencio, AFL y auriculares
+@end
+
+// Buses que se ven en la mesa (bit 0 = Master, 1–5 = A–E): las entradas solo muestran esos envíos.
+static uint32_t gVisibleBuses = 7;
+
+// Fila compacta de un bus auxiliar (A–E): nombre, nivel, medidor horizontal y M · AFL · AUR.
+@interface MRBusRow : NSView
+@property(nonatomic) NSUInteger bus;
+@property(nonatomic,strong) NSTextField *name, *reading;
+@property(nonatomic,strong) MRMeter *meter;
+@property(nonatomic,strong) MRButton *muteBtn, *soloBtn, *hpBtn;
+- (instancetype)initWithBus:(NSUInteger)bus;
+- (void)refresh;
 @end
 
 @interface MRMainWindowController : NSWindowController <NSWindowDelegate>
@@ -960,6 +987,20 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
     }
     return self;
 }
+- (void)enableBusControls
+{
+    NSUInteger bus=self.outputBus;
+    _muteBtn=[MRButton title:@"M" handler:^(MRButton *b){ MREngine *e=MREngine.shared; [e setBus:bus muted:![e isBusMuted:bus]]; }];
+    _soloBtn=[MRButton title:@"AFL" handler:^(MRButton *b){ [MREngine.shared toggleBusSolo:bus additive:NO]; }];
+    _soloBtn.rightHandler=^(MRButton *b,NSEvent *ev){ [MREngine.shared toggleBusSolo:bus additive:YES]; };
+    _hpBtn=[MRButton title:@"AUR" handler:^(MRButton *b){ [MREngine.shared toggleBusHeadphones:bus]; }];
+    _muteBtn.toolTip=bus?@"Silenciar este bus (las entradas conservan sus envíos)":@"Silenciar el Master: deja de sonar en emisión, grabación y salida del Master";
+    _soloBtn.toolTip=@"AFL: escuchar solo esta mezcla en auriculares. Clic derecho para sumarla a otras escuchas.";
+    _hpBtn.toolTip=@"Escuchar esta mezcla en auriculares junto con lo demás";
+    _muteBtn.onColour=mrRed; _soloBtn.onColour=mrOrange; _hpBtn.onColour=mrBlue;
+    for(MRButton *b in @[_muteBtn,_soloBtn,_hpBtn]){ b.fontSize=10; [self addSubview:b]; }
+    [self setFrameSize:self.frame.size];
+}
 - (void)setHeadphones:(BOOL)on
 {
     _headphones=on;
@@ -1010,7 +1051,10 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
     }
     _gearBtn.frame=NSMakeRect(W-21,2,18,17);
     _reading.frame=NSMakeRect(2,20,W-4,14);
-    CGFloat top = 40, bottom = self.input ? 50 : 10;
+    NSMutableArray<MRButton *> *shown=[NSMutableArray array];
+    for(NSUInteger k=0;k<_busBtns.count;k++){ BOOL vis=(gVisibleBuses>>k)&1; _busBtns[k].hidden=!vis; if(vis) [shown addObject:_busBtns[k]]; }
+    NSUInteger rows=(shown.count+2)/3;
+    CGFloat top = 40, bottom = self.input ? 4+23*rows : (!self.headphones && _muteBtn ? 74 : 10);
     _fader.frame = NSMakeRect(self.headphones?(W-22)/2:4, top, 22, MAX(1,H - top - bottom));
     _meter.frame=NSMakeRect(self.input?30:16,top+4,self.input?14:W-32,MAX(1,H-top-bottom-8));
     if (self.input) {
@@ -1020,8 +1064,10 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
         _followBtn.frame=NSMakeRect(47,top+46,bw,20);
         _hpBtn.frame=NSMakeRect(47,top+69,bw,20);
         CGFloat w=(W-12)/3;
-        for(NSUInteger k=0;k<_busBtns.count;k++)
-            _busBtns[k].frame=NSMakeRect(3+(k%3)*(w+3),H-(k<3?46:24),w,20);
+        for(NSUInteger k=0;k<shown.count;k++)
+            shown[k].frame=NSMakeRect(3+(k%3)*(w+3),H-23*(rows-k/3)-1,w,20);
+    } else if (!self.headphones && _muteBtn) {
+        _muteBtn.frame=NSMakeRect(4,H-70,W-8,20); _soloBtn.frame=NSMakeRect(4,H-47,W-8,20); _hpBtn.frame=NSMakeRect(4,H-24,W-8,20);
     }
 }
 - (void)refresh
@@ -1049,6 +1095,7 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
         NSString *dev=[BCBusOutputs.shared deviceNameForBus:self.outputBus], *err=[BCBusOutputs.shared errorForBus:self.outputBus];
         NSString *tip=err ?: dev ? [@"Sale por " stringByAppendingString:dev] : @"Sin salida física. Elige un dispositivo en Configuración → Salidas de audio.";
         if(![self.name.toolTip isEqual:tip]) self.name.toolTip=tip;
+        if(self.muteBtn){ self.muteBtn.on=[e isBusMuted:self.outputBus]; self.soloBtn.on=[e busSoloActive:self.outputBus]; self.hpBtn.on=[e busInHeadphones:self.outputBus]; }
     } else {
         BOOL muted = [e isMuted:self.input];
         BOOL fresh = NSProcessInfo.processInfo.systemUptime - self.input.peakTime < .35;
@@ -1069,6 +1116,54 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
     }
     self.reading.stringValue=db<=-60?@"−∞ dB":[NSString stringWithFormat:@"%.1f dB",db];
     self.meter.needsDisplay = YES;
+}
+@end
+
+@implementation MRBusRow
+- (BOOL)isFlipped { return YES; }
+- (instancetype)initWithBus:(NSUInteger)bus
+{
+    if(!(self=[super initWithFrame:NSMakeRect(0,0,150,44)])) return nil;
+    _bus=bus;
+    _name=mkLabel([@"Bus " stringByAppendingString:BCBusOutputs.busLetters[bus]],10,mrBlue); [self addSubview:_name];
+    _reading=mkLabel(@"−∞",9,mrDim); _reading.alignment=NSTextAlignmentRight;
+    _reading.font=[NSFont monospacedDigitSystemFontOfSize:9 weight:NSFontWeightRegular]; [self addSubview:_reading];
+    _meter=[MRMeter new]; _meter.horizontal=YES; [self addSubview:_meter];
+    _muteBtn=[MRButton title:@"M" handler:^(MRButton *b){ MREngine *e=MREngine.shared; [e setBus:bus muted:![e isBusMuted:bus]]; }];
+    _soloBtn=[MRButton title:@"AFL" handler:^(MRButton *b){ [MREngine.shared toggleBusSolo:bus additive:NO]; }];
+    _soloBtn.rightHandler=^(MRButton *b,NSEvent *ev){ [MREngine.shared toggleBusSolo:bus additive:YES]; };
+    _hpBtn=[MRButton title:@"AUR" handler:^(MRButton *b){ [MREngine.shared toggleBusHeadphones:bus]; }];
+    _muteBtn.toolTip=@"Silenciar este bus (las entradas conservan sus envíos)";
+    _soloBtn.toolTip=@"AFL: escuchar solo este bus en auriculares. Clic derecho para sumarlo a otras escuchas.";
+    _hpBtn.toolTip=@"Escuchar este bus en auriculares junto con lo demás";
+    _muteBtn.onColour=mrRed; _soloBtn.onColour=mrOrange; _hpBtn.onColour=mrBlue;
+    for(MRButton *b in @[_muteBtn,_soloBtn,_hpBtn]){ b.fontSize=9.5; [self addSubview:b]; }
+    return self;
+}
+- (void)setFrameSize:(NSSize)sz
+{
+    [super setFrameSize:sz];
+    CGFloat W=sz.width, H=sz.height, bw=30, x=W-3*bw-8;
+    _name.frame=NSMakeRect(6,3,x-6,14);
+    _muteBtn.frame=NSMakeRect(x,2,bw,18); _soloBtn.frame=NSMakeRect(x+bw+2,2,bw,18); _hpBtn.frame=NSMakeRect(x+2*(bw+2),2,bw,18);
+    CGFloat my=MIN(H-10,26);
+    _reading.frame=NSMakeRect(W-40,my-2,36,12);
+    _meter.frame=NSMakeRect(6,my,W-50,7);
+}
+- (void)refresh
+{
+    MREngine *e=MREngine.shared;
+    BOOL muted=[e isBusMuted:_bus];
+    _meter.l=muted?-96:[e busPeak:_bus right:NO]; _meter.r=muted?-96:[e busPeak:_bus right:YES]; _meter.needsDisplay=YES;
+    float db=MAX(_meter.l,_meter.r); _reading.stringValue=muted?@"mute":db<=-60?@"−∞":[NSString stringWithFormat:@"%.0f",db];
+    _muteBtn.on=muted; _soloBtn.on=[e busSoloActive:_bus]; _hpBtn.on=[e busInHeadphones:_bus];
+    NSString *dev=[BCBusOutputs.shared deviceNameForBus:_bus], *err=[BCBusOutputs.shared errorForBus:_bus];
+    NSString *tip=err ?: dev ? [@"Sale por " stringByAppendingString:dev] : @"Sin salida física. Elige un dispositivo en Configuración → Salidas de audio.";
+    if(![_name.toolTip isEqual:tip]) _name.toolTip=tip;
+}
+- (void)drawRect:(NSRect)dirty
+{
+    [[NSColor colorWithWhite:1 alpha:.06] setFill]; NSRectFill(NSMakeRect(4,NSHeight(self.bounds)-1,NSWidth(self.bounds)-8,1));
 }
 @end
 
@@ -1193,6 +1288,7 @@ BOOL BCQuitConfirmed = NO;   // cierre ya confirmado (o pedido por la propia app
     NSDictionary *_layoutSettings;
     BCControlSurface *_midi;
     NSMutableArray<MRStrip *> *_strips;
+    NSView *_busRack; NSMutableArray<MRBusRow *> *_busRows;   // buses A–E en una sola columna
     MRButton *_recBtn, *_streamBtn, *_mcBtn, *_ftbBtn, *_addBtn;
     NSArray<MRButton *> *_panelShortcuts; CGFloat _panelShortcutsX;
     MRTBar *_tbar;
@@ -1698,7 +1794,7 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
     CGFloat by = top + 22 + vidH + timesH + 6;
     CGFloat bh = H - 52 - by - 4;
     NSUInteger outStrips=0; for(MRStrip *strip in _strips) if(!strip.input) outStrips++;
-    CGFloat mixW = MIN(W * 0.40, 68*outStrips + 13 + 106 * MAX(1, (CGFloat)(_strips.count - outStrips)));
+    CGFloat mixW = MIN(W * 0.40, 68*outStrips + (_busRows.count?156:0) + 13 + 106 * MAX(1, (CGFloat)(_strips.count - outStrips)));
     BOOL audioHidden=_audioHidden && !_mixWindow;
     mixW = (_mixWindow || audioHidden)?0:MAX(mixW,190);
     CGFloat gridW=W-mixW-18; CGFloat barW=MIN(476,gridW*.62);
@@ -1810,9 +1906,13 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
 - (void)layoutMixer
 {
     CGFloat H=MAX(160,_mixScroll.contentSize.height),x=0;
-    for(NSUInteger bus=0;bus<=BCBusCount;bus++) for(MRStrip *strip in _strips) if(!strip.input && !strip.djCaster && (bus==BCBusCount?strip.headphones:(!strip.headphones && strip.outputBus==bus))){
-        strip.frame=NSMakeRect(x,0,66,H); x+=68;
+    for(MRStrip *strip in _strips) if(!strip.input && !strip.djCaster && !strip.headphones){ strip.frame=NSMakeRect(x,0,66,H); x+=68; }
+    if(_busRows.count){
+        _busRack.frame=NSMakeRect(x,0,150,H); x+=156;
+        CGFloat rh=MIN(52,MAX(36,(H-8)/_busRows.count));
+        for(NSUInteger k=0;k<_busRows.count;k++) _busRows[k].frame=NSMakeRect(0,4+k*rh,150,rh);
     }
+    for(MRStrip *strip in _strips) if(strip.headphones){ strip.frame=NSMakeRect(x,0,66,H); x+=68; }
     x+=5;
     for(MRStrip *strip in _strips) if(strip.djCaster) {strip.frame=NSMakeRect(x,0,74,H); x+=76;}
     for(MRStrip *strip in _strips) if(strip.input) {strip.frame=NSMakeRect(x,0,104,H); x+=106;}
@@ -1845,7 +1945,16 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
     for (MRStrip *s in _strips) [s removeFromSuperview];
     [_strips removeAllObjects];
     __weak MRMainWindowController *weakOwner=self;
+    // Buses que se ven: Master, A y B siempre; C–E cuando alguna entrada los usa o tienen salida física.
+    NSDictionary *outputs=MREngine.generalSettings[@"busOutputs"];
+    gVisibleBuses=7;
+    for(NSUInteger bus=3;bus<BCBusCount;bus++){
+        BOOL used=[outputs[BCBusOutputs.busNames[bus]][@"uid"] length]>0;
+        for(MRInput *inp in e.inputs) if([inp onBus:bus]) used=YES;
+        if(used) gVisibleBuses|=1u<<bus;
+    }
     MRStrip *m = [[MRStrip alloc] initWithInput:nil];
+    [m enableBusControls];
     [_mix addSubview:m];
     [_strips addObject:m];
     for (MRInput *inp in e.inputs) {
@@ -1856,16 +1965,14 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
         [_mix addSubview:s];
         [_strips addObject:s];
     }
-    // Buses auxiliares: A y B siempre; C–E cuando alguna entrada los usa o tienen salida física.
-    NSDictionary *outputs=MREngine.generalSettings[@"busOutputs"];
-    for(NSUInteger bus=1;bus<BCBusCount;bus++){
-        BOOL used=bus<=2 || [outputs[BCBusOutputs.busNames[bus]][@"uid"] length];
-        for(MRInput *inp in e.inputs) if([inp onBus:bus]) used=YES;
-        if(!used) continue;
-        MRStrip *strip=[[MRStrip alloc] initWithInput:nil];strip.outputBus=bus;
-        strip.name.stringValue=[@"Bus " stringByAppendingString:BCBusOutputs.busLetters[bus]];strip.name.textColor=mrBlue;
-        [_mix addSubview:strip];[_strips addObject:strip];
+    // Buses auxiliares A–E: filas compactas en una sola columna.
+    [_busRack removeFromSuperview];
+    _busRack=[[MRFlippedPanel alloc] initWithFrame:NSZeroRect]; _busRack.wantsLayer=YES; _busRack.layer.backgroundColor=mrPanel.CGColor; styleCard(_busRack);
+    _busRows=[NSMutableArray array];
+    for(NSUInteger bus=1;bus<BCBusCount;bus++) if((gVisibleBuses>>bus)&1){
+        MRBusRow *row=[[MRBusRow alloc] initWithBus:bus]; [_busRack addSubview:row]; [_busRows addObject:row];
     }
+    [_mix addSubview:_busRack];
     MRStrip *hp=[[MRStrip alloc] initWithInput:nil];hp.headphones=YES;
     hp.name.stringValue=@"Auric.";hp.name.toolTip=@"Auriculares";hp.name.textColor=mrOrange;
     [_mix addSubview:hp];[_strips addObject:hp];
@@ -2612,6 +2719,7 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
     [e refreshRecordingState];
     for (MRTile *t in _tiles) [t refresh];
     for (MRStrip *s in _strips) [s refresh];
+    for (MRBusRow *r in _busRows) [r refresh];
     _pvwLabel.stringValue = e.previewInput ? [NSString stringWithFormat:@"PREVIEW    /    %02ld    %@", (long)e.previewInput.number, e.previewInput.title] : @"Preview";
     _pgmLabel.stringValue = e.programInput ? [NSString stringWithFormat:@"PROGRAMA    /    %02ld    %@", (long)e.programInput.number, e.programInput.title] : @"Programa";
     for (int i = 0; i < 8; i++) _pvwOverlayButtons[i].on = [e overlayInput:i + 1] != nil;

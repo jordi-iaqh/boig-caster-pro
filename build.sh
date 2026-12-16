@@ -17,6 +17,8 @@ ditto "$ROOT/resources/LUTs" "$OUT/Contents/Resources/LUTs"
 rm -rf "$OUT/Contents/Resources/Rotulos"; ditto "$ROOT/resources/Rotulos" "$OUT/Contents/Resources/Rotulos"
 cp "$ROOT/resources/BoigCaster.icns" "$ROOT/resources/grade.effect" "$ROOT/resources/GuestHost.html" "$ROOT/resources/GuestFrames.js" "$ROOT/resources/ReturnHost.html" "$ROOT/resources/ReturnAudio.js" "$ROOT/resources/Web/"* "$OUT/Contents/Resources/"
 cp "$ROOT/resources/Info.plist" "$OUT/Contents/Info.plist"
+# Limpieza de voz IA: modelo DeepFilterNet 3 (MIT/Apache).
+cp "$ROOT/thirdparty/deepfilternet/DeepFilterNet3_onnx.tar.gz" "$OUT/Contents/Resources/"
 # CEF (navegador/VDO.Ninja) busca sus procesos auxiliares con el nombre del ejecutable principal:
 # "MesaRealizacion Helper (GPU).app", etc. Se crean a partir de los "OBS Helper" oficiales.
 FW="$OUT/Contents/Frameworks"
@@ -77,7 +79,7 @@ clang -target arm64-apple-macos13.0 -Werror=unguarded-availability-new -fobjc-ar
   -F"$V/obs33/Frameworks" -framework libobs \
   -framework Cocoa -framework WebKit -framework QuartzCore -framework AVFoundation -framework CoreMediaIO -framework CoreVideo -framework CoreMedia -framework CoreAudio -framework CoreMIDI -framework AudioToolbox -framework Security -framework Network -framework IOKit -framework UniformTypeIdentifiers -framework PDFKit -framework Speech -framework CryptoKit -framework SystemExtensions -lz "${SWIFT_LIBS[@]}" \
   -Wl,-rpath,@executable_path/../Frameworks \
-  "$ROOT"/src/*.m "$ROOT/build/native/LicenseCrypto.o" "${MUX_OBJECTS[@]}" -o "$ROOT/build/native/MesaRealizacion"
+  "$ROOT"/src/*.m "$ROOT/build/native/LicenseCrypto.o" "$ROOT/thirdparty/deepfilternet/libdf.a" -framework Accelerate "${MUX_OBJECTS[@]}" -o "$ROOT/build/native/MesaRealizacion"
 mkdir -p "$OUT/Contents/Helpers"
 # IA local (opcional): motores llama.cpp / whisper.cpp (MIT) dentro de la app; los modelos se descargan aparte.
 for b in llama-server whisper-server; do install -m 755 "$ROOT/resources/bin/$b" "$OUT/Contents/Helpers/$b"; done

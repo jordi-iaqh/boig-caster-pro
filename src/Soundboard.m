@@ -746,7 +746,7 @@ static void sbSeekNow(BCSBPlayer *p, int64_t ms) {   // reproductor de lista: sa
         if (cueCard.length) { BCSBFeed *f = [BCSBCards.shared attach:p->src toCard:cueCard]; if (f) [p->feeds addObject:[NSValue valueWithPointer:f]]; }
         return;
     }
-    obs_source_set_audio_mixers(p->src, (uint32_t)[sec[@"buses"] unsignedIntegerValue] & 0x3f);
+    obs_source_set_audio_mixers(p->src, [MREngine.shared audibleBuses:(uint32_t)[sec[@"buses"] unsignedIntegerValue] & 0x3f]);
     NSString *card = [sec[@"card"] isKindOfClass:NSString.class] ? sec[@"card"] : @"";
     BOOL soloAfl = afl && !cueCard.length;
     if (self.soloMasterUID.length && ([sec[@"buses"] unsignedIntegerValue] & 1)) {

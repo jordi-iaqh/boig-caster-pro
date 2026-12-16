@@ -271,6 +271,7 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
                                                 backing:NSBackingStoreBuffered defer:NO];
     if (!(self = [super initWithWindow:w])) return nil;
     w.title = @"Asistente Boig · IA local"; w.releasedWhenClosed = NO; w.delegate = self;
+    w.level=NSFloatingWindowLevel; w.hidesOnDeactivate=YES; w.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
     w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; w.backgroundColor = [NSColor colorWithWhite:.09 alpha:1];
     NSView *v = w.contentView;
     NSTextField *h = mk(@"✦ Asistente Boig", 18, NSFontWeightBold, NSColor.whiteColor); h.frame = NSMakeRect(20, 540, 400, 26); [v addSubview:h];
