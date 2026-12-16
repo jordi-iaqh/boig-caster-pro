@@ -1,0 +1,41 @@
+--- a/OBSSwapChain.swift
++++ b/OBSSwapChain.swift
+@@ -45,7 +45,7 @@
+         self.layer.framebufferOnly = false
+         self.layer.device = device.device
+         self.layer.drawableSize = CGSize(width: viewSize.width, height: viewSize.height)
+-        self.layer.pixelFormat = .bgra8Unorm_srgb
++        self.layer.pixelFormat = .bgra8Unorm
+         self.layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+         self.layer.wantsExtendedDynamicRangeContent = false
+         self.layer.edrMetadata = nil
+--- a/metal-swapchain.swift
++++ b/metal-swapchain.swift
+@@ -202,7 +202,7 @@
+             }
+         default:
+             if swapChain.colorRange != .sdr {
+-                swapChain.layer.pixelFormat = .bgra8Unorm_srgb
++                swapChain.layer.pixelFormat = .bgra8Unorm
+                 swapChain.layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+                 swapChain.layer.wantsExtendedDynamicRangeContent = false
+                 swapChain.layer.edrMetadata = nil
+@@ -212,7 +212,7 @@
+         }
+     } else {
+         if swapChain.colorRange != .sdr {
+-            swapChain.layer.pixelFormat = .bgra8Unorm_srgb
++            swapChain.layer.pixelFormat = .bgra8Unorm
+             swapChain.layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+             swapChain.layer.wantsExtendedDynamicRangeContent = false
+             swapChain.layer.edrMetadata = nil
+@@ -239,7 +239,8 @@
+             height: Int(swapChain.layer.drawableSize.height),
+             mipmapped: false)
+ 
+-        descriptor.usage = [.renderTarget]
++        // Allow libobs to select encoded writes or linear-to-sRGB writes per pass.
++        descriptor.usage = [.renderTarget, .pixelFormatView]
+ 
+         guard let renderTarget = MetalTexture(device: device, descriptor: descriptor) else {
+             return

@@ -1,0 +1,192 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Dos invitados",
+ "category": "Inferiores",
+ "description": "Dos nombres a izquierda y derecha para debates.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Izquierda",
+   "x": 120,
+   "y": 850,
+   "w": 700,
+   "h": 130,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Acento izquierdo",
+     "x": 0,
+     "y": 0,
+     "w": 6,
+     "h": 110,
+     "fill": {
+      "color": "#FFFF8A3D"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 22,
+     "y": 0,
+     "w": 680,
+     "h": 62,
+     "text": "Primer invitado",
+     "font": "Avenir Next",
+     "size": 48,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 22,
+     "y": 62,
+     "w": 680,
+     "h": 42,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 26,
+     "fill": {
+      "color": "#FFFFE0CC"
+     },
+     "align": "left",
+     "valign": "center",
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "name": "Derecha",
+   "x": 1100,
+   "y": 850,
+   "w": 700,
+   "h": 130,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Acento derecho",
+     "x": 694,
+     "y": 0,
+     "w": 6,
+     "h": 110,
+     "fill": {
+      "color": "#FFFF8A3D"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Nombre 2",
+     "x": 0,
+     "y": 0,
+     "w": 678,
+     "h": 62,
+     "text": "Segundo invitado",
+     "font": "Avenir Next",
+     "size": 48,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "right",
+     "valign": "center",
+     "bold": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Cargo 2",
+     "x": 0,
+     "y": 62,
+     "w": 678,
+     "h": 42,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 26,
+     "fill": {
+      "color": "#FFFFE0CC"
+     },
+     "align": "right",
+     "valign": "center",
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Izquierda",
+   "duration": 0.5,
+   "ease": "in",
+   "direction": "left",
+   "distance": 80
+  },
+  {
+   "type": "slide",
+   "target": "Derecha",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.1,
+   "direction": "right",
+   "distance": 80
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Izquierda",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "left",
+   "distance": 60
+  },
+  {
+   "type": "slide",
+   "target": "Derecha",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "right",
+   "distance": 60
+  }
+ ]
+}

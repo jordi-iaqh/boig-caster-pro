@@ -1,0 +1,146 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Gráfico · Cuenta atrás grande",
+ "category": "Gráficos",
+ "description": "Cuenta atrás grande y centrada para la espera.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Disco",
+   "x": 660,
+   "y": 240,
+   "w": 600,
+   "h": 600,
+   "children": [
+    {
+     "type": "ellipse",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 600,
+     "h": 600,
+     "fill": {
+      "color": "#D90B0B12"
+     },
+     "stroke": {
+      "color": "#33FFFFFF"
+     },
+     "strokeWidth": 4
+    },
+    {
+     "type": "ellipse",
+     "name": "Aro",
+     "x": 24,
+     "y": 24,
+     "w": 552,
+     "h": 552,
+     "stroke": {
+      "color": "#FF8B5CF6"
+     },
+     "strokeWidth": 6
+    },
+    {
+     "type": "group",
+     "name": "Órbita",
+     "x": 0,
+     "y": 0,
+     "w": 600,
+     "h": 600,
+     "children": [
+      {
+       "type": "ellipse",
+       "name": "Satélite",
+       "x": 286,
+       "y": 12,
+       "w": 28,
+       "h": 28,
+       "fill": {
+        "color": "#FFC4B5FD"
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Aviso",
+     "x": 0,
+     "y": 160,
+     "w": 600,
+     "h": 50,
+     "text": "EMPEZAMOS EN",
+     "font": "Avenir Next",
+     "size": 34,
+     "fill": {
+      "color": "#FFC4B5FD"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Cuenta",
+     "x": 0,
+     "y": 220,
+     "w": 600,
+     "h": 160,
+     "text": "",
+     "font": "DIN Alternate",
+     "size": 130,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true,
+     "data": "countdown",
+     "duration": "05:00"
+    },
+    {
+     "type": "text",
+     "name": "Pie",
+     "x": 0,
+     "y": 390,
+     "w": 600,
+     "h": 44,
+     "text": "Gracias por esperar",
+     "font": "Avenir Next",
+     "size": 28,
+     "fill": {
+      "color": "#FFE9E5FF"
+     },
+     "align": "center",
+     "valign": "center"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "zoom",
+   "target": "Disco",
+   "duration": 0.6,
+   "ease": "back"
+  }
+ ],
+ "out": [
+  {
+   "type": "zoomFade",
+   "target": "Disco",
+   "duration": 0.4,
+   "ease": "out"
+  }
+ ],
+ "loop": [
+  {
+   "type": "spin",
+   "target": "Órbita",
+   "duration": 0.45,
+   "ease": "in",
+   "speed": 0.25
+  }
+ ]
+}

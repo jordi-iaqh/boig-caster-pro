@@ -1,0 +1,260 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Redes",
+ "category": "Premium",
+ "description": "Tres píldoras con iconos para redes y web.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Fila",
+   "x": 112,
+   "y": 900,
+   "w": 1100,
+   "h": 56,
+   "children": [
+    {
+     "type": "group",
+     "name": "Uno",
+     "x": 0,
+     "y": 0,
+     "w": 300,
+     "h": 56,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo uno",
+       "x": 0,
+       "y": 0,
+       "w": 300,
+       "h": 56,
+       "fill": {
+        "color": "#E6111827"
+       },
+       "radius": 28,
+       "stroke": {
+        "color": "#33FFFFFF"
+       },
+       "strokeWidth": 1.5,
+       "effects": [
+        {
+         "type": "shadow",
+         "color": "#8C000000",
+         "blur": 30,
+         "distance": 10,
+         "angle": 90
+        }
+       ]
+      },
+      {
+       "type": "icon",
+       "name": "Icono uno",
+       "x": 18,
+       "y": 14,
+       "w": 28,
+       "h": 28,
+       "icon": "at",
+       "fill": {
+        "color": "#FF8BE9FD"
+       },
+       "weight": 2
+      },
+      {
+       "type": "text",
+       "name": "Usuario",
+       "x": 56,
+       "y": 0,
+       "w": 230,
+       "h": 56,
+       "text": "@tucanal",
+       "font": "Avenir Next",
+       "size": 24,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Dos",
+     "x": 316,
+     "y": 0,
+     "w": 300,
+     "h": 56,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo dos",
+       "x": 0,
+       "y": 0,
+       "w": 300,
+       "h": 56,
+       "fill": {
+        "color": "#E6111827"
+       },
+       "radius": 28,
+       "stroke": {
+        "color": "#33FFFFFF"
+       },
+       "strokeWidth": 1.5,
+       "effects": [
+        {
+         "type": "shadow",
+         "color": "#8C000000",
+         "blur": 30,
+         "distance": 10,
+         "angle": 90
+        }
+       ]
+      },
+      {
+       "type": "icon",
+       "name": "Icono dos",
+       "x": 18,
+       "y": 14,
+       "w": 28,
+       "h": 28,
+       "icon": "globe",
+       "fill": {
+        "color": "#FF34D399"
+       },
+       "weight": 2
+      },
+      {
+       "type": "text",
+       "name": "Web",
+       "x": 56,
+       "y": 0,
+       "w": 230,
+       "h": 56,
+       "text": "tuweb.com",
+       "font": "Avenir Next",
+       "size": 24,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Tres",
+     "x": 632,
+     "y": 0,
+     "w": 300,
+     "h": 56,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo tres",
+       "x": 0,
+       "y": 0,
+       "w": 300,
+       "h": 56,
+       "fill": {
+        "color": "#E6111827"
+       },
+       "radius": 28,
+       "stroke": {
+        "color": "#33FFFFFF"
+       },
+       "strokeWidth": 1.5,
+       "effects": [
+        {
+         "type": "shadow",
+         "color": "#8C000000",
+         "blur": 30,
+         "distance": 10,
+         "angle": 90
+        }
+       ]
+      },
+      {
+       "type": "icon",
+       "name": "Icono tres",
+       "x": 18,
+       "y": 14,
+       "w": 28,
+       "h": 28,
+       "icon": "heart",
+       "fill": {
+        "color": "#FFFF5E9A"
+       },
+       "weight": 2
+      },
+      {
+       "type": "text",
+       "name": "Apoyo",
+       "x": 56,
+       "y": 0,
+       "w": 230,
+       "h": 56,
+       "text": "Dale a me gusta",
+       "font": "Avenir Next",
+       "size": 24,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "zoom",
+   "target": "Uno",
+   "duration": 0.4,
+   "ease": "back"
+  },
+  {
+   "type": "zoom",
+   "target": "Dos",
+   "duration": 0.4,
+   "ease": "back",
+   "delay": 0.1
+  },
+  {
+   "type": "zoom",
+   "target": "Tres",
+   "duration": 0.4,
+   "ease": "back",
+   "delay": 0.2
+  }
+ ],
+ "out": [
+  {
+   "type": "zoom",
+   "target": "Tres",
+   "duration": 0.25,
+   "ease": "backOut"
+  },
+  {
+   "type": "zoom",
+   "target": "Dos",
+   "duration": 0.25,
+   "ease": "backOut",
+   "delay": 0.06
+  },
+  {
+   "type": "zoom",
+   "target": "Uno",
+   "duration": 0.25,
+   "ease": "backOut",
+   "delay": 0.12
+  }
+ ]
+}

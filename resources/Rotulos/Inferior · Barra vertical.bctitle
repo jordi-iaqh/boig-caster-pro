@@ -1,0 +1,146 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Barra vertical",
+ "category": "Inferiores",
+ "description": "Barra de color vertical y texto que se descubre a su lado.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 800,
+   "w": 840,
+   "h": 150,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Barra",
+     "x": 0,
+     "y": 0,
+     "w": 10,
+     "h": 150,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       1
+      ],
+      "stops": [
+       [
+        0.0,
+        "#FFFF4D6D"
+       ],
+       [
+        1.0,
+        "#FFFF9F43"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "group",
+     "name": "Textos",
+     "x": 30,
+     "y": 0,
+     "w": 800,
+     "h": 150,
+     "children": [
+      {
+       "type": "text",
+       "name": "Nombre",
+       "x": 0,
+       "y": 8,
+       "w": 800,
+       "h": 76,
+       "text": "Nombre y apellido",
+       "font": "Futura",
+       "size": 60,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true,
+       "effects": [
+        {
+         "type": "shadow",
+         "color": "#E6000000",
+         "blur": 14,
+         "distance": 2,
+         "angle": 90
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "name": "Cargo",
+       "x": 0,
+       "y": 86,
+       "w": 800,
+       "h": 50,
+       "text": "Cargo o descripción",
+       "font": "Futura",
+       "size": 30,
+       "fill": {
+        "color": "#FFFFD9C7"
+       },
+       "align": "left",
+       "valign": "center",
+       "effects": [
+        {
+         "type": "shadow",
+         "color": "#E6000000",
+         "blur": 14,
+         "distance": 2,
+         "angle": 90
+        }
+       ]
+      }
+     ],
+     "clip": true
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "expand",
+   "target": "Barra",
+   "duration": 0.35,
+   "ease": "in",
+   "direction": "top"
+  },
+  {
+   "type": "reveal",
+   "target": "Textos",
+   "duration": 0.55,
+   "ease": "inout",
+   "delay": 0.25,
+   "direction": "left"
+  }
+ ],
+ "out": [
+  {
+   "type": "reveal",
+   "target": "Textos",
+   "duration": 0.35,
+   "ease": "out",
+   "direction": "left"
+  },
+  {
+   "type": "expand",
+   "target": "Barra",
+   "duration": 0.25,
+   "ease": "out",
+   "delay": 0.3,
+   "direction": "bottom"
+  }
+ ]
+}

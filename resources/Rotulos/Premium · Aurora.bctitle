@@ -1,0 +1,260 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Aurora",
+ "category": "Premium",
+ "description": "Tarjeta oscura con borde en degradado, icono y etiqueta espaciada.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Tarjeta",
+   "x": 112,
+   "y": 824,
+   "w": 820,
+   "h": 152,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo borde",
+     "x": 0,
+     "y": 0,
+     "w": 820,
+     "h": 152,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       1,
+       0
+      ],
+      "stops": [
+       [
+        0.0,
+        "#FF8B5CF6"
+       ],
+       [
+        1.0,
+        "#FF22D3EE"
+       ]
+      ]
+     },
+     "radius": 20,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#8C000000",
+       "blur": 30,
+       "distance": 10,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 2,
+     "y": 2,
+     "w": 816,
+     "h": 148,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       1
+      ],
+      "stops": [
+       [
+        0.0,
+        "#F5161D30"
+       ],
+       [
+        1.0,
+        "#F50B1020"
+       ]
+      ]
+     },
+     "radius": 18
+    },
+    {
+     "type": "rect",
+     "name": "Fondo brillo",
+     "x": 20,
+     "y": 2,
+     "w": 780,
+     "h": 1,
+     "fill": {
+      "color": "#30FFFFFF"
+     }
+    },
+    {
+     "type": "group",
+     "name": "Icono",
+     "x": 26,
+     "y": 36,
+     "w": 80,
+     "h": 80,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo icono",
+       "x": 0,
+       "y": 0,
+       "w": 80,
+       "h": 80,
+       "fill": {
+        "gradient": "linear",
+        "start": [
+         0,
+         0
+        ],
+        "end": [
+         1,
+         1
+        ],
+        "stops": [
+         [
+          0.0,
+          "#FF8B5CF6"
+         ],
+         [
+          1.0,
+          "#FF22D3EE"
+         ]
+        ]
+       },
+       "radius": 18
+      },
+      {
+       "type": "icon",
+       "name": "Símbolo",
+       "x": 20,
+       "y": 20,
+       "w": 40,
+       "h": 40,
+       "icon": "mic",
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "weight": 2.2
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Etiqueta",
+     "x": 132,
+     "y": 28,
+     "w": 660,
+     "h": 26,
+     "text": "Invitada especial",
+     "font": "Avenir Next",
+     "size": 17,
+     "fill": {
+      "color": "#FF8BE9FD"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "tracking": 180,
+     "upper": true
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 132,
+     "y": 52,
+     "w": 660,
+     "h": 56,
+     "text": "Nombre y apellido",
+     "font": "Avenir Next",
+     "size": 44,
+     "fill": {
+      "color": "#FFF5F7FB"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 132,
+     "y": 106,
+     "w": 660,
+     "h": 32,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 25,
+     "fill": {
+      "color": "#FFA9B4C8"
+     },
+     "align": "left",
+     "valign": "center"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.6,
+   "ease": "back",
+   "direction": "bottom",
+   "distance": 40
+  },
+  {
+   "type": "zoom",
+   "target": "Icono",
+   "duration": 0.45,
+   "ease": "back",
+   "delay": 0.2
+  },
+  {
+   "type": "slide",
+   "target": "Etiqueta",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.3,
+   "direction": "left",
+   "distance": 20
+  },
+  {
+   "type": "slide",
+   "target": "Nombre",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.36,
+   "direction": "left",
+   "distance": 20
+  },
+  {
+   "type": "slide",
+   "target": "Cargo",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.42,
+   "direction": "left",
+   "distance": 20
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.35,
+   "ease": "out",
+   "direction": "bottom",
+   "distance": 30
+  }
+ ]
+}

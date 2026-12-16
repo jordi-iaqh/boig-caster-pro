@@ -1,0 +1,31 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boig Caster Pro · Control remoto</title>
+<style>
+:root{color-scheme:dark;font:16px -apple-system,system-ui,sans-serif;background:#0d1014;color:#edf2f2;--edge:#35424a;--panel:#181d22;--accent:#7cefe0}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(16px,4vw,36px);max-width:980px}
+header{border-bottom:1px solid var(--edge);margin-bottom:20px;padding-bottom:10px}
+h1{font-size:clamp(23px,4vw,35px);margin:0;color:var(--accent);letter-spacing:-.03em}
+h2{font-size:16px;margin:0 0 12px}
+section{margin-top:14px;padding:16px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
+button,input,select,textarea{font:inherit;border:1px solid #49565f;border-radius:5px;padding:9px 12px;background:#29323a;color:inherit}
+button{cursor:pointer;min-height:42px}
+button:active{background:#334a50}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:flex;flex-wrap:wrap;gap:8px}
+.pv,.pg{flex:1;min-width:120px;padding:12px;border-left:4px solid #ef981e;background:var(--panel);border-radius:4px;color:#c3cdce;font-size:13px}
+.pg{border-color:#39ab69}
+.pv b,.pg b{display:block;color:white;font-size:17px;margin-top:5px}
+.on{background:#245a42;border-color:#479c6f}
+.selected{outline:2px solid #ef981e}
+label{display:block}
+#status{min-height:1.4em;font-size:14px;color:#b5c2c7;margin:6px 0}
+textarea{width:100%;margin:8px 0;background:#101519;resize:vertical}
+p{line-height:1.5}
+</style>
+<header><h1>Boig Caster Pro</h1><p id="status" role="status">Conectando…</p></header>
+<form id="login" hidden><label>Clave de sesión <input id="key" type="password" autocomplete="off"></label><p><button>Conectar</button></p></form>
+<main id="desk" hidden><div class="grid"><div class="pv">Preview<b id="pv"></b></div><div class="pg">Programa<b id="pg"></b></div></div>
+<section><h2>Seleccionar entrada en Preview</h2><div class="grid" id="inputs"></div></section><section><h2>Realización</h2><div class="grid" id="actions"></div></section>
+<section><h2>Overlays</h2><div class="grid" id="layers"></div></section>
+<section id="titleBox" hidden><h2>Editar título</h2><select id="titles"></select><textarea id="caption" rows="2" maxlength="2000"></textarea><button id="save">Aplicar título</button></section>
+</main><script src="/control.js"></script></html>

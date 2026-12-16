@@ -1,0 +1,125 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Línea fina",
+ "category": "Inferiores",
+ "description": "Minimalista: nombre, línea de acento y cargo sin fondo.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 840,
+   "w": 900,
+   "h": 140,
+   "children": [
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 0,
+     "y": 0,
+     "w": 900,
+     "h": 66,
+     "text": "Nombre y apellido",
+     "font": "Avenir Next",
+     "size": 54,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Línea",
+     "x": 0,
+     "y": 72,
+     "w": 420,
+     "h": 3,
+     "fill": {
+      "color": "#FF39D2C0"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 0,
+     "y": 82,
+     "w": 900,
+     "h": 46,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 32,
+     "fill": {
+      "color": "#FFF2F7F8"
+     },
+     "align": "left",
+     "valign": "center",
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "reveal",
+   "target": "Línea",
+   "duration": 0.5,
+   "ease": "in",
+   "direction": "left"
+  },
+  {
+   "type": "slide",
+   "target": "Nombre",
+   "duration": 0.45,
+   "ease": "in",
+   "delay": 0.15,
+   "direction": "bottom",
+   "distance": 30
+  },
+  {
+   "type": "slide",
+   "target": "Cargo",
+   "duration": 0.45,
+   "ease": "in",
+   "delay": 0.3,
+   "direction": "bottom",
+   "distance": 24
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.3,
+   "ease": "out"
+  },
+  {
+   "type": "reveal",
+   "target": "Línea",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "right"
+  }
+ ]
+}

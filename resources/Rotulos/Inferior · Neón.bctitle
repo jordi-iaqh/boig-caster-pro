@@ -1,0 +1,128 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Neón",
+ "category": "Inferiores",
+ "description": "Marco con brillo de neón rosa.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 820,
+   "w": 760,
+   "h": 140,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Marco",
+     "x": 0,
+     "y": 0,
+     "w": 740,
+     "h": 130,
+     "fill": {
+      "color": "#E6050510"
+     },
+     "radius": 14,
+     "stroke": {
+      "color": "#FFFF2BD6"
+     },
+     "strokeWidth": 3,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#FFFF2BD6",
+       "blur": 18,
+       "distance": 0,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 32,
+     "y": 12,
+     "w": 680,
+     "h": 62,
+     "text": "Nombre y apellido",
+     "font": "Avenir Next",
+     "size": 50,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#CCFF2BD6",
+       "blur": 14,
+       "distance": 0,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 32,
+     "y": 76,
+     "w": 680,
+     "h": 40,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 28,
+     "fill": {
+      "color": "#FFFFB3F0"
+     },
+     "align": "left",
+     "valign": "center"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "zoomFade",
+   "target": "Marco",
+   "duration": 0.45,
+   "ease": "in"
+  },
+  {
+   "type": "fade",
+   "target": "Nombre",
+   "duration": 0.3,
+   "ease": "in",
+   "delay": 0.2
+  },
+  {
+   "type": "fade",
+   "target": "Cargo",
+   "duration": 0.3,
+   "ease": "in",
+   "delay": 0.3
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.3,
+   "ease": "out"
+  }
+ ],
+ "loop": [
+  {
+   "type": "pulse",
+   "target": "Marco",
+   "duration": 0.45,
+   "ease": "in",
+   "speed": 0.4,
+   "min": 0.8
+  }
+ ]
+}

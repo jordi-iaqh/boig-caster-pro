@@ -1,0 +1,401 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Volvemos enseguida",
+ "category": "Premium",
+ "description": "Pantalla de pausa con contador.",
+ "layers": [
+  {
+   "type": "rect",
+   "name": "Fondo",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "fill": {
+    "gradient": "linear",
+    "start": [
+     0,
+     0
+    ],
+    "end": [
+     1,
+     1
+    ],
+    "stops": [
+     [
+      0.0,
+      "#FF1A0F0A"
+     ],
+     [
+      0.5,
+      "#FF2A1214"
+     ],
+     [
+      1.0,
+      "#FF140A1E"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "group",
+   "name": "Ambiente",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "children": [
+    {
+     "type": "ellipse",
+     "name": "Nebulosa A",
+     "x": -260,
+     "y": -360,
+     "w": 1200,
+     "h": 1200,
+     "fill": {
+      "gradient": "radial",
+      "stops": [
+       [
+        0,
+        "#73FF7A45"
+       ],
+       [
+        1,
+        "#00FF7A45"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "ellipse",
+     "name": "Nebulosa B",
+     "x": 1000,
+     "y": 420,
+     "w": 1200,
+     "h": 1200,
+     "fill": {
+      "gradient": "radial",
+      "stops": [
+       [
+        0,
+        "#66FF4D8D"
+       ],
+       [
+        1,
+        "#00FF4D8D"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "name": "Contenido",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "children": [
+    {
+     "type": "text",
+     "name": "Etiqueta",
+     "x": 0,
+     "y": 300,
+     "w": 1920,
+     "h": 26,
+     "text": "Pausa",
+     "font": "Avenir Next",
+     "size": 26,
+     "fill": {
+      "color": "#FFFFB38A"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true,
+     "tracking": 180,
+     "upper": true
+    },
+    {
+     "type": "text",
+     "name": "Título",
+     "x": 0,
+     "y": 336,
+     "w": 1920,
+     "h": 160,
+     "text": "Volvemos enseguida",
+     "font": "Avenir Next",
+     "size": 118,
+     "fill": {
+      "color": "#FFF5F7FB"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "group",
+     "name": "Caja cuenta",
+     "x": 810,
+     "y": 540,
+     "w": 300,
+     "h": 72,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo cuenta",
+       "x": 0,
+       "y": 0,
+       "w": 300,
+       "h": 72,
+       "fill": {
+        "color": "#26FFFFFF"
+       },
+       "radius": 36,
+       "stroke": {
+        "color": "#40FFFFFF"
+       },
+       "strokeWidth": 1.5
+      },
+      {
+       "type": "icon",
+       "name": "Reloj",
+       "x": 28,
+       "y": 20,
+       "w": 32,
+       "h": 32,
+       "icon": "clock",
+       "fill": {
+        "color": "#FFFFB38A"
+       },
+       "weight": 2
+      },
+      {
+       "type": "text",
+       "name": "Cuenta",
+       "x": 70,
+       "y": 0,
+       "w": 200,
+       "h": 72,
+       "text": "",
+       "font": "DIN Alternate",
+       "size": 40,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "center",
+       "valign": "center",
+       "bold": true,
+       "data": "countdown",
+       "duration": "05:00"
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Redes",
+     "x": 0,
+     "y": 880,
+     "w": 1920,
+     "h": 56,
+     "children": [
+      {
+       "type": "group",
+       "name": "Canal",
+       "x": 640,
+       "y": 0,
+       "w": 300,
+       "h": 56,
+       "children": [
+        {
+         "type": "rect",
+         "name": "Canal fondo",
+         "x": 0,
+         "y": 0,
+         "w": 300,
+         "h": 56,
+         "fill": {
+          "color": "#1FFFFFFF"
+         },
+         "radius": 28,
+         "stroke": {
+          "color": "#33FFFFFF"
+         },
+         "strokeWidth": 1.5
+        },
+        {
+         "type": "icon",
+         "name": "Canal icono",
+         "x": 18,
+         "y": 14,
+         "w": 28,
+         "h": 28,
+         "icon": "at",
+         "fill": {
+          "color": "#FFFFFFFF"
+         },
+         "weight": 2
+        },
+        {
+         "type": "text",
+         "name": "Canal texto",
+         "x": 56,
+         "y": 0,
+         "w": 228,
+         "h": 56,
+         "text": "@tucanal",
+         "font": "Avenir Next",
+         "size": 24,
+         "fill": {
+          "color": "#FFFFFFFF"
+         },
+         "align": "left",
+         "valign": "center",
+         "bold": true
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "name": "Web",
+       "x": 980,
+       "y": 0,
+       "w": 300,
+       "h": 56,
+       "children": [
+        {
+         "type": "rect",
+         "name": "Web fondo",
+         "x": 0,
+         "y": 0,
+         "w": 300,
+         "h": 56,
+         "fill": {
+          "color": "#1FFFFFFF"
+         },
+         "radius": 28,
+         "stroke": {
+          "color": "#33FFFFFF"
+         },
+         "strokeWidth": 1.5
+        },
+        {
+         "type": "icon",
+         "name": "Web icono",
+         "x": 18,
+         "y": 14,
+         "w": 28,
+         "h": 28,
+         "icon": "globe",
+         "fill": {
+          "color": "#FFFFFFFF"
+         },
+         "weight": 2
+        },
+        {
+         "type": "text",
+         "name": "Web texto",
+         "x": 56,
+         "y": 0,
+         "w": 228,
+         "h": 56,
+         "text": "tuweb.com",
+         "font": "Avenir Next",
+         "size": 24,
+         "fill": {
+          "color": "#FFFFFFFF"
+         },
+         "align": "left",
+         "valign": "center",
+         "bold": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "fade",
+   "target": "Fondo",
+   "duration": 0.6,
+   "ease": "in"
+  },
+  {
+   "type": "fade",
+   "target": "Ambiente",
+   "duration": 1.2,
+   "ease": "in"
+  },
+  {
+   "type": "slide",
+   "target": "Etiqueta",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.3,
+   "direction": "bottom",
+   "distance": 20
+  },
+  {
+   "type": "slide",
+   "target": "Título",
+   "duration": 0.6,
+   "ease": "in",
+   "delay": 0.4,
+   "direction": "bottom",
+   "distance": 30
+  },
+  {
+   "type": "slide",
+   "target": "Redes",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.8,
+   "direction": "bottom",
+   "distance": 30
+  },
+  {
+   "type": "fade",
+   "target": "Caja cuenta",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.6
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Contenido",
+   "duration": 0.3,
+   "ease": "out"
+  },
+  {
+   "type": "fade",
+   "target": "Fondo",
+   "duration": 0.5,
+   "ease": "out",
+   "delay": 0.2
+  },
+  {
+   "type": "fade",
+   "target": "Ambiente",
+   "duration": 0.5,
+   "ease": "out",
+   "delay": 0.2
+  }
+ ],
+ "loop": [
+  {
+   "type": "spin",
+   "target": "Ambiente",
+   "duration": 0.45,
+   "ease": "in",
+   "speed": 0.012
+  }
+ ]
+}

@@ -1,0 +1,209 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Deportivo",
+ "category": "Inferiores",
+ "description": "Dorsal y placas inclinadas para deporte.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 100,
+   "y": 810,
+   "w": 760,
+   "h": 130,
+   "children": [
+    {
+     "type": "group",
+     "name": "Placa",
+     "x": 110,
+     "y": 0,
+     "w": 620,
+     "h": 78,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo nombre",
+       "x": 0,
+       "y": 0,
+       "w": 620,
+       "h": 78,
+       "fill": {
+        "color": "#FF0A0A0A"
+       },
+       "effects": [
+        {
+         "type": "skew",
+         "x": -10,
+         "y": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "name": "Nombre",
+       "x": 34,
+       "y": 0,
+       "w": 560,
+       "h": 78,
+       "text": "Nombre y apellido",
+       "font": "Avenir Next Condensed",
+       "size": 50,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true,
+       "italic": true,
+       "upper": true
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Sub",
+     "x": 110,
+     "y": 78,
+     "w": 470,
+     "h": 42,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo cargo",
+       "x": 0,
+       "y": 0,
+       "w": 470,
+       "h": 42,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "effects": [
+        {
+         "type": "skew",
+         "x": -10,
+         "y": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "name": "Cargo",
+       "x": 34,
+       "y": 0,
+       "w": 420,
+       "h": 42,
+       "text": "Posición · Equipo",
+       "font": "Avenir Next Condensed",
+       "size": 26,
+       "fill": {
+        "color": "#FF0A0A0A"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true,
+       "italic": true,
+       "upper": true
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Número",
+     "x": 0,
+     "y": 0,
+     "w": 120,
+     "h": 120,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo número",
+       "x": 0,
+       "y": 0,
+       "w": 120,
+       "h": 120,
+       "fill": {
+        "color": "#FFE11D2A"
+       },
+       "effects": [
+        {
+         "type": "skew",
+         "x": -10,
+         "y": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "name": "Dorsal",
+       "x": 0,
+       "y": 0,
+       "w": 120,
+       "h": 120,
+       "text": "10",
+       "font": "Avenir Next Condensed",
+       "size": 72,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "center",
+       "valign": "center",
+       "bold": true,
+       "italic": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "zoom",
+   "target": "Número",
+   "duration": 0.4,
+   "ease": "back"
+  },
+  {
+   "type": "expand",
+   "target": "Placa",
+   "duration": 0.35,
+   "ease": "in",
+   "delay": 0.15,
+   "direction": "left"
+  },
+  {
+   "type": "expand",
+   "target": "Sub",
+   "duration": 0.35,
+   "ease": "in",
+   "delay": 0.25,
+   "direction": "left"
+  }
+ ],
+ "out": [
+  {
+   "type": "expand",
+   "target": "Sub",
+   "duration": 0.25,
+   "ease": "out",
+   "direction": "left"
+  },
+  {
+   "type": "expand",
+   "target": "Placa",
+   "duration": 0.25,
+   "ease": "out",
+   "delay": 0.08,
+   "direction": "left"
+  },
+  {
+   "type": "zoom",
+   "target": "Número",
+   "duration": 0.3,
+   "ease": "backOut",
+   "delay": 0.15
+  }
+ ]
+}

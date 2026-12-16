@@ -1,0 +1,124 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Cita",
+ "category": "Inferiores",
+ "description": "Frase destacada con comillas grandes.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 160,
+   "y": 760,
+   "w": 1600,
+   "h": 240,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 1600,
+     "h": 220,
+     "fill": {
+      "color": "#E6111318"
+     },
+     "radius": 10
+    },
+    {
+     "type": "text",
+     "name": "Comillas",
+     "x": 30,
+     "y": 0,
+     "w": 120,
+     "h": 150,
+     "text": "“",
+     "font": "Georgia",
+     "size": 160,
+     "fill": {
+      "color": "#FFF97316"
+     },
+     "align": "left",
+     "valign": "top",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Cita",
+     "x": 150,
+     "y": 24,
+     "w": 1400,
+     "h": 130,
+     "text": "«Escribe aquí la frase que quieres destacar»",
+     "font": "Georgia",
+     "size": 40,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "italic": true,
+     "wrap": true
+    },
+    {
+     "type": "text",
+     "name": "Autor",
+     "x": 150,
+     "y": 160,
+     "w": 1400,
+     "h": 40,
+     "text": "— Nombre del autor",
+     "font": "Avenir Next",
+     "size": 26,
+     "fill": {
+      "color": "#FFFDBA74"
+     },
+     "align": "left",
+     "valign": "center"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "expand",
+   "target": "Fondo",
+   "duration": 0.45,
+   "ease": "in",
+   "direction": "left"
+  },
+  {
+   "type": "zoom",
+   "target": "Comillas",
+   "duration": 0.4,
+   "ease": "back",
+   "delay": 0.2
+  },
+  {
+   "type": "fade",
+   "target": "Cita",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.35
+  },
+  {
+   "type": "slide",
+   "target": "Autor",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.55,
+   "direction": "left",
+   "distance": 30
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.35,
+   "ease": "out"
+  }
+ ]
+}

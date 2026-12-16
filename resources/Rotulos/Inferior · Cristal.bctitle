@@ -1,0 +1,107 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Cristal",
+ "category": "Inferiores",
+ "description": "Panel translúcido redondeado con indicador que late.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Panel",
+   "x": 120,
+   "y": 820,
+   "w": 760,
+   "h": 140,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 760,
+     "h": 140,
+     "fill": {
+      "color": "#B3101622"
+     },
+     "radius": 22,
+     "stroke": {
+      "color": "#40FFFFFF"
+     },
+     "strokeWidth": 1.5
+    },
+    {
+     "type": "ellipse",
+     "name": "Punto",
+     "x": 34,
+     "y": 40,
+     "w": 18,
+     "h": 18,
+     "fill": {
+      "color": "#FF7CF29A"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 70,
+     "y": 16,
+     "w": 660,
+     "h": 60,
+     "text": "Nombre y apellido",
+     "font": "Avenir Next",
+     "size": 48,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 70,
+     "y": 80,
+     "w": 660,
+     "h": 42,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 28,
+     "fill": {
+      "color": "#FFB8C4D6"
+     },
+     "align": "left",
+     "valign": "center"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "zoomFade",
+   "target": "Panel",
+   "duration": 0.5,
+   "ease": "in"
+  }
+ ],
+ "out": [
+  {
+   "type": "zoomFade",
+   "target": "Panel",
+   "duration": 0.3,
+   "ease": "out"
+  }
+ ],
+ "loop": [
+  {
+   "type": "pulse",
+   "target": "Punto",
+   "duration": 0.45,
+   "ease": "in",
+   "speed": 0.7,
+   "min": 0.3
+  }
+ ]
+}

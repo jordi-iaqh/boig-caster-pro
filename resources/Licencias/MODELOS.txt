@@ -1,0 +1,5 @@
+Modelos que la app descarga en el primer uso:
+- Whisper large-v3-turbo (OpenAI), licencia MIT. https://github.com/openai/whisper
+  Conversión ggml: https://huggingface.co/ggerganov/whisper.cpp
+- Qwen3-4B-Instruct-2507 (Alibaba Qwen), licencia Apache 2.0. https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507
+  Cuantización GGUF: https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF

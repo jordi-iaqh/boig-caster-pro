@@ -1,0 +1,61 @@
+uniform float4x4 ViewProj;
+uniform texture2d image;
+uniform texture2d lookup;
+uniform float3 lift;
+uniform float3 gammaValue;
+uniform float3 gain;
+uniform float3 domainMin;
+uniform float3 domainInv;
+uniform float dimension;
+uniform float tiles;
+uniform float strength;
+
+sampler_state tex { Filter = Linear; AddressU = Clamp; AddressV = Clamp; };
+struct VertDataIn {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0;
+};
+
+struct VertDataOut {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0;
+};
+
+VertDataOut VSDefault(VertDataIn v_in)
+{
+	VertDataOut vert_out;
+	vert_out.uv = v_in.uv;
+	vert_out.pos = mul(float4(v_in.pos.xyz, 1.0), ViewProj);
+	return vert_out;
+}
+
+float4 Wheels(VertDataOut v_in) : TARGET {
+    float4 p = image.Sample(tex, v_in.uv);
+    float3 c = p.rgb / max(p.a, 0.00001);
+    c = pow(max(c + (1.0 - c) * lift, 0.0), gammaValue) * gain;
+    return float4(saturate(c) * p.a, p.a);
+}
+float3 slice(float2 rg, float z) {
+    float ty = floor(z / tiles);
+    float tx = z - ty * tiles;
+    float2 xy = float2(tx, ty) * dimension + rg * (dimension - 1.0) + 0.5;
+    return lookup.Sample(tex, xy / (tiles * dimension)).rgb;
+}
+float4 Cube(VertDataOut v_in) : TARGET {
+    float4 p = image.Sample(tex, v_in.uv);
+    float3 c = p.rgb / max(p.a, 0.00001);
+    float3 u = saturate((c - domainMin) * domainInv);
+    float z = u.b * (dimension - 1.0);
+    float3 graded = lerp(slice(u.rg, floor(z)), slice(u.rg, ceil(z)), frac(z));
+    return float4(lerp(c, graded, strength) * p.a, p.a);
+}
+float4 Curve(VertDataOut v_in) : TARGET {
+    float4 p = image.Sample(tex, v_in.uv);
+    float3 c = p.rgb / max(p.a, 0.00001);
+    float3 x = (saturate((c - domainMin) * domainInv) * (dimension - 1.0) + 0.5) / dimension;
+    float3 graded = float3(lookup.Sample(tex,float2(x.r,0.5)).r,lookup.Sample(tex,float2(x.g,0.5)).g,lookup.Sample(tex,float2(x.b,0.5)).b);
+    return float4(lerp(c, graded, strength) * p.a, p.a);
+}
+technique Draw { pass { vertex_shader = VSDefault(v_in); pixel_shader = Wheels(v_in); } }
+technique Cube3D { pass { vertex_shader = VSDefault(v_in); pixel_shader = Cube(v_in); } }
+technique Cube1D { pass { vertex_shader = VSDefault(v_in); pixel_shader = Curve(v_in); } }

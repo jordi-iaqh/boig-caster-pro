@@ -1,0 +1,213 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Marcador",
+ "category": "Premium",
+ "description": "Marcador compacto con cronómetro.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Marcador",
+   "x": 48,
+   "y": 40,
+   "w": 580,
+   "h": 76,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 580,
+     "h": 76,
+     "fill": {
+      "color": "#F50B0F1A"
+     },
+     "radius": 14,
+     "stroke": {
+      "color": "#26FFFFFF"
+     },
+     "strokeWidth": 1.5,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#8C000000",
+       "blur": 30,
+       "distance": 10,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Color local",
+     "x": 14,
+     "y": 16,
+     "w": 6,
+     "h": 44,
+     "fill": {
+      "color": "#FFEF4444"
+     },
+     "radius": 3
+    },
+    {
+     "type": "text",
+     "name": "Local",
+     "x": 30,
+     "y": 0,
+     "w": 110,
+     "h": 76,
+     "text": "LOC",
+     "font": "Avenir Next",
+     "size": 30,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "tracking": 60
+    },
+    {
+     "type": "rect",
+     "name": "Caja local",
+     "x": 146,
+     "y": 12,
+     "w": 72,
+     "h": 52,
+     "fill": {
+      "color": "#FF1E293B"
+     },
+     "radius": 10
+    },
+    {
+     "type": "text",
+     "name": "Goles local",
+     "x": 146,
+     "y": 12,
+     "w": 72,
+     "h": 52,
+     "text": "2",
+     "font": "DIN Alternate",
+     "size": 36,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "rect",
+     "name": "Caja visitante",
+     "x": 226,
+     "y": 12,
+     "w": 72,
+     "h": 52,
+     "fill": {
+      "color": "#FF1E293B"
+     },
+     "radius": 10
+    },
+    {
+     "type": "text",
+     "name": "Goles visitante",
+     "x": 226,
+     "y": 12,
+     "w": 72,
+     "h": 52,
+     "text": "1",
+     "font": "DIN Alternate",
+     "size": 36,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Visitante",
+     "x": 306,
+     "y": 0,
+     "w": 110,
+     "h": 76,
+     "text": "VIS",
+     "font": "Avenir Next",
+     "size": 30,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "right",
+     "valign": "center",
+     "bold": true,
+     "tracking": 60
+    },
+    {
+     "type": "rect",
+     "name": "Color visitante",
+     "x": 424,
+     "y": 16,
+     "w": 6,
+     "h": 44,
+     "fill": {
+      "color": "#FF3B82F6"
+     },
+     "radius": 3
+    },
+    {
+     "type": "rect",
+     "name": "Separador",
+     "x": 444,
+     "y": 14,
+     "w": 1.5,
+     "h": 48,
+     "fill": {
+      "color": "#26FFFFFF"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Tiempo",
+     "x": 450,
+     "y": 0,
+     "w": 120,
+     "h": 76,
+     "text": "",
+     "font": "DIN Alternate",
+     "size": 30,
+     "fill": {
+      "color": "#FF34D399"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true,
+     "data": "stopwatch"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Marcador",
+   "duration": 0.5,
+   "ease": "back",
+   "direction": "top",
+   "distance": 40
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Marcador",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "top",
+   "distance": 40
+  }
+ ]
+}

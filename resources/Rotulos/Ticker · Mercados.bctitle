@@ -1,0 +1,133 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Ticker · Mercados",
+ "category": "Tickers",
+ "description": "Franja superior fina para datos y cotizaciones.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Barra",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 44,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 1920,
+     "h": 44,
+     "fill": {
+      "color": "#FA101418"
+     }
+    },
+    {
+     "type": "ticker",
+     "name": "Valores",
+     "x": 220,
+     "y": 0,
+     "w": 1520,
+     "h": 44,
+     "items": [
+      "ÍNDICE A  11.245  ▲ 0,8 %",
+      "ÍNDICE B  4.310  ▼ 0,3 %",
+      "EUR/USD  1,09  ▲ 0,1 %"
+     ],
+     "font": "Menlo",
+     "size": 22,
+     "bold": false,
+     "fill": {
+      "color": "#FFE5E7EB"
+     },
+     "speed": 140,
+     "gap": 30,
+     "direction": "left",
+     "separator": "|",
+     "separatorColor": "#FFEAB308"
+    },
+    {
+     "type": "rect",
+     "name": "Fondo etiqueta",
+     "x": 0,
+     "y": 0,
+     "w": 200,
+     "h": 44,
+     "fill": {
+      "color": "#FFEAB308"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Titular",
+     "x": 0,
+     "y": 0,
+     "w": 200,
+     "h": 44,
+     "text": "MERCADOS",
+     "font": "Avenir Next",
+     "size": 20,
+     "fill": {
+      "color": "#FF111111"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "rect",
+     "name": "Fondo hora",
+     "x": 1760,
+     "y": 0,
+     "w": 160,
+     "h": 44,
+     "fill": {
+      "color": "#FF1F2937"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Hora",
+     "x": 1760,
+     "y": 0,
+     "w": 160,
+     "h": 44,
+     "text": "",
+     "font": "DIN Alternate",
+     "size": 24,
+     "fill": {
+      "color": "#FFEAB308"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true,
+     "data": "clock"
+    }
+   ],
+   "dock": "top",
+   "fullWidth": true
+  }
+ ],
+ "in": [
+  {
+   "type": "fly",
+   "target": "Barra",
+   "duration": 0.35,
+   "ease": "in",
+   "direction": "top"
+  }
+ ],
+ "out": [
+  {
+   "type": "fly",
+   "target": "Barra",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "top"
+  }
+ ]
+}

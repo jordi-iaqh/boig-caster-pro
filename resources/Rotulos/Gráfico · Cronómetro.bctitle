@@ -1,0 +1,92 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Gráfico · Cronómetro",
+ "category": "Gráficos",
+ "description": "Cronómetro que cuenta desde que sale en Programa.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Crono",
+   "x": 1500,
+   "y": 870,
+   "w": 320,
+   "h": 120,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 120,
+     "fill": {
+      "color": "#E6101418"
+     },
+     "radius": 14,
+     "stroke": {
+      "color": "#FF22D3EE"
+     },
+     "strokeWidth": 2
+    },
+    {
+     "type": "text",
+     "name": "Etiqueta",
+     "x": 0,
+     "y": 10,
+     "w": 320,
+     "h": 30,
+     "text": "TIEMPO",
+     "font": "Avenir Next",
+     "size": 20,
+     "fill": {
+      "color": "#FF67E8F9"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Tiempo",
+     "x": 0,
+     "y": 38,
+     "w": 320,
+     "h": 72,
+     "text": "",
+     "font": "DIN Alternate",
+     "size": 58,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true,
+     "data": "stopwatch"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Crono",
+   "duration": 0.45,
+   "ease": "back",
+   "direction": "right",
+   "distance": 60
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Crono",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "right",
+   "distance": 60
+  }
+ ]
+}

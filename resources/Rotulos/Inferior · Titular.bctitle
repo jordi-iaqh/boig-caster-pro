@@ -1,0 +1,164 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Titular",
+ "category": "Inferiores",
+ "description": "Titular informativo con etiqueta y subtítulo.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 0,
+   "y": 776,
+   "w": 1920,
+   "h": 200,
+   "children": [
+    {
+     "type": "group",
+     "name": "Etiqueta",
+     "x": 120,
+     "y": 0,
+     "w": 230,
+     "h": 44,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo etiqueta",
+       "x": 0,
+       "y": 0,
+       "w": 230,
+       "h": 44,
+       "fill": {
+        "color": "#FFDC2626"
+       }
+      },
+      {
+       "type": "text",
+       "name": "Tema",
+       "x": 0,
+       "y": 0,
+       "w": 230,
+       "h": 44,
+       "text": "ÚLTIMA HORA",
+       "font": "Avenir Next",
+       "size": 24,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "center",
+       "valign": "center",
+       "bold": true
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 120,
+     "y": 44,
+     "w": 1680,
+     "h": 110,
+     "fill": {
+      "color": "#F2FFFFFF"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Titular",
+     "x": 150,
+     "y": 44,
+     "w": 1620,
+     "h": 110,
+     "text": "Titular principal de la noticia",
+     "font": "Avenir Next",
+     "size": 48,
+     "fill": {
+      "color": "#FF111827"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "group",
+     "name": "Pie",
+     "x": 120,
+     "y": 154,
+     "w": 1680,
+     "h": 40,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo pie",
+       "x": 0,
+       "y": 0,
+       "w": 1680,
+       "h": 40,
+       "fill": {
+        "color": "#F21F2937"
+       }
+      },
+      {
+       "type": "text",
+       "name": "Subtítulo",
+       "x": 30,
+       "y": 0,
+       "w": 1620,
+       "h": 40,
+       "text": "Ampliación de la noticia en una línea",
+       "font": "Avenir Next",
+       "size": 24,
+       "fill": {
+        "color": "#FFE5E7EB"
+       },
+       "align": "left",
+       "valign": "center"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "expand",
+   "target": "Fondo",
+   "duration": 0.45,
+   "ease": "in",
+   "direction": "left"
+  },
+  {
+   "type": "reveal",
+   "target": "Titular",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.25,
+   "direction": "left"
+  },
+  {
+   "type": "zoom",
+   "target": "Etiqueta",
+   "duration": 0.35,
+   "ease": "back",
+   "delay": 0.15
+  },
+  {
+   "type": "reveal",
+   "target": "Pie",
+   "duration": 0.35,
+   "ease": "in",
+   "delay": 0.4,
+   "direction": "top"
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.3,
+   "ease": "out"
+  }
+ ]
+}

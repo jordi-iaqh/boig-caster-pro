@@ -1,0 +1,132 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Doble placa",
+ "category": "Inferiores",
+ "description": "Placa blanca y placa azul que entran deslizándose.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 826,
+   "w": 640,
+   "h": 130,
+   "children": [
+    {
+     "type": "group",
+     "name": "Placa",
+     "x": 0,
+     "y": 0,
+     "w": 600,
+     "h": 74,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo nombre",
+       "x": 0,
+       "y": 0,
+       "w": 600,
+       "h": 74,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "radius": 4
+      },
+      {
+       "type": "text",
+       "name": "Nombre",
+       "x": 26,
+       "y": 0,
+       "w": 560,
+       "h": 74,
+       "text": "Nombre y apellido",
+       "font": "Avenir Next",
+       "size": 44,
+       "fill": {
+        "color": "#FF0B1F3A"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Sub",
+     "x": 40,
+     "y": 80,
+     "w": 480,
+     "h": 46,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo cargo",
+       "x": 0,
+       "y": 0,
+       "w": 480,
+       "h": 46,
+       "fill": {
+        "color": "#FF1D4ED8"
+       },
+       "radius": 4
+      },
+      {
+       "type": "text",
+       "name": "Cargo",
+       "x": 20,
+       "y": 0,
+       "w": 440,
+       "h": 46,
+       "text": "Cargo o descripción",
+       "font": "Avenir Next",
+       "size": 26,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "fly",
+   "target": "Placa",
+   "duration": 0.5,
+   "ease": "in",
+   "direction": "left"
+  },
+  {
+   "type": "fly",
+   "target": "Sub",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.12,
+   "direction": "left"
+  }
+ ],
+ "out": [
+  {
+   "type": "fly",
+   "target": "Sub",
+   "duration": 0.35,
+   "ease": "out",
+   "direction": "left"
+  },
+  {
+   "type": "fly",
+   "target": "Placa",
+   "duration": 0.35,
+   "ease": "out",
+   "delay": 0.1,
+   "direction": "left"
+  }
+ ]
+}

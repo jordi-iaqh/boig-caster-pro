@@ -1,0 +1,233 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Notificación",
+ "category": "Premium",
+ "description": "Aviso flotante arriba a la derecha.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Aviso",
+   "x": 1392,
+   "y": 56,
+   "w": 470,
+   "h": 116,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo borde",
+     "x": 0,
+     "y": 0,
+     "w": 470,
+     "h": 116,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       1,
+       0
+      ],
+      "stops": [
+       [
+        0.0,
+        "#FFFF5E9A"
+       ],
+       [
+        1.0,
+        "#FFFFB347"
+       ]
+      ]
+     },
+     "radius": 24,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#8C000000",
+       "blur": 30,
+       "distance": 10,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 2,
+     "y": 2,
+     "w": 466,
+     "h": 112,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       1
+      ],
+      "stops": [
+       [
+        0.0,
+        "#F5161D30"
+       ],
+       [
+        1.0,
+        "#F50B1020"
+       ]
+      ]
+     },
+     "radius": 22
+    },
+    {
+     "type": "rect",
+     "name": "Fondo brillo",
+     "x": 24,
+     "y": 2,
+     "w": 422,
+     "h": 1,
+     "fill": {
+      "color": "#30FFFFFF"
+     }
+    },
+    {
+     "type": "group",
+     "name": "Icono",
+     "x": 22,
+     "y": 22,
+     "w": 72,
+     "h": 72,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo icono",
+       "x": 0,
+       "y": 0,
+       "w": 72,
+       "h": 72,
+       "fill": {
+        "gradient": "linear",
+        "start": [
+         0,
+         0
+        ],
+        "end": [
+         1,
+         1
+        ],
+        "stops": [
+         [
+          0.0,
+          "#FFFF5E9A"
+         ],
+         [
+          1.0,
+          "#FFFFB347"
+         ]
+        ]
+       },
+       "radius": 20
+      },
+      {
+       "type": "icon",
+       "name": "Campana",
+       "x": 18,
+       "y": 18,
+       "w": 36,
+       "h": 36,
+       "icon": "bell",
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "weight": 2.2
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Etiqueta",
+     "x": 114,
+     "y": 20,
+     "w": 330,
+     "h": 26,
+     "text": "Nuevo mensaje",
+     "font": "Avenir Next",
+     "size": 15,
+     "fill": {
+      "color": "#FFFDA4AF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "tracking": 180,
+     "upper": true
+    },
+    {
+     "type": "text",
+     "name": "Mensaje",
+     "x": 114,
+     "y": 42,
+     "w": 330,
+     "h": 40,
+     "text": "¡Saludos desde Madrid!",
+     "font": "Avenir Next",
+     "size": 28,
+     "fill": {
+      "color": "#FFF5F7FB"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Autor",
+     "x": 114,
+     "y": 80,
+     "w": 330,
+     "h": 26,
+     "text": "@usuario",
+     "font": "Avenir Next",
+     "size": 20,
+     "fill": {
+      "color": "#FFA9B4C8"
+     },
+     "align": "left",
+     "valign": "center"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Aviso",
+   "duration": 0.55,
+   "ease": "back",
+   "direction": "right",
+   "distance": 140
+  },
+  {
+   "type": "zoom",
+   "target": "Icono",
+   "duration": 0.4,
+   "ease": "back",
+   "delay": 0.2
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Aviso",
+   "duration": 0.35,
+   "ease": "backOut",
+   "direction": "right",
+   "distance": 140
+  }
+ ]
+}

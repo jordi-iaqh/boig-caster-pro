@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><meta name="referrer" content="origin">
+<style>html,body,iframe{border:0;margin:0;width:100%;height:100%;overflow:hidden;background:transparent}</style>
+<iframe allow="autoplay; fullscreen" referrerpolicy="origin"></iframe>
+<script>
+(async () => {
+  const iframe = document.querySelector('iframe');
+  const view = await (await fetch('viewer')).text(), origin = new URL(view).origin;
+  let sending = false, queue = [], lost = 0, bytes = 0;
+  async function pump() {
+    sending = true;
+    try {
+      while (queue.length) {
+        const f = queue.shift();
+        bytes -= f.pixels.byteLength;
+        const header = new DataView(new ArrayBuffer(24));
+        header.setUint32(0, f.width, true);
+        header.setUint32(4, f.height, true);
+        header.setFloat64(8, f.pts, true);
+        header.setUint32(16, 4*f.width, true);
+        header.setUint32(20, lost, true);
+        await fetch('frame', {method:'POST', body:new Blob([header, f.pixels], {type:'application/octet-stream'})});
+      }
+    } finally { sending = false; }
+  }
+  window.addEventListener('message', e => {
+    const f = e.data;
+    if(e.origin !== origin || e.source !== iframe.contentWindow || f?.kind !== 'boig-frame') return;
+    if(!(f.pixels instanceof ArrayBuffer) || !Number.isInteger(f.width) || !Number.isInteger(f.height) ||
+       f.width<1 || f.height<1 || f.width>3840 || f.height>2160 || f.width*f.height*4 !== f.pixels.byteLength || !Number.isFinite(f.pts)) return;
+    while(queue.length && (queue.length>=8 || bytes+f.pixels.byteLength>67108864)){bytes-=queue.shift().pixels.byteLength;lost++;}
+    queue.push(f); bytes+=f.pixels.byteLength;
+    if(!sending)pump().catch(()=>{});
+  });
+  iframe.src = view;
+})();
+</script>

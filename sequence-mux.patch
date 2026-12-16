@@ -1,0 +1,75 @@
+--- a/mp4-mux.c
++++ b/mp4-mux.c
+@@ -2517,13 +2517,17 @@
+ 			/* If a next packet is available: Duration is just distance between current and next DTS. */
+ 			struct encoder_packet *next = get_pkt_at(&track->packets, i + 1);
+ 			duration = (uint32_t)(next->dts - pkt->dts);
+-		} else {
+-			/* If this is the last packet, and we're doing a final flush: Reuse the previous duration */
+-			if (!track->fragment_samples.num)
+-				break; /* no previous sample */
+-
+-			duration = track->fragment_samples.array[track->fragment_samples.num - 1].duration;
+-		}
++		} else if (track->fragment_samples.num) {
++            duration = track->fragment_samples.array[track->fragment_samples.num - 1].duration;
++        } else if (track->type == TRACK_VIDEO) {
++            /* A ProRes keyframe can be the only pending packet at a file boundary. */
++            duration = track->timebase_num;
++        } else if (track->type == TRACK_AUDIO) {
++            duration = track->sample_size ? (uint32_t)(pkt->size / track->sample_size)
++                                          : (uint32_t)obs_encoder_get_frame_size(track->encoder);
++        } else {
++            break; /* synthetic end-of-chapter marker */
++        }
+ 
+ 		uint32_t sample_count = 1;
+ 		uint32_t size = (uint32_t)pkt->size;
+--- a/mp4-output.c
++++ b/mp4-output.c
+@@ -427,6 +427,8 @@
+ 	/* flush/close file and destroy old muxer */
+ 	buffered_file_serializer_free(&out->serializer);
+ 	mp4_mux_destroy(out->muxer);
++	out->muxer = NULL;
++	out->serializer.data = NULL;
+ 	mp4_clear_chapters(out);
+ 
+ 	info("File split complete. Finalization took %" PRIu64 " ms.", (os_gettime_ns() - start_time) / 1000000);
+@@ -470,13 +472,22 @@
+ static void mp4_output_actual_stop(struct mp4_output *out, int code)
+ {
+ 	os_atomic_set_bool(&out->active, false);
+-	obs_output_remove_packet_callback(out->output, mp4_pkt_callback, NULL);
++	obs_output_remove_packet_callback(out->output, mp4_pkt_callback, out);
+ 
+ 	uint64_t start_time = os_gettime_ns();
+ 
+-	mp4_mux_finalise(out->muxer);
+-
+-	if (out->enable_bpm) {
++	/* Stop may arrive while the next keyframe is waiting for its audio. */
++    for (size_t i = 0; i < out->split_buffer.num; i++) {
++        struct encoder_packet *pkt = &out->split_buffer.array[i];
++        if (!code && out->muxer)
++            mp4_mux_submit_packet(out->muxer, pkt);
++        obs_encoder_packet_release(pkt);
++    }
++    da_free(out->split_buffer);
++    if (out->muxer)
++        mp4_mux_finalise(out->muxer);
++
++    if (out->enable_bpm) {
+ 		obs_output_remove_packet_callback(out->output, bpm_inject, NULL);
+ 		bpm_destroy(out->output);
+ 	}
+@@ -491,7 +502,8 @@
+ 
+ 	/* Flush/close output file and destroy muxer */
+ 	buffered_file_serializer_free(&out->serializer);
+-	obs_queue_task(OBS_TASK_DESTROY, mp4_mux_destroy_task, out->muxer, false);
++	if (out->muxer)
++		obs_queue_task(OBS_TASK_DESTROY, mp4_mux_destroy_task, out->muxer, false);
+ 	out->muxer = NULL;
+ 
+ 	/* Clear chapter data */

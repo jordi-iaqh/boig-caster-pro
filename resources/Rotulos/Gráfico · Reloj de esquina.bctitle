@@ -1,0 +1,88 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Gráfico · Reloj de esquina",
+ "category": "Gráficos",
+ "description": "Hora y fecha en la esquina superior derecha.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Reloj",
+   "x": 1520,
+   "y": 50,
+   "w": 340,
+   "h": 120,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 340,
+     "h": 120,
+     "fill": {
+      "color": "#D90B0F19"
+     },
+     "radius": 16
+    },
+    {
+     "type": "text",
+     "name": "Hora",
+     "x": 0,
+     "y": 8,
+     "w": 340,
+     "h": 72,
+     "text": "",
+     "font": "DIN Alternate",
+     "size": 60,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "center",
+     "valign": "center",
+     "bold": true,
+     "data": "clock"
+    },
+    {
+     "type": "text",
+     "name": "Fecha",
+     "x": 0,
+     "y": 78,
+     "w": 340,
+     "h": 32,
+     "text": "",
+     "font": "Avenir Next",
+     "size": 22,
+     "fill": {
+      "color": "#FF93C5FD"
+     },
+     "align": "center",
+     "valign": "center",
+     "upper": true,
+     "data": "date",
+     "format": "EEE d MMM"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Reloj",
+   "duration": 0.45,
+   "ease": "back",
+   "direction": "top",
+   "distance": 40
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Reloj",
+   "duration": 0.3,
+   "ease": "out"
+  }
+ ]
+}

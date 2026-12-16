@@ -1,0 +1,143 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Editorial",
+ "category": "Inferiores",
+ "description": "Tipografía de revista sobre un velo oscuro suave.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 0,
+   "y": 780,
+   "w": 1300,
+   "h": 260,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Velo",
+     "x": 0,
+     "y": 0,
+     "w": 1300,
+     "h": 260,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       1,
+       0
+      ],
+      "stops": [
+       [
+        0.0,
+        "#B3000000"
+       ],
+       [
+        1.0,
+        "#00000000"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 120,
+     "y": 50,
+     "w": 1100,
+     "h": 80,
+     "text": "Nombre y apellido",
+     "font": "Didot",
+     "size": 62,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Regla",
+     "x": 122,
+     "y": 136,
+     "w": 80,
+     "h": 2,
+     "fill": {
+      "color": "#FFFFFFFF"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 120,
+     "y": 146,
+     "w": 1100,
+     "h": 40,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 25,
+     "fill": {
+      "color": "#FFD9D2C5"
+     },
+     "align": "left",
+     "valign": "center",
+     "upper": true
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "fade",
+   "target": "Velo",
+   "duration": 0.6,
+   "ease": "in"
+  },
+  {
+   "type": "slide",
+   "target": "Nombre",
+   "duration": 0.6,
+   "ease": "inout",
+   "delay": 0.1,
+   "direction": "bottom",
+   "distance": 20
+  },
+  {
+   "type": "expand",
+   "target": "Regla",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.4,
+   "direction": "left"
+  },
+  {
+   "type": "fade",
+   "target": "Cargo",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.5
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.4,
+   "ease": "out"
+  }
+ ]
+}

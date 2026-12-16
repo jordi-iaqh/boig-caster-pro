@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><meta name="referrer" content="origin">
+<style>html,body,iframe{border:0;margin:0;width:100%;height:100%;overflow:hidden;background:transparent}</style>
+<iframe allow="autoplay; microphone; camera" referrerpolicy="origin"></iframe>
+<script>
+// Retorno al invitado: el audio del mix-minus llega por la conexión local y se entrega al
+// emisor de VDO.Ninja (otro origen) por mensajes, como micrófono virtual.
+(async () => {
+  const iframe = document.querySelector('iframe');
+  const view = await (await fetch('viewer')).text(), origin = new URL(view).origin;
+  iframe.src = view;
+  // Imagen del Programa: [longitud uint32 LE][JPEG]..., se entrega decodificada (ImageBitmap).
+  (async () => {
+    for (;;) {
+      try {
+        const res = await fetch('video', {cache: 'no-store'});
+        if (!res.ok) return; // retorno solo de audio
+        const reader = res.body.getReader();
+        let buf = new Uint8Array(0), busy = false;
+        for (;;) {
+          const {value, done} = await reader.read();
+          if (done) break;
+          const m = new Uint8Array(buf.length + value.length); m.set(buf); m.set(value, buf.length); buf = m;
+          let latest = null;
+          while (buf.length >= 4) {
+            const len = buf[0] | buf[1] << 8 | buf[2] << 16 | buf[3] << 24;
+            if (buf.length < 4 + len) break;
+            latest = buf.subarray(4, 4 + len); buf = buf.slice(4 + len);
+          }
+          if (latest && !busy && iframe.contentWindow) {
+            busy = true; // si va con retraso, se salta fotogramas en vez de acumularlos
+            createImageBitmap(new Blob([latest], {type: 'image/jpeg'})).then(bmp => {
+              iframe.contentWindow.postMessage({kind: 'boig-frame', bmp}, origin, [bmp]);
+            }).catch(() => {}).finally(() => { busy = false; });
+          }
+        }
+      } catch (e) {}
+      await new Promise(r => setTimeout(r, 500));
+    }
+  })();
+  for (;;) {
+    try {
+      const reader = (await fetch('audio', {cache: 'no-store'})).body.getReader();
+      let carry = new Uint8Array(0);
+      for (;;) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        let buf = value;
+        if (carry.length) { const m = new Uint8Array(carry.length + buf.length); m.set(carry); m.set(buf, carry.length); buf = m; }
+        const usable = buf.length - buf.length % 8;
+        if (usable && iframe.contentWindow) {
+          const pcm = buf.slice(0, usable).buffer;
+          iframe.contentWindow.postMessage({kind: 'boig-pcm', pcm}, origin, [pcm]);
+        }
+        carry = buf.slice(usable);
+      }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 500));
+  }
+})();
+</script>

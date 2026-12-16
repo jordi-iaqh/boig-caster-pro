@@ -1,0 +1,194 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Esquinas",
+ "category": "Inferiores",
+ "description": "Esquinas técnicas que encuadran el nombre.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 800,
+   "w": 760,
+   "h": 160,
+   "children": [
+    {
+     "type": "group",
+     "name": "Esquina A",
+     "x": 0,
+     "y": 0,
+     "w": 60,
+     "h": 60,
+     "children": [
+      {
+       "type": "rect",
+       "name": "A1",
+       "x": 0,
+       "y": 0,
+       "w": 60,
+       "h": 4,
+       "fill": {
+        "color": "#FF00E5FF"
+       }
+      },
+      {
+       "type": "rect",
+       "name": "A2",
+       "x": 0,
+       "y": 0,
+       "w": 4,
+       "h": 60,
+       "fill": {
+        "color": "#FF00E5FF"
+       }
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Esquina B",
+     "x": 700,
+     "y": 100,
+     "w": 60,
+     "h": 60,
+     "children": [
+      {
+       "type": "rect",
+       "name": "B1",
+       "x": 0,
+       "y": 56,
+       "w": 60,
+       "h": 4,
+       "fill": {
+        "color": "#FF00E5FF"
+       }
+      },
+      {
+       "type": "rect",
+       "name": "B2",
+       "x": 56,
+       "y": 0,
+       "w": 4,
+       "h": 60,
+       "fill": {
+        "color": "#FF00E5FF"
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 30,
+     "y": 22,
+     "w": 700,
+     "h": 68,
+     "text": "Nombre y apellido",
+     "font": "DIN Alternate",
+     "size": 54,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 30,
+     "y": 92,
+     "w": 700,
+     "h": 42,
+     "text": "Cargo o descripción",
+     "font": "DIN Alternate",
+     "size": 28,
+     "fill": {
+      "color": "#FF9BEFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ],
+     "upper": true
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Esquina A",
+   "duration": 0.45,
+   "ease": "in",
+   "direction": "topLeft",
+   "distance": 50
+  },
+  {
+   "type": "slide",
+   "target": "Esquina B",
+   "duration": 0.45,
+   "ease": "in",
+   "direction": "bottomRight",
+   "distance": 50
+  },
+  {
+   "type": "reveal",
+   "target": "Nombre",
+   "duration": 0.45,
+   "ease": "in",
+   "delay": 0.2,
+   "direction": "left"
+  },
+  {
+   "type": "fade",
+   "target": "Cargo",
+   "duration": 0.35,
+   "ease": "in",
+   "delay": 0.4
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.3,
+   "ease": "out"
+  },
+  {
+   "type": "slide",
+   "target": "Esquina A",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "topLeft",
+   "distance": 40
+  },
+  {
+   "type": "slide",
+   "target": "Esquina B",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "bottomRight",
+   "distance": 40
+  }
+ ]
+}

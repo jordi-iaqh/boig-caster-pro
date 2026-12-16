@@ -1,0 +1,182 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Episodio",
+ "category": "Premium",
+ "description": "Título de programa con barra de progreso que se llena.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 812,
+   "w": 1100,
+   "h": 170,
+   "children": [
+    {
+     "type": "text",
+     "name": "Etiqueta",
+     "x": 0,
+     "y": 0,
+     "w": 900,
+     "h": 26,
+     "text": "Episodio 12 · Temporada 3",
+     "font": "Avenir Next",
+     "size": 17,
+     "fill": {
+      "color": "#FFFFC857"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "tracking": 180,
+     "upper": true
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 0,
+     "y": 28,
+     "w": 1100,
+     "h": 72,
+     "text": "Título del programa",
+     "font": "Avenir Next",
+     "size": 60,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Pista",
+     "x": 0,
+     "y": 108,
+     "w": 640,
+     "h": 3,
+     "fill": {
+      "color": "#40FFFFFF"
+     },
+     "radius": 2
+    },
+    {
+     "type": "rect",
+     "name": "Progreso",
+     "x": 0,
+     "y": 108,
+     "w": 640,
+     "h": 3,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       1,
+       0
+      ],
+      "stops": [
+       [
+        0.0,
+        "#FFFFC857"
+       ],
+       [
+        1.0,
+        "#FFFF6B6B"
+       ]
+      ]
+     },
+     "radius": 2
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 0,
+     "y": 120,
+     "w": 1000,
+     "h": 40,
+     "text": "Subtítulo o tema de hoy",
+     "font": "Avenir Next",
+     "size": 28,
+     "fill": {
+      "color": "#FFE7ECF3"
+     },
+     "align": "left",
+     "valign": "center",
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Etiqueta",
+   "duration": 0.4,
+   "ease": "in",
+   "direction": "left",
+   "distance": 24
+  },
+  {
+   "type": "slide",
+   "target": "Nombre",
+   "duration": 0.5,
+   "ease": "in",
+   "delay": 0.1,
+   "direction": "bottom",
+   "distance": 24
+  },
+  {
+   "type": "fade",
+   "target": "Pista",
+   "duration": 0.3,
+   "ease": "in",
+   "delay": 0.3
+  },
+  {
+   "type": "reveal",
+   "target": "Progreso",
+   "duration": 1.4,
+   "ease": "inout",
+   "delay": 0.35,
+   "direction": "left"
+  },
+  {
+   "type": "fade",
+   "target": "Cargo",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.45
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.35,
+   "ease": "out"
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Ubicación",
+ "category": "Inferiores",
+ "description": "Lugar con marcador que late y la fecha de hoy automática.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 850,
+   "w": 900,
+   "h": 120,
+   "children": [
+    {
+     "type": "group",
+     "name": "Pin",
+     "x": 0,
+     "y": 22,
+     "w": 70,
+     "h": 70,
+     "children": [
+      {
+       "type": "ellipse",
+       "name": "Onda",
+       "x": 0,
+       "y": 0,
+       "w": 70,
+       "h": 70,
+       "stroke": {
+        "color": "#FFEF4444"
+       },
+       "strokeWidth": 3
+      },
+      {
+       "type": "ellipse",
+       "name": "Punto",
+       "x": 15,
+       "y": 15,
+       "w": 40,
+       "h": 40,
+       "fill": {
+        "color": "#FFEF4444"
+       }
+      },
+      {
+       "type": "ellipse",
+       "name": "Centro",
+       "x": 27,
+       "y": 27,
+       "w": 16,
+       "h": 16,
+       "fill": {
+        "color": "#FFFFFFFF"
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Lugar",
+     "x": 92,
+     "y": 8,
+     "w": 800,
+     "h": 62,
+     "text": "Barcelona, España",
+     "font": "Avenir Next",
+     "size": 48,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Fecha",
+     "x": 92,
+     "y": 70,
+     "w": 800,
+     "h": 40,
+     "text": "",
+     "font": "Avenir Next",
+     "size": 26,
+     "fill": {
+      "color": "#FFFECACA"
+     },
+     "align": "left",
+     "valign": "center",
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ],
+     "upper": true,
+     "data": "date"
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "zoom",
+   "target": "Pin",
+   "duration": 0.45,
+   "ease": "back"
+  },
+  {
+   "type": "reveal",
+   "target": "Lugar",
+   "duration": 0.45,
+   "ease": "in",
+   "delay": 0.2,
+   "direction": "left"
+  },
+  {
+   "type": "fade",
+   "target": "Fecha",
+   "duration": 0.35,
+   "ease": "in",
+   "delay": 0.35
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Rótulo",
+   "duration": 0.3,
+   "ease": "out"
+  }
+ ],
+ "loop": [
+  {
+   "type": "pulse",
+   "target": "Onda",
+   "duration": 0.45,
+   "ease": "in",
+   "speed": 0.9,
+   "min": 0.1
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Boig Caster Pro</string>
+	<key>CFBundleExecutable</key>
+	<string>MesaRealizacion</string>
+	<key>CFBundleIconFile</key>
+	<string>BoigCaster.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.iahoraquehago.mesa</string>
+	<key>CFBundleName</key>
+	<string>Boig Caster Pro</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.5.90</string>
+	<key>CFBundleVersion</key>
+	<string>99</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Boig Caster Pro usa Keynote para convertir presentaciones de PowerPoint o Keynote en diapositivas.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Publica la mezcla Master de la mesa como micrófono virtual.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ndi._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>La mesa usa las cámaras como entradas de vídeo.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Permite controlar la mesa desde un navegador o una Stream Deck de tu red local y enviar y recibir vídeo por NDI.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>La mesa usa los micrófonos e interfaces de audio como entradas.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Boig Caster Pro reconoce tu voz en este Mac para que el teleprompter avance mientras lees.</string>
+</dict>
+</plist>

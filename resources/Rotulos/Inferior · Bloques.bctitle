@@ -1,0 +1,131 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Bloques",
+ "category": "Inferiores",
+ "description": "Dos bloques sólidos que se despliegan desde la izquierda.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 820,
+   "w": 680,
+   "h": 130,
+   "children": [
+    {
+     "type": "group",
+     "name": "Placa",
+     "x": 0,
+     "y": 0,
+     "w": 640,
+     "h": 78,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo nombre",
+       "x": 0,
+       "y": 0,
+       "w": 640,
+       "h": 78,
+       "fill": {
+        "color": "#FFF5B700"
+       }
+      },
+      {
+       "type": "text",
+       "name": "Nombre",
+       "x": 24,
+       "y": 0,
+       "w": 600,
+       "h": 78,
+       "text": "Nombre y apellido",
+       "font": "Avenir Next Condensed",
+       "size": 46,
+       "fill": {
+        "color": "#FF111111"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true,
+       "upper": true
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Sub",
+     "x": 0,
+     "y": 78,
+     "w": 520,
+     "h": 50,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo cargo",
+       "x": 0,
+       "y": 0,
+       "w": 520,
+       "h": 50,
+       "fill": {
+        "color": "#FF111111"
+       }
+      },
+      {
+       "type": "text",
+       "name": "Cargo",
+       "x": 24,
+       "y": 0,
+       "w": 480,
+       "h": 50,
+       "text": "Cargo o descripción",
+       "font": "Avenir Next",
+       "size": 28,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "expand",
+   "target": "Placa",
+   "duration": 0.4,
+   "ease": "in",
+   "direction": "left"
+  },
+  {
+   "type": "expand",
+   "target": "Sub",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.2,
+   "direction": "left"
+  }
+ ],
+ "out": [
+  {
+   "type": "expand",
+   "target": "Sub",
+   "duration": 0.28,
+   "ease": "out",
+   "direction": "left"
+  },
+  {
+   "type": "expand",
+   "target": "Placa",
+   "duration": 0.3,
+   "ease": "out",
+   "delay": 0.12,
+   "direction": "left"
+  }
+ ]
+}

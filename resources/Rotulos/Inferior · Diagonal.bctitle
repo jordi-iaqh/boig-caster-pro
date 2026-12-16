@@ -1,0 +1,150 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Diagonal",
+ "category": "Inferiores",
+ "description": "Placas inclinadas con impulso y rebote.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 110,
+   "y": 820,
+   "w": 760,
+   "h": 150,
+   "children": [
+    {
+     "type": "group",
+     "name": "Placa",
+     "x": 0,
+     "y": 0,
+     "w": 720,
+     "h": 90,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo nombre",
+       "x": 0,
+       "y": 0,
+       "w": 720,
+       "h": 90,
+       "fill": {
+        "color": "#FF7C3AED"
+       },
+       "effects": [
+        {
+         "type": "skew",
+         "x": -15,
+         "y": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "name": "Nombre",
+       "x": 40,
+       "y": 0,
+       "w": 640,
+       "h": 90,
+       "text": "Nombre y apellido",
+       "font": "Avenir Next Condensed",
+       "size": 50,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true,
+       "italic": true,
+       "upper": true
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Sub",
+     "x": 50,
+     "y": 96,
+     "w": 480,
+     "h": 46,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo cargo",
+       "x": 0,
+       "y": 0,
+       "w": 480,
+       "h": 46,
+       "fill": {
+        "color": "#FF111827"
+       },
+       "effects": [
+        {
+         "type": "skew",
+         "x": -15,
+         "y": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "name": "Cargo",
+       "x": 30,
+       "y": 0,
+       "w": 430,
+       "h": 46,
+       "text": "Cargo o descripción",
+       "font": "Avenir Next",
+       "size": 26,
+       "fill": {
+        "color": "#FFE9D5FF"
+       },
+       "align": "left",
+       "valign": "center"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Placa",
+   "duration": 0.45,
+   "ease": "back",
+   "direction": "right",
+   "distance": 140
+  },
+  {
+   "type": "slide",
+   "target": "Sub",
+   "duration": 0.45,
+   "ease": "back",
+   "delay": 0.15,
+   "direction": "right",
+   "distance": 140
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Sub",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "left",
+   "distance": 100
+  },
+  {
+   "type": "slide",
+   "target": "Placa",
+   "duration": 0.3,
+   "ease": "out",
+   "delay": 0.1,
+   "direction": "left",
+   "distance": 100
+  }
+ ]
+}

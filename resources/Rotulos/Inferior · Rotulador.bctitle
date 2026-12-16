@@ -1,0 +1,129 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Inferior · Rotulador",
+ "category": "Inferiores",
+ "description": "Nombre sobre trazo de rotulador amarillo, estilo editorial.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Rótulo",
+   "x": 120,
+   "y": 820,
+   "w": 900,
+   "h": 150,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Marca",
+     "x": -12,
+     "y": 6,
+     "w": 720,
+     "h": 72,
+     "fill": {
+      "color": "#E6FFE14D"
+     },
+     "effects": [
+      {
+       "type": "skew",
+       "x": -8,
+       "y": 0
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 0,
+     "y": 0,
+     "w": 900,
+     "h": 84,
+     "text": "Nombre y apellido",
+     "font": "Georgia",
+     "size": 60,
+     "fill": {
+      "color": "#FF111111"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 0,
+     "y": 90,
+     "w": 900,
+     "h": 46,
+     "text": "Cargo o descripción",
+     "font": "Georgia",
+     "size": 30,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "align": "left",
+     "valign": "center",
+     "italic": true,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#E6000000",
+       "blur": 14,
+       "distance": 2,
+       "angle": 90
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "reveal",
+   "target": "Marca",
+   "duration": 0.45,
+   "ease": "inout",
+   "direction": "left"
+  },
+  {
+   "type": "fade",
+   "target": "Nombre",
+   "duration": 0.3,
+   "ease": "in",
+   "delay": 0.2
+  },
+  {
+   "type": "slide",
+   "target": "Cargo",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.35,
+   "direction": "bottom",
+   "distance": 20
+  }
+ ],
+ "out": [
+  {
+   "type": "fade",
+   "target": "Cargo",
+   "duration": 0.2,
+   "ease": "out"
+  },
+  {
+   "type": "fade",
+   "target": "Nombre",
+   "duration": 0.2,
+   "ease": "out"
+  },
+  {
+   "type": "reveal",
+   "target": "Marca",
+   "duration": 0.35,
+   "ease": "inout",
+   "delay": 0.1,
+   "direction": "right"
+  }
+ ]
+}

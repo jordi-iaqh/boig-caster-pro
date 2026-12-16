@@ -1,0 +1,196 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · A continuación",
+ "category": "Premium",
+ "description": "Tarjeta de lo que viene después, con hora.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Tarjeta",
+   "x": 1328,
+   "y": 748,
+   "w": 480,
+   "h": 232,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo borde",
+     "x": 0,
+     "y": 0,
+     "w": 480,
+     "h": 232,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       1,
+       0
+      ],
+      "stops": [
+       [
+        0.0,
+        "#FFFFB347"
+       ],
+       [
+        1.0,
+        "#FFFF5E62"
+       ]
+      ]
+     },
+     "radius": 22,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#8C000000",
+       "blur": 30,
+       "distance": 10,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 2,
+     "y": 2,
+     "w": 476,
+     "h": 228,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       1
+      ],
+      "stops": [
+       [
+        0.0,
+        "#F5161D30"
+       ],
+       [
+        1.0,
+        "#F50B1020"
+       ]
+      ]
+     },
+     "radius": 20
+    },
+    {
+     "type": "rect",
+     "name": "Fondo brillo",
+     "x": 22,
+     "y": 2,
+     "w": 436,
+     "h": 1,
+     "fill": {
+      "color": "#30FFFFFF"
+     }
+    },
+    {
+     "type": "text",
+     "name": "Etiqueta",
+     "x": 32,
+     "y": 30,
+     "w": 400,
+     "h": 26,
+     "text": "A continuación",
+     "font": "Avenir Next",
+     "size": 17,
+     "fill": {
+      "color": "#FFFFB347"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "tracking": 180,
+     "upper": true
+    },
+    {
+     "type": "text",
+     "name": "Título",
+     "x": 32,
+     "y": 60,
+     "w": 416,
+     "h": 104,
+     "text": "Título del siguiente bloque",
+     "font": "Avenir Next",
+     "size": 36,
+     "fill": {
+      "color": "#FFF5F7FB"
+     },
+     "align": "left",
+     "valign": "top",
+     "bold": true,
+     "wrap": true,
+     "lineHeight": 1.0
+    },
+    {
+     "type": "icon",
+     "name": "Reloj",
+     "x": 32,
+     "y": 178,
+     "w": 26,
+     "h": 26,
+     "icon": "clock",
+     "fill": {
+      "color": "#FFA9B4C8"
+     },
+     "weight": 2
+    },
+    {
+     "type": "text",
+     "name": "Hora",
+     "x": 68,
+     "y": 172,
+     "w": 360,
+     "h": 38,
+     "text": "21:30",
+     "font": "Avenir Next",
+     "size": 26,
+     "fill": {
+      "color": "#FFA9B4C8"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.55,
+   "ease": "back",
+   "direction": "right",
+   "distance": 80
+  },
+  {
+   "type": "fade",
+   "target": "Título",
+   "duration": 0.35,
+   "ease": "in",
+   "delay": 0.25
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.35,
+   "ease": "out",
+   "direction": "right",
+   "distance": 80
+  }
+ ]
+}

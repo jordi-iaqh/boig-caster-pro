@@ -1,0 +1,218 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Directo con hora",
+ "category": "Premium",
+ "description": "Rótulo compacto con sello de directo y hora.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Tarjeta",
+   "x": 112,
+   "y": 836,
+   "w": 760,
+   "h": 132,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 760,
+     "h": 132,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       1
+      ],
+      "stops": [
+       [
+        0.0,
+        "#EB121826"
+       ],
+       [
+        1.0,
+        "#EB0A0E18"
+       ]
+      ]
+     },
+     "radius": 18,
+     "stroke": {
+      "color": "#2EFFFFFF"
+     },
+     "strokeWidth": 1.5,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#8C000000",
+       "blur": 30,
+       "distance": 10,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "group",
+     "name": "Chip",
+     "x": 24,
+     "y": 22,
+     "w": 156,
+     "h": 36,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo chip",
+       "x": 0,
+       "y": 0,
+       "w": 156,
+       "h": 36,
+       "fill": {
+        "color": "#FFE11D48"
+       },
+       "radius": 10
+      },
+      {
+       "type": "icon",
+       "name": "Punto",
+       "x": 12,
+       "y": 10,
+       "w": 16,
+       "h": 16,
+       "icon": "live",
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "weight": 2
+      },
+      {
+       "type": "text",
+       "name": "Directo",
+       "x": 34,
+       "y": 0,
+       "w": 116,
+       "h": 36,
+       "text": "En directo",
+       "font": "Avenir Next",
+       "size": 15,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true,
+       "tracking": 140,
+       "upper": true
+      }
+     ]
+    },
+    {
+     "type": "icon",
+     "name": "Reloj",
+     "x": 196,
+     "y": 28,
+     "w": 24,
+     "h": 24,
+     "icon": "clock",
+     "fill": {
+      "color": "#FFCBD5E1"
+     },
+     "weight": 2
+    },
+    {
+     "type": "text",
+     "name": "Hora",
+     "x": 228,
+     "y": 22,
+     "w": 200,
+     "h": 36,
+     "text": "",
+     "font": "DIN Alternate",
+     "size": 22,
+     "fill": {
+      "color": "#FFCBD5E1"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "data": "clock",
+     "format": "HH:mm"
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 24,
+     "y": 68,
+     "w": 712,
+     "h": 48,
+     "text": "Nombre y apellido · Cargo",
+     "font": "Avenir Next",
+     "size": 36,
+     "fill": {
+      "color": "#FFF5F7FB"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.5,
+   "ease": "back",
+   "direction": "bottom",
+   "distance": 30
+  },
+  {
+   "type": "zoom",
+   "target": "Chip",
+   "duration": 0.35,
+   "ease": "back",
+   "delay": 0.2
+  },
+  {
+   "type": "fade",
+   "target": "Hora",
+   "duration": 0.3,
+   "ease": "in",
+   "delay": 0.35
+  },
+  {
+   "type": "fade",
+   "target": "Reloj",
+   "duration": 0.3,
+   "ease": "in",
+   "delay": 0.35
+  }
+ ],
+ "out": [
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "bottom",
+   "distance": 30
+  }
+ ],
+ "loop": [
+  {
+   "type": "pulse",
+   "target": "Punto",
+   "duration": 0.45,
+   "ease": "in",
+   "speed": 1,
+   "min": 0.25
+  }
+ ]
+}

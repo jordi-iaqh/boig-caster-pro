@@ -1,0 +1,54 @@
+--- a/MetalStageBuffer.swift
++++ b/MetalStageBuffer.swift
+@@ -20,6 +20,8 @@
+ 
+ class MetalStageBuffer {
+     let device: MetalDevice
++    // The graphics context serializes staging and mapping of this surface.
++    var pendingReadback: MTLCommandBuffer?
+     let buffer: MTLBuffer
+     let format: MTLPixelFormat
+     let width: Int
+--- a/MetalDevice.swift
++++ b/MetalDevice.swift
+@@ -667,15 +667,13 @@
+     /// then the current command buffer will be committed to ensure that the blit command encoded by this function
+     /// happens after the pending commands.
+     ///
+-    /// > Important: This function will wait for the completion of all commands in the command queue to ensure that the
+-    /// GPU has actually completed the blit into the destination buffer.
+-    ///
++    /// The consumer synchronizes on this copy when it maps this particular buffer.
+     func stageTextureToBuffer(source: MetalTexture, destination: MetalStageBuffer) throws {
+         if source.hasPendingWrites {
+             finishPendingCommands()
+         }
+ 
+-        let buffer = commandQueue.makeCommandBufferWithUnretainedReferences()
++        let buffer = commandQueue.makeCommandBuffer()
+         let encoder = buffer?.makeBlitCommandEncoder()
+ 
+         guard let buffer, let encoder else {
+@@ -695,7 +693,7 @@
+ 
+         encoder.endEncoding()
+         buffer.commit()
+-        buffer.waitUntilCompleted()
++        destination.pendingReadback = buffer
+     }
+ 
+     /// Copies the contents of a buffer into a texture for GPU access
+--- a/metal-stagesurf.swift
++++ b/metal-stagesurf.swift
+@@ -113,6 +113,11 @@
+ ) -> Bool {
+     let stageSurface: MetalStageBuffer = unretained(stagesurf)
+ 
++    if let copy = stageSurface.pendingReadback {
++        if copy.status != .completed { copy.waitUntilCompleted() }
++        stageSurface.pendingReadback = nil
++        guard copy.status == .completed else { return false }
++    }
+     ptr.pointee = stageSurface.buffer.contents()
+     linesize.pointee = UInt32(stageSurface.width * stageSurface.format.bytesPerPixel!)
+ 

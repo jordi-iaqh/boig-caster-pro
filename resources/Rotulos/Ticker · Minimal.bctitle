@@ -1,0 +1,87 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Ticker · Minimal",
+ "category": "Tickers",
+ "description": "Franja fina y discreta solo con el texto.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Barra",
+   "x": 0,
+   "y": 1032,
+   "w": 1920,
+   "h": 48,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 0,
+     "w": 1920,
+     "h": 48,
+     "fill": {
+      "color": "#E0000000"
+     }
+    },
+    {
+     "type": "rect",
+     "name": "Filete",
+     "x": 0,
+     "y": 0,
+     "w": 1920,
+     "h": 2,
+     "fill": {
+      "color": "#66FFFFFF"
+     }
+    },
+    {
+     "type": "ticker",
+     "name": "Noticias",
+     "x": 40,
+     "y": 2,
+     "w": 1840,
+     "h": 46,
+     "items": [
+      "Bienvenidos a la retransmisión",
+      "Edita estas noticias desde el diseñador",
+      "Separa cada noticia con una barra vertical"
+     ],
+     "font": "Avenir Next",
+     "size": 24,
+     "bold": false,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "speed": 140,
+     "gap": 40,
+     "direction": "left",
+     "separator": "—",
+     "separatorColor": "#88FFFFFF"
+    }
+   ],
+   "dock": "bottom",
+   "fullWidth": true
+  }
+ ],
+ "in": [
+  {
+   "type": "fly",
+   "target": "Barra",
+   "duration": 0.35,
+   "ease": "in",
+   "direction": "bottom"
+  }
+ ],
+ "out": [
+  {
+   "type": "fly",
+   "target": "Barra",
+   "duration": 0.3,
+   "ease": "out",
+   "direction": "bottom"
+  }
+ ]
+}

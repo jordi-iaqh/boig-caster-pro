@@ -1,0 +1,230 @@
+{
+ "format": "boig-title",
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "name": "Premium · Estudio",
+ "category": "Premium",
+ "description": "Tarjeta blanca limpia con sello de directo.",
+ "layers": [
+  {
+   "type": "group",
+   "name": "Tarjeta",
+   "x": 112,
+   "y": 816,
+   "w": 900,
+   "h": 170,
+   "children": [
+    {
+     "type": "rect",
+     "name": "Fondo",
+     "x": 0,
+     "y": 16,
+     "w": 860,
+     "h": 150,
+     "fill": {
+      "color": "#FFFFFFFF"
+     },
+     "radius": 16,
+     "effects": [
+      {
+       "type": "shadow",
+       "color": "#66000000",
+       "blur": 28,
+       "distance": 8,
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "type": "rect",
+     "name": "Acento",
+     "x": 28,
+     "y": 48,
+     "w": 5,
+     "h": 86,
+     "fill": {
+      "gradient": "linear",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       1
+      ],
+      "stops": [
+       [
+        0.0,
+        "#FF6366F1"
+       ],
+       [
+        1.0,
+        "#FFEC4899"
+       ]
+      ]
+     },
+     "radius": 3
+    },
+    {
+     "type": "text",
+     "name": "Etiqueta",
+     "x": 52,
+     "y": 42,
+     "w": 600,
+     "h": 26,
+     "text": "En el estudio",
+     "font": "Avenir Next",
+     "size": 16,
+     "fill": {
+      "color": "#FF6366F1"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true,
+     "tracking": 180,
+     "upper": true
+    },
+    {
+     "type": "text",
+     "name": "Nombre",
+     "x": 52,
+     "y": 66,
+     "w": 760,
+     "h": 54,
+     "text": "Nombre y apellido",
+     "font": "Avenir Next",
+     "size": 42,
+     "fill": {
+      "color": "#FF0F172A"
+     },
+     "align": "left",
+     "valign": "center",
+     "bold": true
+    },
+    {
+     "type": "text",
+     "name": "Cargo",
+     "x": 52,
+     "y": 118,
+     "w": 760,
+     "h": 32,
+     "text": "Cargo o descripción",
+     "font": "Avenir Next",
+     "size": 25,
+     "fill": {
+      "color": "#FF64748B"
+     },
+     "align": "left",
+     "valign": "center"
+    },
+    {
+     "type": "group",
+     "name": "Sello",
+     "x": 690,
+     "y": 0,
+     "w": 156,
+     "h": 36,
+     "children": [
+      {
+       "type": "rect",
+       "name": "Fondo sello",
+       "x": 0,
+       "y": 0,
+       "w": 156,
+       "h": 36,
+       "fill": {
+        "color": "#FF0F172A"
+       },
+       "radius": 18
+      },
+      {
+       "type": "icon",
+       "name": "Punto",
+       "x": 12,
+       "y": 10,
+       "w": 16,
+       "h": 16,
+       "icon": "live",
+       "fill": {
+        "color": "#FFEF4444"
+       },
+       "weight": 2
+      },
+      {
+       "type": "text",
+       "name": "Directo",
+       "x": 34,
+       "y": 0,
+       "w": 112,
+       "h": 36,
+       "text": "En directo",
+       "font": "Avenir Next",
+       "size": 15,
+       "fill": {
+        "color": "#FFFFFFFF"
+       },
+       "align": "left",
+       "valign": "center",
+       "bold": true,
+       "tracking": 120,
+       "upper": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "in": [
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.55,
+   "ease": "back",
+   "direction": "left",
+   "distance": 60
+  },
+  {
+   "type": "zoom",
+   "target": "Sello",
+   "duration": 0.4,
+   "ease": "back",
+   "delay": 0.35
+  },
+  {
+   "type": "expand",
+   "target": "Acento",
+   "duration": 0.4,
+   "ease": "in",
+   "delay": 0.3,
+   "direction": "top"
+  }
+ ],
+ "out": [
+  {
+   "type": "zoom",
+   "target": "Sello",
+   "duration": 0.2,
+   "ease": "backOut"
+  },
+  {
+   "type": "slide",
+   "target": "Tarjeta",
+   "duration": 0.35,
+   "ease": "out",
+   "delay": 0.1,
+   "direction": "left",
+   "distance": 60
+  }
+ ],
+ "loop": [
+  {
+   "type": "pulse",
+   "target": "Punto",
+   "duration": 0.45,
+   "ease": "in",
+   "speed": 1,
+   "min": 0.25
+  }
+ ]
+}
