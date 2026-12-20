@@ -13,11 +13,13 @@ struct BCSBFeed {
     _Atomic(uint64_t) readFrame, writeFrame, played;
     _Atomic(float) gain;
     bool primed;                 // solo lo toca la cola de la tarjeta
+    float curGain;               // ganancia que sonó al final del último bloque (la cola de la tarjeta la lleva suave hacia «gain», sin golpes)
     // Retardo real hasta la tarjeta: hora (os_gettime_ns) prevista de cada bloque recibido y dónde empezó en el anillo.
     uint64_t chunkFrame[64], chunkTs[64];
     _Atomic(uint32_t) chunkHead;
     _Atomic(double) delayMs;     // −1 = aún sin medir
     obs_source_t *source;
+    bool fading;                 // quitándose: ya va a cero
     void *card;                  // BCSBCard (sin retener)
 };
 
@@ -82,7 +84,7 @@ static void cardPlay(void *opaque, AudioQueueRef q, AudioQueueBufferRef b)
         BCSBFeed *f = c->feeds[i];
         uint64_t w = atomic_load(&f->writeFrame), r = atomic_load(&f->readFrame), avail = w - r;
         if (!avail) { f->primed = false; continue; }
-        if (!f->primed) { if (avail < FeedPrime) continue; f->primed = true; }
+        if (!f->primed) { if (avail < FeedPrime) continue; f->primed = true; f->curGain = 0; }   // entra desde silencio: sin golpe
         if (avail > FeedTooFar) { r = w - FeedPrime; avail = FeedPrime; }   // recupera latencia
         // Cuánto tarda en oírse lo que sale ahora: lo que falta para su hora prevista + las colas que van delante + la tarjeta.
         { uint32_t h = atomic_load(&f->chunkHead);
@@ -93,8 +95,10 @@ static void cardPlay(void *opaque, AudioQueueRef q, AudioQueueBufferRef b)
               if (ms > -50 && ms < 2000) atomic_store(&f->delayMs, old < 0 ? ms : old * .97 + ms * .03);
               break; } } }
         uint64_t n = MIN(avail, (uint64_t)CardQueue);
-        float g = atomic_load_explicit(&f->gain, memory_order_relaxed);
-        if (g > 0) for (uint64_t k = 0; k < n; k++) { size_t s = (size_t)((r + k) % FeedRing) * 2; out[2 * k] += f->ring[s] * g; out[2 * k + 1] += f->ring[s + 1] * g; }
+        float g = atomic_load_explicit(&f->gain, memory_order_relaxed), g0 = f->curGain;
+        // Rampa dentro del bloque (≈10 ms): encender el PFL, subir/bajar o cortar nunca da un chasquido.
+        if (g > 0 || g0 > 0) for (uint64_t k = 0; k < n; k++) { float gk = g0 + (g - g0) * (float)(k + 1) / (float)n; size_t s = (size_t)((r + k) % FeedRing) * 2; out[2 * k] += f->ring[s] * gk; out[2 * k + 1] += f->ring[s + 1] * gk; }
+        f->curGain = g;
         atomic_store(&f->readFrame, r + n);
         atomic_fetch_add(&f->played, n);
     }
@@ -116,6 +120,7 @@ static dispatch_queue_t cardsQueue(void)
 
 @implementation BCSBCards {
     NSMutableDictionary<NSString *, BCSBCard *> *_cards;
+    NSMutableSet<NSString *> *_keep;   // tarjetas que no se cierran al quedarse sin uso (la de escucha / PFL)
 }
 + (instancetype)shared
 {
@@ -189,9 +194,12 @@ static dispatch_queue_t cardsQueue(void)
     obs_source_add_audio_capture_callback(f->source, feedCapture, f);
     return f;
 }
+- (void)keepCardOpen:(NSString *)key { if (!key.length) return; if (!_keep) _keep = [NSMutableSet set]; [_keep addObject:key]; [self cardFor:key]; }
 - (void)detach:(BCSBFeed *)f
 {
     if (!f) return;
+    // Primero baja a cero con su rampa y se quita un poco después (si no, se corta en seco: chasquido).
+    if (!f->fading) { f->fading = true; atomic_store(&f->gain, 0.f); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(40 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{ [self detach:f]; }); return; }
     obs_source_remove_audio_capture_callback(f->source, feedCapture, f);   // tras esto ya no escribe nadie
     BCSBCard *c = (__bridge BCSBCard *)f->card;
     os_unfair_lock_lock(&c->lock);
@@ -199,9 +207,9 @@ static dispatch_queue_t cardsQueue(void)
     BOOL empty = c->count == 0;
     os_unfair_lock_unlock(&c->lock);
     obs_source_release(f->source); free(f);
-    if (empty) {   // tarjeta sin uso: se cierra para no tenerla ocupada
+    if (empty && ![_keep containsObject:c->key]) {   // tarjeta sin uso: se cierra para no tenerla ocupada (la de escucha se queda abierta: abrirla cada vez da un golpe)
         AudioQueueRef q = c->queue; c->queue = NULL; [_cards removeObjectForKey:c->key];
-        dispatch_async(cardsQueue(), ^{ AudioQueueDispose(q, true); (void)c; });
+        if (q) dispatch_async(cardsQueue(), ^{ AudioQueueDispose(q, true); (void)c; });
     }
 }
 - (void)shutdown

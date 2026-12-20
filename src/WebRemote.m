@@ -1,4 +1,5 @@
 #import "WebRemote.h"
+#import "ReturnFeed.h"
 #import <Network/Network.h>
 #import <Security/Security.h>
 #include <arpa/inet.h>
@@ -8,7 +9,10 @@
 @implementation BCWebRemote {
     nw_listener_t _listener;
     NSMutableSet *_clients;
-    NSString *_secret, *_binding, *_address, *_status;
+    NSString *_secret, *_viewSecret, *_binding, *_address, *_status, *_ip, *_interface;
+    NSDictionary *_settings;
+    NSString *_codeView, *_codeControl; NSInteger _badCodes; CFAbsoluteTime _pairBlocked;
+    BOOL _watching; CFTimeInterval _lastFrame; NSInteger _waiting;   // imagen de Programa: solo se genera mientras alguien la pide
     uint32_t _network, _mask;
 }
 + (instancetype)shared { static BCWebRemote *instance; static dispatch_once_t once; dispatch_once(&once,^{instance=[self new];}); return instance; }
@@ -30,17 +34,47 @@
 - (NSString *)status { return _status ?: @"Desactivado"; }
 - (NSString *)address { return _address ?: @""; }
 - (NSString *)invitation { return _address && _secret ? [NSString stringWithFormat:@"%@/#%@",_address,_secret] : nil; }
-- (void)rotateKey {
+- (NSString *)viewInvitation { return _address && _viewSecret ? [NSString stringWithFormat:@"%@/#%@",_address,_viewSecret] : nil; }
+- (BOOL)addressIsCurrent {
+    if(!_listener) return YES;
+    for(NSDictionary *d in self.class.interfaces) if([d[@"id"] isEqual:_interface]) return [d[@"address"] isEqual:_ip];
+    return NO;
+}
+- (void)restart { NSDictionary *s=_settings; _binding=nil; if(s) [self configure:s]; }
+static NSString *newSecret(void) {
     unsigned char bytes[24];
-    if(SecRandomCopyBytes(kSecRandomDefault,sizeof(bytes),bytes)!=errSecSuccess) { [self stop]; _status=@"No se pudo crear el enlace de acceso."; return; }
-    _secret=[[[[NSData dataWithBytes:bytes length:sizeof(bytes)] base64EncodedStringWithOptions:0] stringByReplacingOccurrencesOfString:@"+" withString:@"-"] stringByReplacingOccurrencesOfString:@"/" withString:@"_"];
+    if(SecRandomCopyBytes(kSecRandomDefault,sizeof(bytes),bytes)!=errSecSuccess) return nil;
+    return [[[[NSData dataWithBytes:bytes length:sizeof(bytes)] base64EncodedStringWithOptions:0] stringByReplacingOccurrencesOfString:@"+" withString:@"-"] stringByReplacingOccurrencesOfString:@"/" withString:@"_"];
+}
+- (void)rotateKey {
+    NSString *control=newSecret(),*view=newSecret();
+    if(!control || !view) { [self stop]; _status=@"No se pudo crear el enlace de acceso."; return; }
+    _secret=control; _viewSecret=view; [self newCodes];
+}
+- (void)newCodes {
+    uint32_t a=arc4random_uniform(1000000),b; do b=arc4random_uniform(1000000); while(b==a);
+    _codeView=[NSString stringWithFormat:@"%06u",a]; _codeControl=[NSString stringWithFormat:@"%06u",b]; _badCodes=0;
+}
+- (void)setPairing:(BOOL)on { if(on && !_pairing)[self newCodes]; _pairing=on; }
+- (NSString *)viewCode { return _address && _pairing ? _codeView : nil; }
+- (NSString *)controlCode { return _address && _pairing ? _codeControl : nil; }
+// Cambia el código de 6 cifras por la clave larga. A los 5 fallos se bloquea un minuto y los códigos cambian.
+- (void)pair:(NSData *)body client:(nw_connection_t)c {
+    if(CFAbsoluteTimeGetCurrent()<_pairBlocked){[self error:429 client:c];return;}
+    id d=[NSJSONSerialization JSONObjectWithData:body options:0 error:nil]; NSString *code=[d isKindOfClass:NSDictionary.class]?d[@"code"]:nil;
+    NSString *key=nil;
+    if(_pairing && _secret && [code isKindOfClass:NSString.class]) key=[code isEqual:_codeControl]?_secret:[code isEqual:_codeView]?_viewSecret:nil;
+    if(key){_badCodes=0;[self reply:200 type:@"application/json" data:[NSJSONSerialization dataWithJSONObject:@{@"key":key} options:0 error:nil] client:c];return;}
+    if(_pairing && ++_badCodes>=5){_pairBlocked=CFAbsoluteTimeGetCurrent()+60;[self newCodes];[NSNotificationCenter.defaultCenter postNotificationName:@"BCWebRemoteChanged" object:nil];}
+    [self error:403 client:c];
 }
 - (void)stop {
     if(_listener) nw_listener_cancel(_listener); _listener=nil;
     for(nw_connection_t c in _clients.copy) nw_connection_cancel(c);
-    [_clients removeAllObjects]; _address=nil; _secret=nil; _status=@"Desactivado"; [NSNotificationCenter.defaultCenter postNotificationName:@"BCWebRemoteChanged" object:nil];
+    [_clients removeAllObjects]; _address=nil; _secret=nil; _viewSecret=nil; _ip=nil; _status=@"Desactivado"; [NSNotificationCenter.defaultCenter postNotificationName:@"BCWebRemoteChanged" object:nil];
 }
 - (void)configure:(NSDictionary *)settings {
+    _settings=settings;
     BOOL enabled=[settings[@"webEnabled"] boolValue]; NSInteger port=[settings[@"webPort"] integerValue] ?: 8088;
     NSString *interface=settings[@"webInterface"] ?: @"lo0";
     NSString *binding=enabled?[NSString stringWithFormat:@"%@/%ld",interface,(long)port]:@"";
@@ -50,6 +84,7 @@
     for(NSDictionary *d in self.class.interfaces) if([interface isEqual:d[@"id"]]) {device=d;break;}
     if(!device || port<1024 || port>65535) { _status=@"Revisa la interfaz de red y el puerto."; return; }
     NSString *ip=device[@"address"]; _mask=[device[@"mask"] unsignedIntValue]; _network=ntohl(inet_addr(ip.UTF8String))&_mask;
+    _ip=ip; _interface=interface;
     [self rotateKey]; if(!_secret) return;
     nw_parameters_t p=nw_parameters_create_secure_tcp(NW_PARAMETERS_DISABLE_PROTOCOL,NW_PARAMETERS_DEFAULT_CONFIGURATION);
     nw_parameters_set_local_endpoint(p,nw_endpoint_create_host(ip.UTF8String,[@(port) stringValue].UTF8String));
@@ -70,16 +105,17 @@
     nw_endpoint_t ep=nw_connection_copy_endpoint(c); const struct sockaddr *addr=nw_endpoint_get_address(ep);
     struct sockaddr_in fallback={.sin_family=AF_INET};
     if(!addr && nw_endpoint_get_type(ep)==nw_endpoint_type_host){const char *name=nw_endpoint_get_hostname(ep);if(name && inet_pton(AF_INET,name,&fallback.sin_addr)==1)addr=(struct sockaddr *)&fallback;}
-    if(!addr || addr->sa_family!=AF_INET || (ntohl(((const struct sockaddr_in *)addr)->sin_addr.s_addr)&_mask)!=_network || _clients.count>=24){nw_connection_cancel(c);return;}
+    if(!addr || addr->sa_family!=AF_INET || (ntohl(((const struct sockaddr_in *)addr)->sin_addr.s_addr)&_mask)!=_network || _clients.count>=64){nw_connection_cancel(c);return;}
     [_clients addObject:c]; nw_connection_set_queue(c,dispatch_get_main_queue()); nw_connection_start(c);
     __weak nw_connection_t weak=c;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC),dispatch_get_main_queue(),^{ nw_connection_t client=weak; if(client && [self->_clients containsObject:client]) [self finish:client]; });
     [self receive:c bytes:[NSMutableData new]];
 }
 - (void)finish:(nw_connection_t)c { [_clients removeObject:c]; nw_connection_cancel(c); }
-- (void)reply:(NSInteger)code type:(NSString *)type data:(NSData *)body client:(nw_connection_t)c {
-    NSString *status=@{@200:@"OK",@400:@"Bad Request",@401:@"Unauthorized",@403:@"Forbidden",@404:@"Not Found",@409:@"Conflict",@413:@"Payload Too Large"}[@(code)] ?: @"Error";
-    NSString *headers=[NSString stringWithFormat:@"HTTP/1.1 %ld %@\r\nContent-Type: %@\r\nContent-Length: %lu\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'\r\nConnection: close\r\n\r\n",(long)code,status,type,(unsigned long)body.length];
+- (void)reply:(NSInteger)code type:(NSString *)type data:(NSData *)body client:(nw_connection_t)c { [self reply:code type:type extra:@"" data:body client:c]; }
+- (void)reply:(NSInteger)code type:(NSString *)type extra:(NSString *)extra data:(NSData *)body client:(nw_connection_t)c {
+    NSString *status=@{@200:@"OK",@204:@"No Content",@429:@"Too Many Requests",@503:@"Service Unavailable",@400:@"Bad Request",@401:@"Unauthorized",@403:@"Forbidden",@404:@"Not Found",@409:@"Conflict",@413:@"Payload Too Large"}[@(code)] ?: @"Error";
+    NSString *headers=[NSString stringWithFormat:@"HTTP/1.1 %ld %@\r\nContent-Type: %@\r\nContent-Length: %lu\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'\r\n%@Connection: close\r\n\r\n",(long)code,status,type,(unsigned long)body.length,extra];
     NSMutableData *packet=[[headers dataUsingEncoding:NSUTF8StringEncoding] mutableCopy]; if(body) [packet appendData:body];
     dispatch_data_t out=dispatch_data_create(packet.bytes,packet.length,dispatch_get_main_queue(),^{(void)packet;});
     nw_connection_send(c,out,NW_CONNECTION_DEFAULT_MESSAGE_CONTEXT,true,^(nw_error_t err){[self finish:c];});
@@ -109,6 +145,28 @@
         [self serve:route headers:headers body:[bytes subdataWithRange:NSMakeRange(offset,len.integerValue)] client:c];
     });
 }
+// Un fotograma JPEG más nuevo que `seq`. El navegador pide el siguiente al recibir este: con mala wifi baja el ritmo, no se acumula retraso.
+- (void)frameAfter:(NSInteger)seq client:(nw_connection_t)c {
+    if(_waiting>=16){[self error:503 client:c];return;}
+    _lastFrame=CFAbsoluteTimeGetCurrent();
+    if(!_watching){_watching=YES;[BCProgramFeed.shared addViewer];[self checkWatching];}
+    _waiting++;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        uint64_t n=(uint64_t)seq; NSData *jpeg=[BCProgramFeed.shared waitForFrameAfter:&n timeout:2];
+        dispatch_async(dispatch_get_main_queue(),^{
+            self->_waiting--;
+            if(!jpeg && self->_watching){[BCProgramFeed.shared removeViewer];[BCProgramFeed.shared addViewer];}   // el motor pudo reiniciarse: se vuelve a enganchar
+            if(![self->_clients containsObject:c]) return;
+            if(jpeg) [self reply:200 type:@"image/jpeg" extra:[NSString stringWithFormat:@"X-Seq: %llu\r\n",n] data:jpeg client:c]; else [self error:204 client:c];
+        });
+    });
+}
+- (void)checkWatching {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        if(CFAbsoluteTimeGetCurrent()-self->_lastFrame<5 || self->_waiting>0){[self checkWatching];return;}
+        self->_watching=NO;[BCProgramFeed.shared removeViewer];
+    });
+}
 - (void)serve:(NSArray *)route headers:(NSDictionary *)headers body:(NSData *)body client:(nw_connection_t)c {
     NSString *path=route[1]; BOOL get=[route[0] isEqual:@"GET"];
     if(get && ([path isEqual:@"/"] || [path isEqual:@"/control.js"])) {
@@ -116,8 +174,24 @@
         NSData *data=file?[NSData dataWithContentsOfURL:file]:nil;
         [self reply:data?200:404 type:[ext isEqual:@"js"]?@"text/javascript; charset=utf-8":@"text/html; charset=utf-8" data:data client:c];return;
     }
-    if(!self->_secret || ![headers[@"authorization"] isEqual:[@"Bearer " stringByAppendingString:self->_secret]]){[self error:401 client:c];return;}
-    if(get && [path isEqual:@"/api/state"] && self.snapshot){[self reply:200 type:@"application/json" data:[NSJSONSerialization dataWithJSONObject:self.snapshot() options:0 error:nil] client:c];return;}
+    if([route[0] isEqual:@"POST"] && [path isEqual:@"/api/pair"]){
+        if(headers[@"origin"] && ![headers[@"origin"] isEqual:self.address]){[self error:403 client:c];return;}
+        [self pair:body client:c];return;
+    }
+    NSString *auth=headers[@"authorization"] ?: @"";
+    BOOL control=_secret && [auth isEqual:[@"Bearer " stringByAppendingString:_secret]];
+    BOOL view=_viewSecret && [auth isEqual:[@"Bearer " stringByAppendingString:_viewSecret]];
+    if(!control && !view){[self error:401 client:c];return;}
+    NSURLComponents *url=[NSURLComponents componentsWithString:[@"http://x" stringByAppendingString:path]]; path=url.path ?: @"";
+    NSInteger known=-1; for(NSURLQueryItem *q in url.queryItems) if([q.name isEqual:@"n"]) known=q.value.integerValue;
+    if(get && [path isEqual:@"/api/state"] && self.snapshot){
+        NSMutableDictionary *s=[self.snapshot() mutableCopy]; s[@"control"]=@(control);
+        if(!control) s=[@{@"control":@NO,@"record":s[@"record"] ?: @NO,@"iso":s[@"iso"] ?: @NO,@"prompter":s[@"prompter"] ?: @NO} mutableCopy];   // solo lo justo para el aviso de REC
+        [self reply:200 type:@"application/json" data:[NSJSONSerialization dataWithJSONObject:s options:0 error:nil] client:c];return;
+    }
+    if(get && [path isEqual:@"/api/prompter"] && self.prompter){[self reply:200 type:@"application/json" data:[NSJSONSerialization dataWithJSONObject:self.prompter(known) options:0 error:nil] client:c];return;}
+    if(get && [path isEqual:@"/api/frame"]){[self frameAfter:MAX(0,known) client:c];return;}
+    if(!control){[self error:403 client:c];return;}   // el enlace «solo ver» no puede mandar nada
     if([route[0] isEqual:@"POST"] && [path isEqual:@"/api/action"]) {
         if(headers[@"origin"] && ![headers[@"origin"] isEqual:self.address]){[self error:403 client:c];return;}
         id event=[NSJSONSerialization JSONObjectWithData:body options:0 error:nil];

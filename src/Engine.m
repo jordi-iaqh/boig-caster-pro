@@ -1124,6 +1124,18 @@ static NSString *kindName(MRInputKind k);
             }
         }
         free(ids);
+        // Dos tarjetas iguales (dos Sound Blaster…) se llaman igual: se numeran por su identificador para que salgan las dos.
+        NSCountedSet *seen = [NSCountedSet setWithArray:[out valueForKey:@"name"]];
+        for (NSString *nm in seen.allObjects) {
+            if ([seen countForObject:nm] < 2) continue;
+            NSMutableArray *same = [NSMutableArray array];
+            for (NSDictionary *d in out) if ([d[@"name"] isEqual:nm]) [same addObject:d];
+            [same sortUsingComparator:^NSComparisonResult(NSDictionary *x, NSDictionary *y) { return [x[@"id"] compare:y[@"id"]]; }];
+            for (NSUInteger k = 0; k < same.count; k++) {
+                NSMutableDictionary *m = [same[k] mutableCopy]; m[@"name"] = [NSString stringWithFormat:@"%@ · %lu", nm, (unsigned long)k + 1];
+                out[[out indexOfObjectIdenticalTo:same[k]]] = m;
+            }
+        }
     } else if (kind == MRInputKindScreen) {
         for (NSScreen *sc in NSScreen.screens) {
             CGDirectDisplayID did = [sc.deviceDescription[@"NSScreenNumber"] unsignedIntValue];

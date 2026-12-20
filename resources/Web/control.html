@@ -1,31 +1,76 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boig Caster Pro · Control remoto</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090a0d"><title>Boig Caster Pro</title>
 <style>
-:root{color-scheme:dark;font:16px -apple-system,system-ui,sans-serif;background:#0d1014;color:#edf2f2;--edge:#35424a;--panel:#181d22;--accent:#7cefe0}
+:root{color-scheme:dark;font:16px -apple-system,system-ui,Roboto,"Segoe UI",sans-serif;--bg:#090a0d;--card:#111215;--edge:#2a2c31;--dim:#a3a8b2;--accent:#f6f000;--pv:#f6f000;--pg:#2fbf71;--rec:#ff4b3e;background:var(--bg);color:#f2f3f5}
 *{box-sizing:border-box}
-body{margin:0 auto;padding:clamp(16px,4vw,36px);max-width:980px}
-header{border-bottom:1px solid var(--edge);margin-bottom:20px;padding-bottom:10px}
-h1{font-size:clamp(23px,4vw,35px);margin:0;color:var(--accent);letter-spacing:-.03em}
-h2{font-size:16px;margin:0 0 12px}
-section{margin-top:14px;padding:16px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
-button,input,select,textarea{font:inherit;border:1px solid #49565f;border-radius:5px;padding:9px 12px;background:#29323a;color:inherit}
-button{cursor:pointer;min-height:42px}
-button:active{background:#334a50}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #3a3d44;border-radius:9px;background:#1d1f24;padding:8px 14px;min-height:44px}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{filter:brightness(1.35)}
+button:disabled{opacity:.4}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.grid{display:flex;flex-wrap:wrap;gap:8px}
-.pv,.pg{flex:1;min-width:120px;padding:12px;border-left:4px solid #ef981e;background:var(--panel);border-radius:4px;color:#c3cdce;font-size:13px}
-.pg{border-color:#39ab69}
-.pv b,.pg b{display:block;color:white;font-size:17px;margin-top:5px}
-.on{background:#245a42;border-color:#479c6f}
-.selected{outline:2px solid #ef981e}
-label{display:block}
-#status{min-height:1.4em;font-size:14px;color:#b5c2c7;margin:6px 0}
-textarea{width:100%;margin:8px 0;background:#101519;resize:vertical}
-p{line-height:1.5}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--edge)}
+nav{display:flex;gap:6px}
+nav button[aria-pressed=true]{background:#38371a;border-color:var(--accent)}
+#status{flex:1;min-width:0;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;text-align:right}
+#rec{background:var(--rec);color:#fff;font-weight:700;border-radius:6px;padding:4px 9px;font-size:14px}
+#lost{background:#7a1f17;padding:8px 12px;margin:0;text-align:center}
+#login{margin:auto;padding:24px;max-width:420px}
+#login input{width:100%;margin:8px 0 12px}
+#desk{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+#program{background:#000;display:flex;align-items:center;justify-content:center;position:relative;flex:0 0 auto;height:26dvh}
+#program canvas{width:100%;height:100%;object-fit:contain;display:block}
+#program p{position:absolute;color:var(--dim);margin:0;padding:12px;text-align:center}
+#script{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;background:#000}
+#mirror{position:absolute;inset:0}
+#mirror.flip{transform:scaleX(-1)}
+#text{position:absolute;left:0;top:0;will-change:transform}
+#text div{position:relative;overflow-wrap:break-word}
+#text .mark{font-size:.55em;line-height:0}
+#band{position:absolute;left:0;right:0;opacity:.14}
+#shade{position:absolute;left:0;right:0;top:0}
+.arrow{position:absolute;width:0;height:0;border-style:solid;border-color:transparent}
+.bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;align-items:center;border-top:1px solid var(--edge)}
+.bar output{margin-left:auto;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+#controls{flex:0 1 auto;max-height:40dvh;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
+#controls h2{font-size:14px;color:var(--dim);font-weight:600;margin:14px 0 6px}
+#controls h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.grid button{min-height:56px;overflow:hidden;overflow-wrap:anywhere;line-height:1.2;padding:6px 10px}
+.pv{border:2px solid var(--pv)}
+.pg{border:2px solid var(--pg);background:#12351f}
+.on{background:#12351f;border-color:var(--pg)}
+.mute{background:#4a1712;border-color:var(--rec)}
+.recbtn{background:#4a1712;border-color:var(--rec);font-weight:700}
+.recbtn.live{background:var(--rec);color:#fff}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button{flex:1}
+.seg button[aria-pressed=true]{background:#38371a;border-color:var(--accent)}
+.seg button.hot[aria-pressed=true]{background:#12351f;border-color:var(--pg)}
+summary{cursor:pointer;padding:12px 0;color:var(--dim)}
+textarea{width:100%;margin:8px 0;-webkit-user-select:text;user-select:text}
+#desk.solo .card{flex:1 1 0;max-height:none;height:auto}
+@media (min-width:900px) and (orientation:landscape){
+ #desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,34%);grid-template-rows:auto minmax(0,1fr)}
+ #desk #script{grid-column:1;grid-row:1/3}
+ #desk #program{grid-column:2;grid-row:1;height:auto;aspect-ratio:16/9}
+ #desk #controls{grid-column:2;grid-row:2;max-height:none}
+ #desk.noscript #program{grid-column:1;grid-row:1/3;aspect-ratio:auto}
+ #desk.noscript #controls{grid-row:1/3}
+ #desk.noprogram #controls{grid-row:1/3}
+ #desk.nocontrols.noscript #program,#desk.nocontrols.noprogram #script,#desk.noscript.noprogram #controls{grid-column:1/3;grid-row:1/3;aspect-ratio:auto}
+}
+@media (max-width:480px){nav button{padding:8px 11px}header{flex-wrap:wrap}#status{flex-basis:100%;text-align:left;order:3}}
 </style>
-<header><h1>Boig Caster Pro</h1><p id="status" role="status">Conectando…</p></header>
-<form id="login" hidden><label>Clave de sesión <input id="key" type="password" autocomplete="off"></label><p><button>Conectar</button></p></form>
-<main id="desk" hidden><div class="grid"><div class="pv">Preview<b id="pv"></b></div><div class="pg">Programa<b id="pg"></b></div></div>
-<section><h2>Seleccionar entrada en Preview</h2><div class="grid" id="inputs"></div></section><section><h2>Realización</h2><div class="grid" id="actions"></div></section>
-<section><h2>Overlays</h2><div class="grid" id="layers"></div></section>
-<section id="titleBox" hidden><h2>Editar título</h2><select id="titles"></select><textarea id="caption" rows="2" maxlength="2000"></textarea><button id="save">Aplicar título</button></section>
+<header id="top" hidden><nav id="tabs"><button data-panel="script">Guion</button><button data-panel="program">Program</button><button data-panel="controls">Mando</button></nav><span id="rec" hidden>REC</span><p id="status" role="status">Conectando…</p></header>
+<p id="lost" role="alert" hidden>Sin conexión con Boig Caster Pro. Reintentando…</p>
+<form id="login" hidden><h1>Boig Caster Pro</h1><p>En el Mac, abre Paneles → Tablet, móvil u otro ordenador. Escanea uno de los códigos QR o escribe aquí sus 6 cifras.</p><label>Código <input id="key" inputmode="numeric" autocomplete="off" maxlength="80"></label><p id="loginmsg" role="alert"></p><button>Conectar</button></form>
+<main id="desk" hidden>
+<section id="program" class="card" aria-label="Program"><p id="noimage">Esperando la imagen del Program…</p><canvas id="frame" role="img" aria-label="Imagen del Program" hidden></canvas></section>
+<section id="script" class="card" aria-label="Guion"><div id="stage"><div id="mirror"><div id="band"></div><div id="text"></div><div id="shade"></div><i class="arrow" id="al"></i><i class="arrow" id="ar"></i></div></div>
+<div class="bar"><span id="transport" hidden><button data-prompter="toggle" id="play">▶ Iniciar</button> <button data-prompter="up" aria-label="Subir una línea">▲</button> <button data-prompter="down" aria-label="Bajar una línea">▼</button> <button data-prompter="restart">Al inicio</button></span><button id="smaller" aria-label="Letra más pequeña">A−</button><button id="bigger" aria-label="Letra más grande">A+</button><button id="flip" aria-pressed="false">Espejo</button><button id="full">Pantalla completa</button><output id="clock"></output></div></section>
+<section id="controls" class="card" aria-label="Mando"></section>
 </main><script src="/control.js"></script></html>

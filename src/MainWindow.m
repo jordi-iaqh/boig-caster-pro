@@ -11,6 +11,7 @@
 #import "Soundboard.h"
 #import "Recovery.h"
 #import "WebRemote.h"
+#import "RemotePanel.h"
 #import "Shortcuts.h"
 #import "ControlSurface.h"
 #import "MCPServer.h"
@@ -1352,6 +1353,7 @@ BOOL BCQuitConfirmed = NO;   // cierre ya confirmado (o pedido por la propia app
     [self updateRecoveryTimer];
     __weak MRMainWindowController *ws = self;
     BCWebRemote.shared.snapshot=^NSDictionary *{return [ws remoteState];};
+    BCWebRemote.shared.prompter=^NSDictionary *(NSInteger rev){return [BCTeleprompter.shared remoteInfoKnowing:rev];};
     BCWebRemote.shared.command=^BOOL(NSDictionary *event){return [ws remoteCommand:event];};
     BCMCPServer.shared.liveAction=^(NSString *action){ [ws performLiveAction:action]; };
     BCDeckAPI.shared.perform=^(NSString *action){ [ws performLiveAction:action]; };
@@ -2171,9 +2173,12 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
 - (NSDictionary *)remoteState {
     MREngine *e=MREngine.shared;NSMutableArray *inputs=[NSMutableArray new],*overlays=[NSMutableArray new];
     for(MRInput *i in e.inputs){NSMutableDictionary *item=[@{@"number":@(i.number),@"name":i.title ?: @""} mutableCopy];
+        if(i.volmeter)item[@"muted"]=@([e isMuted:i]);
         if(i.kind==MRInputKindTitle)item[@"text"]=i.settingsSnapshot[@"text"] ?: @"";[inputs addObject:item];}
     for(int n=1;n<=8;n++)if([e overlayInput:n])[overlays addObject:[NSString stringWithFormat:@"Overlay %d",n]];
-    return @{@"inputs":inputs,@"preview":@(e.previewInput.number),@"program":@(e.programInput.number),@"actions":self.remoteActions,@"overlays":overlays,@"record":@(e.recording),@"iso":@(e.multicorderActive),@"black":@(e.ftbActive)};
+    MRInput *slides=[e activeSlidesInput];NSDictionary *sl=slides.settingsSnapshot;
+    NSDictionary *slideInfo=slides?@{@"n":@([sl[@"mesaSlideIndex"] integerValue]+1),@"total":@(BCSlidePaths(sl).count),@"name":slides.title ?: @""}:@{};
+    return @{@"slides":slideInfo,@"prompter":@(BCTeleprompter.shared.playing),@"recordAllowed":@([MREngine.generalSettings[@"webRecording"] boolValue]),@"inputs":inputs,@"preview":@(e.previewInput.number),@"program":@(e.programInput.number),@"actions":self.remoteActions,@"overlays":overlays,@"record":@(e.recording),@"iso":@(e.multicorderActive),@"black":@(e.ftbActive)};
 }
 - (BOOL)remoteCommand:(NSDictionary *)event {
     MREngine *e=MREngine.shared;NSNumber *n=event[@"preview"] ?: event[@"title"];
@@ -2183,6 +2188,24 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
             NSString *t=event[@"text"];if(event.count==2 && event[@"title"] && i.kind==MRInputKindTitle && [t isKindOfClass:NSString.class] && t.length<=2000){[e updateInput:i settings:@{@"text":t}];return YES;}
         }
         return NO;
+    }
+    // Página para tablet, móvil u otro ordenador: entrada directa a Programa, silencio, diapositivas y guion.
+    if(event.count==1){
+        NSNumber *to=event[@"program"],*mute=event[@"mute"],*slide=event[@"slide"];NSString *pr=event[@"prompter"];
+        if(to || mute){
+            NSNumber *k=to ?: mute;if(![k isKindOfClass:NSNumber.class])return NO;
+            for(MRInput *i in e.inputs)if(i.number==k.integerValue){
+                if(to){[e cutTo:i];return YES;}
+                if(!i.volmeter)return NO;
+                [e setMuted:![e isMuted:i] input:i];return YES;
+            }
+            return NO;
+        }
+        if(slide){MRInput *i=[e activeSlidesInput];return [slide isKindOfClass:NSNumber.class] && i && [e slideStep:slide.integerValue<0?-1:1 input:i];}
+        if(pr){BCTeleprompter *t=BCTeleprompter.shared;
+            if([pr isEqual:@"toggle"])[t togglePlay];else if([pr isEqual:@"restart"])[t restart];
+            else if([pr isEqual:@"up"])[t nudge:-1];else if([pr isEqual:@"down"])[t nudge:1];else return NO;
+            return YES;}
     }
     NSString *a=event[@"action"];if(event.count!=1 || ![self.remoteActions containsObject:a ?: NSNull.null])return NO;
     if([a isEqual:@"Record"]){if(e.multiOwnsProgram)return NO;if(e.recording){[e stopRecording];return YES;}return [e startRecording:NULL];}
@@ -2497,6 +2520,7 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
     { NSMenuItem *tp=[ws item:@"Teleprompter…" block:^{[BCTeleprompter.shared showControls];}]; tp.keyEquivalent=@"t"; tp.keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift; [panels addItem:tp]; }
     { NSMenuItem *cc=[ws item:@"Subtítulos en directo…" block:^{[BCCaptions.shared showPanel];}]; cc.keyEquivalent=@"u"; cc.keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift; [panels addItem:cc]; }
     { NSMenuItem *sb=[ws item:@"DJ Caster (sonidos y música)…" block:^{[BCSoundboard.shared show];}]; sb.keyEquivalent=@"b"; sb.keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift; [panels addItem:sb]; }
+    [panels addItem:[ws item:@"Tablet, móvil u otro ordenador…" block:^{[BCRemotePanel.shared show];}]];
     [panels addItem:[ws item:@"Stream Deck y Companion…" block:^{[BCDeckAPI.shared showPanel];}]];
     [panels addItem:[ws item:@"Kit de marca: colores, tipografías y logotipos…" block:^{[BCBrandKitWindow.shared show];}]];
     return panels;
@@ -2647,6 +2671,11 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
     [self addVirtualOutputs:menu];
     [menu addItem:NSMenuItem.separatorItem];
     if (_external) [menu addItem:[self item:@"Cerrar monitor externo" block:^{[_external close];}]];
+    // Espejo: solo cambia lo que se ve en esta pantalla (para verse como en un espejo); grabación y emisión no se tocan.
+    BOOL espejo=[NSUserDefaults.standardUserDefaults boolForKey:@"BCExternalMirror"];
+    NSMenuItem *mi=[self item:@"Ver el Program en espejo (solo esta pantalla)" block:^{
+        [NSUserDefaults.standardUserDefaults setBool:!espejo forKey:@"BCExternalMirror"]; [self applyExternalMirror]; }];
+    mi.state=espejo?NSControlStateValueOn:NSControlStateValueOff; [menu addItem:mi];
     [menu addItem:[self item:@"Abrir salida EXT en una ventana" block:^{[self startExternalOn:nil];}]];
     for (NSScreen *screen in NSScreen.screens) {
         NSString *name=[@"Salida EXT a pantalla completa · " stringByAppendingString:screen.localizedName];
@@ -2679,6 +2708,14 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
         _externalView.mode=[_externalMode isEqual:@"Preview"]?MRVideoViewPreview:MRVideoViewProgram;
         _externalView.measurePresentation=YES; _external.contentView=_externalView;
     }
+    [self applyExternalMirror];
+}
+- (void)applyExternalMirror {
+    BOOL espejo=[NSUserDefaults.standardUserDefaults boolForKey:@"BCExternalMirror"];
+    if(_externalGrid) for(MRVideoView *v in _externalGrid.views) v.mirrorH=NO;   // el multivista no se voltea (los rótulos se leerían al revés)
+    else _externalView.mirrorH=espejo;
+    if(_external) _external.title=[NSString stringWithFormat:@"EXT · %@%@",_externalMode,(espejo&&!_externalGrid)?@" · espejo":@""];
+    [_externalView setNeedsDisplay:YES];
 }
 - (void)externalClosed:(NSNotification *)n
 {
@@ -2884,11 +2921,24 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
 - (BOOL)windowShouldClose:(NSWindow *)w
 {
     if(w==_mixWindow || w==_listWindow){[self toggleDock:w==_mixWindow];return NO;}
+    // Con DJ Caster abierto, cerrar la mesa de vídeo solo la quita de la vista: la mezcla sigue sonando y DJ Caster
+    // sigue abierto. La mesa vuelve con un clic en el icono del Dock. Con grabación o emisión en marcha, se pregunta como siempre.
+    MREngine *en = [MREngine shared];
+    NSWindow *dj = BCSoundboard.shared.window;
+    if (dj.isVisible && [BCSoundboard isDJCasterWindow:dj] && !(en.recording || en.streaming || en.multicorderActive)) {
+        [_outputEditor close]; [_external close];
+        for (NSWindow *x in NSApp.windows) if (x.isVisible && x != dj && ![BCSoundboard isDJCasterWindow:x]) [x orderOut:nil];
+        [dj makeKeyAndOrderFront:nil];
+        return NO;
+    }
     if (![self confirmQuit]) return NO;
     [_outputEditor close];
     [_external close];
     [self prepareToTerminate];
     _mixWindow.delegate=nil;_listWindow.delegate=nil;[_mixWindow close];[_listWindow close];
+    // Cerrar la mesa es salir de la app: si no, el teleprompter a pantalla completa
+    // (u otra ventana suelta) mantiene la app viva en segundo plano.
+    dispatch_async(dispatch_get_main_queue(), ^{ [NSApp terminate:nil]; });
     return YES;
 }
 @end

@@ -17,6 +17,8 @@
 #import "Slides.h"
 #import "Teleprompter.h"
 #import "Captions.h"
+#import "WebRemote.h"
+#import "RemotePanel.h"
 #import "StreamDeckAPI.h"
 #import "NDI.h"
 #import <Cocoa/Cocoa.h>
@@ -25,6 +27,7 @@
 #import "Motion.h"
 #import "TitleDesigner.h"
 #import "Soundboard.h"
+#import "SoundCards.h"
 #import "Theme.h"
 #import "Assistant.h"
 #import "AssistantPanel.h"
@@ -1094,6 +1097,24 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
                 NSLog(@"[t4k] listo %ux%u",W,H);
             });
         } else
+        if([p[0] isEqual:@"tablet"]){   // página para tablet, móvil u otro ordenador (solo perfil aislado): escribe los enlaces en BC_DEBUG_BOARD_OUT
+            MREngine *e=MREngine.shared; NSString *out=NSProcessInfo.processInfo.environment[@"BC_DEBUG_BOARD_OUT"] ?: @"/tmp", *img=NSProcessInfo.processInfo.environment[@"BC_MERGE_IMAGE"];
+            NSMutableDictionary *g=[MREngine.generalSettings mutableCopy]; g[@"webEnabled"]=@YES; g[@"webInterface"]=@"lo0"; g[@"webPort"]=@18088; g[@"webRecording"]=@YES; [MREngine saveGeneralSettings:g];
+            [BCWebRemote.shared configure:MREngine.generalSettings];
+            MRInput *a=[e addInputKind:MRInputKindImage title:@"Cámara 1" settings:@{@"file":img ?: @""}];
+            MRInput *c=[e addInputKind:MRInputKindColour title:@"Fondo azul" settings:@{}];
+            [e addInputKind:MRInputKindTitle title:@"Rótulo" settings:@{@"text":@"Hola"}];
+            if(a)[e cutTo:a]; if(c)[e setPreview:c];
+            [BCRemotePanel.shared show];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+                NSDictionary *d=@{@"ver":BCWebRemote.shared.viewInvitation ?: @"",@"mando":BCWebRemote.shared.invitation ?: @"",@"cver":BCWebRemote.shared.viewCode ?: @"",@"cmando":BCWebRemote.shared.controlCode ?: @""};
+                [[NSJSONSerialization dataWithJSONObject:d options:0 error:nil] writeToFile:[out stringByAppendingPathComponent:@"enlaces.json"] atomically:YES];
+                for(NSWindow *x in NSApp.windows) if([x.title hasPrefix:@"Tablet, "]){ NSView *v=x.contentView; NSBitmapImageRep *b=[v bitmapImageRepForCachingDisplayInRect:v.bounds]; [v cacheDisplayInRect:v.bounds toBitmapImageRep:b];
+                    NSImage *im=[NSImage imageWithSize:v.bounds.size flipped:NO drawingHandler:^BOOL(NSRect rr){ [(x.backgroundColor ?: NSColor.blackColor) setFill]; NSRectFill(rr); [b drawInRect:rr]; return YES; }];
+                    NSBitmapImageRep *f=[NSBitmapImageRep imageRepWithData:im.TIFFRepresentation];
+                    [[f representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[out stringByAppendingPathComponent:@"panel.png"] atomically:YES]; }
+            });
+        } else
         if([p[0] isEqual:@"deck"]){
             [BCDeckAPI.shared showPanel];
             for(NSWindow *x in NSApp.windows) if([x.title isEqual:@"Stream Deck y Companion"]) NSLog(@"[deck] ventana %ld",(long)x.windowNumber);
@@ -1235,6 +1256,67 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
                 NSLog(@"[cerrar] delegado de la ventana %@ · botón cerrar %d",NSStringFromClass([w.delegate class]),[w standardWindowButton:NSWindowCloseButton]!=nil);
                 BOOL c1=[(id)w.delegate windowShouldClose:w]; NSLog(@"[cerrar] botón rojo tras Cancelar → %@",c1?@"cierra (MAL)":@"sigue abierta (bien)");
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(1*NSEC_PER_SEC)),dispatch_get_main_queue(),^{ BOOL c2=[(id)w.delegate windowShouldClose:w]; NSLog(@"[cerrar] botón rojo tras Cerrar → %@",c2?@"cierra (bien)":@"no cierra (MAL)"); exit(0); });
+            });
+        } else
+        if([p[0] isEqual:@"espejoext"]){
+            // Monitor externo en ventana con una imagen asimétrica en Programa: captura sin espejo y con espejo.
+            NSString *out=NSProcessInfo.processInfo.environment[@"BC_DEBUG_BOARD_OUT"] ?: @"/tmp";
+            NSImage *im=[NSImage imageWithSize:NSMakeSize(1920,1080) flipped:NO drawingHandler:^BOOL(NSRect r){ [NSColor.darkGrayColor setFill]; NSRectFill(r); [NSColor.redColor setFill]; NSRectFill(NSMakeRect(0,780,600,300));
+                [@"IZQUIERDA" drawAtPoint:NSMakePoint(40,880) withAttributes:@{NSFontAttributeName:[NSFont boldSystemFontOfSize:110],NSForegroundColorAttributeName:NSColor.whiteColor}]; return YES; }];
+            NSString *ip=[out stringByAppendingPathComponent:@"espejo-fuente.png"]; CGImageRef cg=[im CGImageForProposedRect:NULL context:nil hints:nil];
+            [[[[NSBitmapImageRep alloc] initWithCGImage:cg] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:ip atomically:YES];
+            MRInput *ti=[MREngine.shared addInputKind:MRInputKindImage title:@"Espejo" settings:@{@"file":ip}]; if(ti)[MREngine.shared cutTo:ti];
+            id wc=[(id)NSApp.delegate valueForKey:@"wc"];
+            [NSUserDefaults.standardUserDefaults setBool:NO forKey:@"BCExternalMirror"];
+            [wc performSelector:@selector(startExternalOn:) withObject:nil];
+            void (^foto)(NSString *)=^(NSString *nombre){
+                NSWindow *x=[wc valueForKey:@"_external"]; MRVideoView *v=[wc valueForKey:@"_externalView"];
+                NSLog(@"[espejoext] %@ · título «%@» · mirrorH %d",nombre,x.title,v.mirrorH);
+                NSTask *t=[NSTask launchedTaskWithLaunchPath:@"/usr/sbin/screencapture" arguments:@[@"-x",@"-o",[NSString stringWithFormat:@"-l%ld",(long)x.windowNumber],[out stringByAppendingPathComponent:nombre]]]; [t waitUntilExit]; };
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(3*NSEC_PER_SEC)),dispatch_get_main_queue(),^{ foto(@"ext-normal.png");
+                [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"BCExternalMirror"]; [wc performSelector:@selector(applyExternalMirror)];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2*NSEC_PER_SEC)),dispatch_get_main_queue(),^{ foto(@"ext-espejo.png");
+                    [NSUserDefaults.standardUserDefaults setBool:NO forKey:@"BCExternalMirror"]; NSLog(@"[espejoext] fin"); exit(0); }); });
+        } else
+        if([p[0] isEqual:@"tarjetas"]){   // lista las salidas y entradas de audio tal como salen en los menús
+            for(NSDictionary *o in BCSBCards.outputs) NSLog(@"[tarjetas] salida: %@ (%@)",o[@"name"],o[@"key"]);
+            for(NSDictionary *o in [[MREngine shared] availableDevicesForKind:MRInputKindAudio]) NSLog(@"[tarjetas] entrada: %@",o[@"name"]);
+            exit(0);
+        }
+        if([p[0] isEqual:@"cerrarcondj"]){
+            // DJ Caster abierto + botón rojo de la mesa: la mesa se quita, DJ sigue abierto y la app viva; el Dock la devuelve.
+            [BCSoundboard.shared show];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+                NSWindow *w=[(NSWindowController *)[(id)NSApp.delegate valueForKey:@"wc"] window];
+                NSWindow *dj=BCSoundboard.shared.window;
+                NSLog(@"[cerrarcondj] DJ visible %d, es DJ %d, misma ventana %d, delegado %@",dj.isVisible,[BCSoundboard isDJCasterWindow:dj],dj==w,w.delegate);
+                MREngine *en=[MREngine shared]; NSLog(@"[cerrarcondj] cerrable %d, graba %d emite %d multi %d",(int)((w.styleMask&NSWindowStyleMaskClosable)!=0),en.recording,en.streaming,en.multicorderActive);
+                BOOL r=[(id<NSWindowDelegate>)w.delegate windowShouldClose:w]; NSLog(@"[cerrarcondj] windowShouldClose → %d",r);
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(1.5*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+                    BOOL a=!w.isVisible, b=BCSoundboard.shared.window.isVisible, c=NSApp.modalWindow==nil;
+                    NSLog(@"[cerrarcondj] mesa quitada: %d · DJ abierto: %d · sin aviso: %d",a,b,c);
+                    [(id)NSApp.delegate applicationShouldHandleReopen:NSApp hasVisibleWindows:YES];
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(1*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+                        NSLog(@"[cerrarcondj] %@ (Dock devuelve la mesa: %d)",(a&&b&&c&&w.isVisible)?@"TODO OK":@"FALLO",w.isVisible);
+                        exit(0);
+                    });
+                });
+            });
+        }
+        if([p[0] isEqual:@"cerrarprompter"]){
+            // Teleprompter a pantalla completa + botón rojo de la mesa → «Cerrar»: la app debe salir entera (sin exit aquí).
+            [BCTeleprompter.shared showDisplay];
+            NSTimer *t=[NSTimer timerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *tm){
+                NSWindow *m=NSApp.modalWindow; if(!m) return;
+                NSMutableArray *pila=[NSMutableArray arrayWithObject:m.contentView];
+                while(pila.count){ NSView *v=pila.lastObject; [pila removeLastObject]; [pila addObjectsFromArray:v.subviews];
+                    if([v isKindOfClass:NSButton.class] && [[(NSButton *)v title] isEqual:@"Cerrar"]){ NSLog(@"[cerrarprompter] aviso visto, pulso Cerrar"); [tm invalidate]; [(NSButton *)v performClick:nil]; return; } }
+            }];
+            [NSRunLoop.mainRunLoop addTimer:t forMode:NSRunLoopCommonModes];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(3*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+                for(NSWindow *x in NSApp.windows) if([x.title isEqual:@"Boig Prompter"]) NSLog(@"[cerrarprompter] teleprompter abierto: %d",x.isVisible);
+                NSWindow *w=[(NSWindowController *)[(id)NSApp.delegate valueForKey:@"wc"] window];
+                NSLog(@"[cerrarprompter] pulso el botón rojo de la mesa"); [w performClose:nil];
             });
         } else
         if([p[0] isEqual:@"altacamara"]){
@@ -2006,6 +2088,11 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
     [NSApp activateIgnoringOtherApps:YES];
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)s { return YES; }
+// Clic en el Dock con la mesa de vídeo quitada (DJ Caster siguió abierto): vuelve la mesa.
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)s hasVisibleWindows:(BOOL)v {
+    if (self.wc && !self.wc.window.isVisible) { [self.wc.window makeKeyAndOrderFront:nil]; return NO; }
+    return YES;
+}
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)s {
     // ⌘Q / menú Salir: misma confirmación que el botón rojo, solo con la mesa abierta.
     if (BCQuitConfirmed || !self.wc || !self.wc.window.isVisible) return NSTerminateNow;

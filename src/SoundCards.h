@@ -17,6 +17,7 @@ typedef struct BCSBFeed BCSBFeed;
 // Conecta el audio de una fuente a una tarjeta. Devuelve NULL si la tarjeta no está.
 - (nullable BCSBFeed *)attach:(obs_source_t *)source toCard:(NSString *)key;
 - (void)detach:(BCSBFeed *)feed;
+- (void)keepCardOpen:(NSString *)key;   // no la cierra al quedarse sin uso (salida de escucha: abrirla cada vez da un golpe)
 - (void)shutdown;
 @end
 

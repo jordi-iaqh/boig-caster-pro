@@ -143,6 +143,7 @@ static NSArray<NSString *> *wordsOf(NSString *t) {
     CGFloat _target, _contentH; NSTimer *_tick; CFTimeInterval _last, _elapsed, _nextJump;
     BCSpeechEar *_ear; NSString *_earStatus; NSTimer *_saveTimer;
     CGFloat _vAnchor, _vRate; CFTimeInterval _vTime;
+    NSInteger _rev;   // cambia con el texto o el estilo (pantallas remotas)
     NSInteger _hTask, _hSeen, _hIgnore;   // voz: petición actual, palabras ya vistas y palabras que ya no cuentan para seguir el guion   // voz: última posición oída y ritmo de lectura
     MRVideoView *_previewProgram, *_displayProgram; NSPopUpButton *_bgMode; NSSlider *_bgAlpha;
     NSWindow *_controls, *_display; BCPrompterView *_previewView, *_displayView;
@@ -189,6 +190,7 @@ static NSArray<NSString *> *wordsOf(NSString *t) {
 }
 - (CGFloat)lineHeight { return [_layout defaultLineHeightForFont:self.font] * MAX(1, [_style[@"spacing"] doubleValue]); }
 - (void)rebuildText {
+    _rev++;
     NSString *text = _current < (NSInteger)_scripts.count ? _scripts[_current][@"text"] ?: @"" : @"";
     if ([_style[@"upper"] boolValue]) text = [text uppercaseStringWithLocale:[NSLocale localeWithLocaleIdentifier:@"es"]];
     NSMutableParagraphStyle *p = [NSMutableParagraphStyle new];
@@ -798,6 +800,25 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
 }
 - (void)setWordsPerMinute:(double)wpm { _style[@"wpm"] = @(MAX(60, MIN(260, wpm))); [self loadControls]; [self saveSoon]; }
 - (void)setDurationSeconds:(double)secs { _style[@"duration"] = @(MAX(5, secs)); [self loadControls]; [self saveSoon]; }
+- (double)remotePosition {
+    NSUInteger len = _storage.length; if (!len || !_layout.numberOfGlyphs) return 0;
+    NSUInteger g = [_layout glyphIndexForPoint:NSMakePoint(0, MAX(0, _offset)) inTextContainer:_container];
+    NSRange gr; NSRect r = [_layout lineFragmentRectForGlyphAtIndex:g effectiveRange:&gr];
+    NSRange cr = [_layout characterRangeForGlyphRange:gr actualGlyphRange:NULL];
+    CGFloat next = NSMaxRange(gr) < _layout.numberOfGlyphs ? NSMinY([_layout lineFragmentRectForGlyphAtIndex:NSMaxRange(gr) effectiveRange:NULL]) : NSMaxY(r);
+    double f = next > NSMinY(r) ? (_offset - NSMinY(r)) / (next - NSMinY(r)) : 0;
+    return cr.location + MAX(0, MIN(1, f)) * cr.length;
+}
+- (NSDictionary *)remoteInfoKnowing:(NSInteger)rev {
+    NSMutableDictionary *d = [@{@"rev":@(_rev), @"pos":@(self.remotePosition), @"playing":@(_playing), @"clock":self.clockText} mutableCopy];
+    if (rev != _rev) {
+        d[@"text"] = _storage.string.copy; d[@"title"] = _current < (NSInteger)_scripts.count ? _scripts[_current][@"title"] ?: @"" : @"";
+        NSMutableDictionary *st = [NSMutableDictionary dictionary];
+        for (NSString *k in @[@"font", @"size", @"bold", @"fg", @"bg", @"mark", @"spacing", @"margin", @"align", @"guide", @"dimRead"]) if (_style[k]) st[k] = _style[k];
+        d[@"style"] = st;
+    }
+    return d;
+}
 - (NSDictionary *)statusInfo {
     NSArray *modes = @[@"manual", @"velocidad", @"duracion", @"saltos", @"voz"];
     return @{@"guion_activo":@(_current + 1), @"titulo":_current < (NSInteger)_scripts.count ? _scripts[_current][@"title"] ?: @"" : @"",

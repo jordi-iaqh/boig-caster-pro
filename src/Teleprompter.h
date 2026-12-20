@@ -25,6 +25,9 @@ typedef NS_ENUM(NSInteger, BCPrompterMode) { BCPrompterManual, BCPrompterSpeed, 
 - (void)setWordsPerMinute:(double)wpm;
 - (void)setDurationSeconds:(double)secs;
 - (NSDictionary *)statusInfo;
+// Para leerlo en otro dispositivo: posición como carácter del guion (cada pantalla corta las líneas a su manera).
+// El texto y el estilo solo se incluyen si `rev` no es la versión actual.
+- (NSDictionary *)remoteInfoKnowing:(NSInteger)rev;
 + (NSString *)cleanText:(NSString *)text;   // quita espacios dobles, saltos sobrantes y restos de Word o PDF
 @property (nonatomic, readonly) BOOL playing;
 @property (nonatomic, readonly) BCPrompterMode mode;

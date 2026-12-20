@@ -134,6 +134,19 @@ static NSString *propString(AudioObjectID dev, AudioObjectPropertySelector key)
         NSString *name = propString(dev[i], kAudioObjectPropertyName), *uid = propString(dev[i], kAudioDevicePropertyDeviceUID);
         if (channels && name && uid) [out addObject:@{@"name": name, @"uid": uid, @"channels": @(channels)}];
     }
+    // Dos tarjetas iguales (p. ej. dos Sound Blaster Play! 3) tienen el mismo nombre: los menús solo mostraban una.
+    // Se numeran («· 1», «· 2») por su identificador, que no cambia de un día a otro.
+    NSCountedSet *seen = [NSCountedSet setWithArray:[out valueForKey:@"name"]];
+    for (NSString *n in seen.allObjects) {
+        if ([seen countForObject:n] < 2) continue;
+        NSMutableArray *same = [NSMutableArray array];
+        for (NSDictionary *d in out) if ([d[@"name"] isEqual:n]) [same addObject:d];
+        [same sortUsingComparator:^NSComparisonResult(NSDictionary *x, NSDictionary *y) { return [x[@"uid"] compare:y[@"uid"]]; }];
+        for (NSUInteger k = 0; k < same.count; k++) {
+            NSMutableDictionary *m = [same[k] mutableCopy]; m[@"name"] = [NSString stringWithFormat:@"%@ · %lu", n, (unsigned long)k + 1];
+            out[[out indexOfObjectIdenticalTo:same[k]]] = m;
+        }
+    }
     return out;
 }
 - (void)apply:(NSDictionary *)general

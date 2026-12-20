@@ -106,6 +106,7 @@ static void sbPeakCapture(void *param, obs_source_t *src, const struct audio_dat
     // Módulo de onda en vivo
     BCSBDeckView *view; NSSlider *pitch; NSTextField *pitchLabel, *djTitle, *djTime, *bpmLabel; BCLitButton *djLetter, *syncBtn, *keyBtn;
     NSMutableArray *taps; BOOL syncPending;    // toques de TAP · cuadrar golpes al dar PLAY
+    BOOL syncLock; double syncK, syncTrim, syncErr, syncSeekAt;   // SYNC enganchado: sigue al plato que manda (múltiplo, ajuste fino, desfase medido)
     BCSBHoldKey *djCue; NSArray<BCLitButton *> *hotBtns, *loopBtns; BCLitButton *autoBtn;
     double loopBeats, loopA, loopB, loopSetAt; BOOL cueHolding, loopPending;   // bucle activo (golpes, ms, cuándo se puso) · CUE mantenido (escucha)
     double cuePos; NSString *viewFile;         // posición elegida con la lista parada · canción que se ve
@@ -544,6 +545,112 @@ static NSColor *sbHotColor(NSInteger n) {   // 1 rosa · 2 naranja · 3 violeta 
 @property (nonatomic, copy) BOOL (^drop)(id<NSDraggingInfo> info);
 @property (nonatomic, copy) void (^exit)(void);
 @end
+
+// Navegador (en el sitio de la botonera): busca en TODAS las listas o en una carpeta del disco; se arrastra a un plato
+// o a una lista, o doble clic para cargar en el plato elegido.
+@interface BCSBBrowser : BCSBFlip <NSTableViewDataSource, NSTableViewDelegate>
+@property (nonatomic, copy) NSArray<NSDictionary *> *(^allLists)(void);     // [{path, where}]
+@property (nonatomic, copy) NSDictionary *(^meta)(NSString *path);
+@property (nonatomic, copy) double (^bpm)(NSString *path);
+@property (nonatomic, copy) void (^load)(NSString *path);
+@property (nonatomic, copy) void (^folderChanged)(NSString *dir);
+@property (nonatomic, copy) NSString *folder;
+@property (nonatomic, strong) NSSearchField *search; @property (nonatomic, strong) NSSegmentedControl *mode; @property (nonatomic, strong) NSTableView *table;
+@property (nonatomic, strong) NSButton *folderBtn; @property (nonatomic, strong) NSTextField *info;
+@property (nonatomic, strong) NSArray<NSDictionary *> *rows, *folderItems; @property (nonatomic) BOOL scanning;
+- (void)refresh;
+@end
+@implementation BCSBBrowser
+static NSString *sbBrFold(NSString *s) { return [s ?: @"" stringByFoldingWithOptions:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale:nil]; }
+- (instancetype)initWithFrame:(NSRect)f {
+    if (!(self = [super initWithFrame:f])) return nil;
+    CGFloat W = f.size.width;
+    _mode = [NSSegmentedControl segmentedControlWithLabels:@[@"Todas las listas", @"Carpeta"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(modeChanged:)];
+    _mode.frame = NSMakeRect(0, 4, 250, 28); _mode.selectedSegment = 0; [self addSubview:_mode];
+    _search = [[NSSearchField alloc] initWithFrame:NSMakeRect(260, 4, W - 260 - 170, 28)]; _search.placeholderString = @"Buscar título, artista o archivo en todas las listas";
+    _search.autoresizingMask = NSViewWidthSizable; _search.target = self; _search.action = @selector(refresh); _search.sendsSearchStringImmediately = YES; [self addSubview:_search];
+    _folderBtn = [NSButton buttonWithTitle:@"Carpeta…" target:self action:@selector(pickFolder:)]; _folderBtn.frame = NSMakeRect(W - 162, 4, 162, 28); _folderBtn.autoresizingMask = NSViewMinXMargin;
+    _folderBtn.toolTip = @"Elegir la carpeta del disco en la que buscar"; [self addSubview:_folderBtn];
+    NSScrollView *sc = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 40, W, f.size.height - 64)]; sc.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    sc.hasVerticalScroller = YES; sc.drawsBackground = NO;
+    _table = [NSTableView new]; _table.rowHeight = 24; _table.dataSource = self; _table.delegate = self; _table.target = self; _table.doubleAction = @selector(dbl:);
+    _table.backgroundColor = NSColor.clearColor; _table.style = NSTableViewStyleFullWidth; _table.usesAlternatingRowBackgroundColors = YES;
+    for (NSArray *c in @[@[@"t", @"TÍTULO", @260], @[@"a", @"ARTISTA", @150], @[@"w", @"LISTA / CARPETA", @150], @[@"b", @"BPM", @50]]) {
+        NSTableColumn *tc = [[NSTableColumn alloc] initWithIdentifier:c[0]]; tc.title = c[1]; tc.width = [c[2] doubleValue];
+        tc.headerCell.font = [NSFont systemFontOfSize:9.5 weight:NSFontWeightBold]; tc.headerCell.textColor = NSColor.secondaryLabelColor; [_table addTableColumn:tc];
+    }
+    [_table setDraggingSourceOperationMask:NSDragOperationCopy forLocal:YES]; [_table setDraggingSourceOperationMask:NSDragOperationCopy forLocal:NO];
+    sc.documentView = _table; [self addSubview:sc];
+    _info = [NSTextField labelWithString:@""]; _info.frame = NSMakeRect(2, f.size.height - 20, W - 4, 16); _info.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
+    _info.font = [NSFont systemFontOfSize:11]; _info.textColor = NSColor.secondaryLabelColor; [self addSubview:_info];
+    return self;
+}
+- (BOOL)folderMode { return _mode.selectedSegment == 1; }
+- (void)modeChanged:(id)s {
+    _search.placeholderString = [self folderMode] ? @"Buscar en la carpeta (y sus subcarpetas)" : @"Buscar título, artista o archivo en todas las listas";
+    if ([self folderMode] && !_folderItems) [self scanFolder]; [self refresh];
+}
+- (void)pickFolder:(id)s {
+    NSOpenPanel *o = [NSOpenPanel openPanel]; o.canChooseDirectories = YES; o.canChooseFiles = NO; o.prompt = @"Buscar aquí";
+    if (_folder) o.directoryURL = [NSURL fileURLWithPath:_folder];
+    [o beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
+        if (r != NSModalResponseOK || !o.URL) return;
+        self.folder = o.URL.path; if (self.folderChanged) self.folderChanged(self.folder);
+        self.mode.selectedSegment = 1; self.folderItems = nil; [self modeChanged:nil];
+    }];
+}
+- (void)setFolder:(NSString *)f { _folder = [f copy]; _folderBtn.title = f.length ? [@"📁 " stringByAppendingString:f.lastPathComponent] : @"Carpeta…"; _folderBtn.toolTip = f; }
+- (void)scanFolder {
+    NSString *dir = _folder; if (!dir.length) { _folderItems = @[]; return; }
+    _scanning = YES; _info.stringValue = @"Leyendo la carpeta…";
+    NSArray *ext = @[@"mp3", @"wav", @"aif", @"aiff", @"m4a", @"aac", @"flac", @"ogg", @"opus", @"caf"];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSMutableArray *out = [NSMutableArray array];
+        NSDirectoryEnumerator *en = [NSFileManager.defaultManager enumeratorAtURL:[NSURL fileURLWithPath:dir] includingPropertiesForKeys:nil options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:nil];
+        for (NSURL *u in en) { NSString *p = u.path; if ([p.lastPathComponent hasPrefix:@"._"] || ![ext containsObject:p.pathExtension.lowercaseString]) continue;
+            NSString *rel = [p.stringByDeletingLastPathComponent substringFromIndex:MIN(dir.length, p.stringByDeletingLastPathComponent.length)];
+            [out addObject:@{@"path": p, @"where": rel.length ? [rel stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"/"]] : dir.lastPathComponent}]; }
+        [out sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) { return [[a[@"path"] lastPathComponent] localizedStandardCompare:[b[@"path"] lastPathComponent]]; }];
+        dispatch_async(dispatch_get_main_queue(), ^{ if (![dir isEqual:self.folder]) return; self.folderItems = out; self.scanning = NO; [self refresh]; });
+    });
+}
+- (void)refresh {
+    NSArray *src = [self folderMode] ? (_folderItems ?: @[]) : (self.allLists ? self.allLists() : @[]);
+    NSArray *words = [[sbBrFold(_search.stringValue) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+    NSMutableArray *rows = [NSMutableArray array];
+    for (NSDictionary *it in src) {
+        if (words.count) {
+            NSDictionary *m = self.meta ? self.meta(it[@"path"]) : nil;
+            NSString *hay = sbBrFold([NSString stringWithFormat:@"%@ %@ %@ %@ %@", [it[@"path"] lastPathComponent], m[@"title"] ?: @"", m[@"artist"] ?: @"", m[@"genre"] ?: @"", it[@"where"]]);
+            BOOL ok = YES; for (NSString *w in words) if (![hay containsString:w]) { ok = NO; break; }
+            if (!ok) continue;
+        }
+        [rows addObject:it]; if (rows.count >= 3000) break;
+    }
+    _rows = rows; [_table reloadData];
+    _info.stringValue = _scanning ? @"Leyendo la carpeta…" : [NSString stringWithFormat:@"%lu %@%@ · arrastra a un plato (parado) o a una lista · doble clic: cargar en el plato elegido",
+                        (unsigned long)rows.count, rows.count == 1 ? @"canción" : @"canciones", rows.count >= 3000 ? @" (las 3.000 primeras: afina la búsqueda)" : @""];
+}
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)t { return _rows.count; }
+- (NSView *)tableView:(NSTableView *)t viewForTableColumn:(NSTableColumn *)c row:(NSInteger)r {
+    NSTextField *f = [t makeViewWithIdentifier:c.identifier owner:self];
+    if (!f) { f = [NSTextField labelWithString:@""]; f.identifier = c.identifier; f.lineBreakMode = NSLineBreakByTruncatingTail; f.font = [NSFont systemFontOfSize:12.5]; }
+    NSDictionary *it = _rows[r]; NSString *p = it[@"path"]; NSDictionary *m = self.meta ? self.meta(p) : nil;
+    NSString *id_ = c.identifier;
+    if ([id_ isEqual:@"t"]) f.stringValue = [m[@"title"] length] ? m[@"title"] : p.lastPathComponent.stringByDeletingPathExtension;
+    else if ([id_ isEqual:@"a"]) f.stringValue = m[@"artist"] ?: @"";
+    else if ([id_ isEqual:@"w"]) f.stringValue = it[@"where"] ?: @"";
+    else { double b = self.bpm ? self.bpm(p) : 0; f.stringValue = b > 0 ? [NSString stringWithFormat:@"%.0f", b] : @""; }
+    f.textColor = [id_ isEqual:@"t"] ? NSColor.labelColor : NSColor.secondaryLabelColor;
+    return f;
+}
+- (id<NSPasteboardWriting>)tableView:(NSTableView *)t pasteboardWriterForRow:(NSInteger)row {
+    NSString *p = _rows[row][@"path"]; NSPasteboardItem *it = [NSPasteboardItem new];
+    [it setString:p forType:@"bc.sb.path"]; [it setString:[NSURL fileURLWithPath:p].absoluteString forType:NSPasteboardTypeFileURL]; return it;
+}
+- (void)dbl:(id)s { NSInteger r = _table.clickedRow; if (r >= 0 && r < (NSInteger)_rows.count && self.load) self.load(_rows[r][@"path"]); }
+@end
+
 @implementation BCSBDeckRow
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)info { return self.enter ? self.enter(info) : NSDragOperationNone; }
 - (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)info { return self.enter ? self.enter(info) : NSDragOperationNone; }
@@ -571,7 +678,7 @@ static NSColor *sbHotColor(NSInteger n) {   // 1 rosa · 2 naranja · 3 violeta 
     double _duck;                            // ganancia del ducking (lineal)
     NSMutableDictionary<NSString *, NSValue *> *_fxTemplates;   // procesador que se edita por salida (board, listA, listB)
     BOOL _editing; BCLitButton *_editBtn, *_boardFxBtn;
-    NSView *_foot; BCLitButton *_padsBtn; NSInteger _selDeck; NSSlider *_xfSlider;   // pie · ocultar/ver botonera · lista elegida con Tab
+    NSView *_foot; BCLitButton *_padsBtn; NSInteger _selDeck; NSSlider *_xfSlider; BCSBBrowser *_browser; BOOL _browsing;   // pie · ocultar/ver botonera · lista elegida con Tab
     double _djPeakDb, _djRawPeak, _deckDb[2]; BOOL _testMute; BCSBMeter *_deckMeter[2];            // nivel de salida de DJ Caster (para el canal de la mesa) · nivel antes del volumen (pruebas)
     NSTimer *_tick; double _lastTick;
     BOOL _routed;
@@ -684,11 +791,21 @@ static __weak NSWindow *sbDJWindow, *sbDJMapWindow;
     NSMutableDictionary *pl = [self plist:d];
     if (![pl[@"marks"] isKindOfClass:NSMutableDictionary.class]) pl[@"marks"] = [NSMutableDictionary dictionaryWithDictionary:pl[@"marks"] ?: @{}];
     if (!f.length) return nil;
+    if (!pl[@"marks"][f] && ![pl[@"files"] containsObject:f])   // canción de otra carpeta: sus marcas (CUE, hot cues…) son las de esa carpeta
+        for (NSMutableDictionary *c in self.crates) if ([c[@"files"] containsObject:f] && [c[@"marks"] isKindOfClass:NSMutableDictionary.class]) {
+            NSMutableDictionary *m = c[@"marks"][f];
+            if (![m isKindOfClass:NSMutableDictionary.class]) { m = [NSMutableDictionary dictionaryWithDictionary:m ?: @{}]; c[@"marks"][f] = m; }
+            return m;
+        }
     NSMutableDictionary *m = pl[@"marks"][f];
     if (![m isKindOfClass:NSMutableDictionary.class]) { m = [NSMutableDictionary dictionaryWithDictionary:m ?: @{}]; pl[@"marks"][f] = m; }
     return m;
 }
-- (double)deckRate:(NSInteger)d { double b = _decks.count > (NSUInteger)d ? _decks[MAX(0, MIN(1, d))]->bend : 0; return 1 + ([[self plist:d][@"pitch"] doubleValue] + b) / 100; }
+- (NSString *)crateNameOfFile:(NSString *)f { for (NSDictionary *c in self.crates) if ([c[@"files"] containsObject:f]) return c[@"name"]; return nil; }
+- (double)deckRate:(NSInteger)d {
+    BCSBDeck *D = _decks.count > (NSUInteger)d ? _decks[MAX(0, MIN(1, d))] : nil;
+    return (1 + ([[self plist:d][@"pitch"] doubleValue] + (D ? D->bend : 0)) / 100) * (1 + (D ? D->syncTrim : 0));   // + el ajuste fino del SYNC enganchado
+}
 static void sbSeekNow(BCSBPlayer *p, int64_t ms) {   // reproductor de lista: salto inmediato; resto: el de OBS
     if (!p || !p->src) return;
     if (p->list) { calldata_t cd = {0}; calldata_set_int(&cd, "ms", ms); proc_handler_call(obs_source_get_proc_handler(p->src), "seek_ms", &cd); calldata_free(&cd); }
@@ -974,10 +1091,18 @@ static void sbSeekNow(BCSBPlayer *p, int64_t ms) {   // reproductor de lista: sa
     return _decks[MAX(0, MIN(1, t))];
 }
 - (void)deck:(BCSBDeck *)D playIndex:(NSInteger)idx crossfade:(BOOL)xf {
+    NSArray *files = [self filesOf:D->idx]; if (idx < 0 || idx >= (NSInteger)files.count) return;
+    [self deck:D playFile:files[idx] index:idx crossfade:xf];
+}
+// idx = −1: canción de otra carpeta (arrastrada desde la otra lista); suena en el plato sin entrar en su lista.
+- (void)deck:(BCSBDeck *)D playFile:(NSString *)file index:(NSInteger)idx crossfade:(BOOL)xf {
     NSInteger d = D->idx; NSDictionary *pl = [self plist:d];
-    NSArray *files = [self filesOf:d]; if (idx < 0 || idx >= (NSInteger)files.count) return;
+    if (!file.length) return;
+    if (D->syncLock) [self syncRelease:D];   // otra canción: hay que volver a darle a SYNC
+    // Cada canción que se carga empieza con el pitch en el centro (0 %): no hereda el de la anterior.
+    [self plist:d][@"pitch"] = @0; D->pitch.doubleValue = 0; D->bend = 0; D->bendDir = 0; D->syncTrim = 0; D->syncLock = NO;
+    [self showBend:D]; [self saveSoon];
     if (![self route]) { [self say:@"La mesa aún está arrancando."]; return; }
-    NSString *file = files[idx];
     if (![NSFileManager.defaultManager fileExistsAtPath:file]) { [self say:[NSString stringWithFormat:@"No encuentro «%@».", file.lastPathComponent]]; return; }
     double xfMs = MAX(0, [pl[@"xfade"] doubleValue] * 1000);
     BCSBPlayer *old = D->music[D->active];
@@ -1004,27 +1129,42 @@ static void sbSeekNow(BCSBPlayer *p, int64_t ms) {   // reproductor de lista: sa
 - (BOOL)automix:(BCSBDeck *)D { return [[self plist:D->idx][@"automix"] boolValue]; }
 - (void)deck:(BCSBDeck *)D load:(NSInteger)idx {
     NSArray *files = [self filesOf:D->idx]; if (idx < 0 || idx >= (NSInteger)files.count) { NSBeep(); return; }
+    if ([self deckOnAir:D] && [self automix:D]) { [self deck:D playIndex:idx crossfade:YES]; return; }   // con AUTOMIX: mezcla ya hacia esa canción
+    [self deck:D loadFile:files[idx] index:idx];
+}
+- (void)deck:(BCSBDeck *)D loadFile:(NSString *)file index:(NSInteger)idx {
     if ([self deckOnAir:D]) {
-        if ([self automix:D]) { [self deck:D playIndex:idx crossfade:YES]; return; }   // con AUTOMIX: mezcla ya hacia esa canción
         NSBeep(); [self say:[NSString stringWithFormat:@"La lista %@ está sonando: dale a STOP o pausa antes de cargar otra canción (o cárgala en la otra lista).", [self deckLetter:D->idx]]]; return;
     }
-    [self deck:D playIndex:idx crossfade:NO];
+    [self deck:D playFile:file index:idx crossfade:NO];
     BCSBPlayer *p = D->music[D->active]; if (!p || !p->playing) return;
     p->park = YES; D->paused = YES;   // en silencio hasta llegar a su punto; entonces se pausa (ver tick)
-    { NSInteger r = [self rowOf:D file:idx]; if (r >= 0) { [D->list selectRowIndexes:[NSIndexSet indexSetWithIndex:r] byExtendingSelection:NO]; [D->list scrollRowToVisible:r]; } }
+    if (idx >= 0) { NSInteger r = [self rowOf:D file:idx]; if (r >= 0) { [D->list selectRowIndexes:[NSIndexSet indexSetWithIndex:r] byExtendingSelection:NO]; [D->list scrollRowToVisible:r]; } }
+    else [D->list deselectAll:nil];
     [self updateDeckUI:D];
-    [self say:[NSString stringWithFormat:@"Cargada en %@: «%@». Lista para PLAY (o mantén CUE para escucharla).", [self deckLetter:D->idx], [files[idx] lastPathComponent].stringByDeletingPathExtension]];
+    [self say:[NSString stringWithFormat:@"Cargada en %@: «%@»%@. Lista para PLAY (o mantén CUE para escucharla).", [self deckLetter:D->idx], file.lastPathComponent.stringByDeletingPathExtension,
+               idx < 0 ? [NSString stringWithFormat:@" (de «%@», no se añade a «%@»)", [self crateNameOfFile:file] ?: @"otra lista", [self plist:D->idx][@"name"] ?: @""] : @""]];
 }
 // Canción arrastrada al plato (de una lista o del Finder): se carga parada, lista para PLAY. Nunca encima de un plato que suena.
 - (BOOL)deck:(BCSBDeck *)D dropped:(NSPasteboard *)pb {
     if ([self deckOnAir:D]) { NSBeep(); [self say:[NSString stringWithFormat:@"La lista %@ está sonando: dale a STOP o pausa antes de cargar otra canción.", [self deckLetter:D->idx]]]; return NO; }
     NSString *from = [pb.pasteboardItems.firstObject stringForType:@"bc.sb.row"];
     NSString *path = nil;
+    NSString *brPath = [pb.pasteboardItems.firstObject stringForType:@"bc.sb.path"];
+    if (brPath) {   // del navegador: se carga en el plato sin tocar ninguna lista
+        if (![sbAudioExtensions() containsObject:brPath.pathExtension.lowercaseString]) { NSBeep(); return NO; }
+        NSInteger here = [[self filesOf:D->idx] indexOfObject:brPath];
+        if (here != NSNotFound) [self deck:D load:here]; else [self deck:D loadFile:brPath index:-1];
+        BCSBPlayer *lp = [self deckCurrent:D]; return lp && [lp->file isEqual:brPath];
+    }
     if (from) {
         NSArray *parts = [from componentsSeparatedByString:@":"]; NSInteger fd = [parts.firstObject integerValue], f = [parts.lastObject integerValue];
         NSArray *src = [self filesOf:fd]; if (f < 0 || f >= (NSInteger)src.count) return NO;
         if (fd == D->idx) { [self deck:D load:f]; return YES; }
-        path = src[f];
+        // De la otra lista (sea la carpeta que sea: salsa, merengue…): se carga en este plato tal cual, sin copiarla a su lista.
+        NSString *fp = src[f]; NSInteger here = [[self filesOf:D->idx] indexOfObject:fp];
+        if (here != NSNotFound) [self deck:D load:here]; else [self deck:D loadFile:fp index:-1];
+        BCSBPlayer *lp = [self deckCurrent:D]; return lp && [lp->file isEqual:fp];
     } else {
         NSArray *urls = [pb readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
         NSMutableArray *paths = [NSMutableArray array]; for (NSURL *u in urls) [paths addObject:u.path];
@@ -1143,7 +1283,9 @@ static void sbSeekNow(BCSBPlayer *p, int64_t ms) {   // reproductor de lista: sa
 - (void)deckPitch:(NSSlider *)s { [self setDeck:_decks[s.tag] pitch:round(s.doubleValue * 10) / 10 quiet:YES]; }   // en vivo, sin cortes
 - (void)deckPitchReset:(NSButton *)b { [self setDeck:_decks[b.tag] pitch:0 quiet:NO]; }
 - (void)setDeck:(BCSBDeck *)D pitch:(double)v { [self setDeck:D pitch:v quiet:NO]; }
+static BOOL sbSyncSetting;   // el propio SYNC mueve el pitch: no lo suelta
 - (void)setDeck:(BCSBDeck *)D pitch:(double)v quiet:(BOOL)quiet {
+    if (!sbSyncSetting && D->syncLock) { D->syncLock = NO; D->syncTrim = 0; D->syncErr = 0; }   // tocas el pitch a mano: deja de seguir al otro plato
     v = MAX(-16, MIN(16, v));
     [self plist:D->idx][@"pitch"] = @(v); [self saveSoon];
     D->pitch.doubleValue = v;
@@ -1224,40 +1366,109 @@ static void sbSeekNow(BCSBPlayer *p, int64_t ms) {   // reproductor de lista: sa
     { NSMutableDictionary *all = [_data[@"bpm"] mutableCopy]; NSMutableDictionary *e = [all[f] mutableCopy]; e[@"tap"] = @YES; all[f] = e; _data[@"bpm"] = all; }   // a mano: no se vuelve a analizar
     [self say:[NSString stringWithFormat:@"«%@»: %.1f BPM por TAP.", f.lastPathComponent.stringByDeletingPathExtension, bpm]];
 }
-// SYNC: iguala el tempo de esta canción con la de la otra lista y cuadra los golpes.
+// SYNC: manda SIEMPRE el plato que suena al aire; el otro (el que no está al aire) es el que cambia de velocidad y de fase.
+// Queda enganchado: golpe a golpe sigue el tempo del tramo que suena en el que manda (las orquestas de salsa aceleran y
+// frenan) y corrige el desfase con ajustes finos de velocidad, sin saltos. Se suelta al tocar su pitch, al cargarle otra
+// canción o cuando el que manda se para.
 - (void)deckSync:(NSButton *)b { [self syncDeck:_decks[b.tag] quiet:NO]; }
-- (BOOL)syncDeck:(BCSBDeck *)X quiet:(BOOL)quiet {
-    BCSBDeck *O = _decks[1 - X->idx];
-    double bx = [self deckBpm:X], bo = [self deckBpm:O];
-    if (bx <= 0 || bo <= 0) { if (!quiet) { NSBeep(); [self say:@"SYNC: falta el BPM de alguna de las dos canciones (espera a que se calcule o usa TAP)."]; } return NO; }
-    double target = bo * [self deckRate:O->idx], best = 0;
-    for (NSNumber *k in @[@1, @2, @.5]) {   // también a doble o mitad de tempo
-        double pct = (target * k.doubleValue / bx - 1) * 100;
-        if (fabs(pct) <= 16 && (!best || fabs(pct) < fabs(best - 1000))) best = pct + 1000;
+- (double)deckOutGain:(BCSBDeck *)D { return sbLin([[self plist:D->idx][@"volume"] doubleValue]) * [self xfGain:D->idx]; }
+- (BOOL)deckPublic:(BCSBDeck *)D { return [self deckOnAir:D] && [self deckOutGain:D] > .05; }   // suena y se oye en la salida (fader y crossfader)
+- (BCSBDeck *)syncSlaveFor:(BCSBDeck *)X {
+    // Jordi: SYNC solo actúa en el plato ELEGIDO (Tab), el que estás preparando; el otro es el que sale por los altavoces y no se toca nunca.
+    if (_selDeck >= 0 && _selDeck < 2) return _decks[_selDeck];
+    BCSBDeck *O = _decks[1 - X->idx]; BOOL px = [self deckPublic:X], po = [self deckPublic:O];
+    if (px && !po) return O;
+    if (po && !px) return X;
+    if (px && po) {   // suenan los dos: sigue mandando el que ya mandaba; si no, el más alto; si van igual, el que lleva más rato sonando
+        if (O->syncLock) return O; if (X->syncLock) return X;
+        double gx = [self deckOutGain:X], go = [self deckOutGain:O];
+        if (fabs(gx - go) > .1) return gx > go ? O : X;
+        BCSBPlayer *a = [self deckCurrent:X], *b = [self deckCurrent:O];
+        return a->startedAt <= b->startedAt ? O : X;
     }
-    if (!best) { if (!quiet) { NSBeep(); [self say:[NSString stringWithFormat:@"SYNC: %.1f y %.1f BPM están demasiado lejos (más de ±16 %%).", bx, target]]; } return NO; }
-    [self setDeck:X pitch:round((best - 1000) * 100) / 100 quiet:YES];
-    BOOL aligned = [self alignDeck:X to:O];
-    if (!aligned && ![self deckCurrent:X]) X->syncPending = YES;   // se cuadrarán los golpes al dar PLAY
-    if (!quiet) [self say:[NSString stringWithFormat:@"SYNC lista %@: %.1f BPM (%@)%@.", [self deckLetter:X->idx], [self deckEffBpm:X], [self pitchText:[[self plist:X->idx][@"pitch"] doubleValue]],
-                          aligned ? @", golpes cuadrados" : X->syncPending ? @"; los golpes se cuadran al darle PLAY" : @""]];
+    return X;   // no suena ninguno al aire: se ajusta el plato del SYNC que pulsas
+}
+// Tempo de ESTE tramo de la canción (golpes de alrededor), en BPM de la canción sin pitch.
+- (double)deckLocalBpm:(BCSBDeck *)D at:(double)ms {
+    NSDictionary *i = [self bpmInfo:D->viewFile]; double bpm = [i[@"bpm"] doubleValue]; if (bpm <= 0) return 0;
+    NSArray *g = [self gridOf:i]; double b0 = [i[@"beat"] doubleValue], c = BCBeatCoord(g, bpm, b0, ms);
+    double T = (BCBeatMs(g, bpm, b0, c + 2) - BCBeatMs(g, bpm, b0, c - 2)) / 4;
+    return T > 100 && T < 1500 ? 60000 / T : bpm;
+}
+- (BOOL)syncDeck:(BCSBDeck *)X quiet:(BOOL)quiet {
+    BCSBDeck *S = [self syncSlaveFor:X], *M = _decks[1 - S->idx];
+    if (M->syncLock) { M->syncLock = NO; M->syncTrim = 0; }   // el otro plato no se toca
+    double bs = [self deckLocalBpm:S at:[self deckHeardPos:S]], bm = [self deckLocalBpm:M at:[self deckHeardPos:M]];
+    if (bs <= 0 || bm <= 0) { if (!quiet) { NSBeep(); [self say:@"SYNC: falta el BPM de alguna de las dos canciones (espera a que se calcule o usa TAP)."]; } return NO; }
+    double target = bm * [self deckRate:M->idx], best = 0, k = 1;
+    for (NSNumber *kk in @[@1, @2, @.5]) {   // también a doble o mitad de tempo
+        double pct = (target * kk.doubleValue / bs - 1) * 100;
+        if (fabs(pct) <= 16 && (!best || fabs(pct) < fabs(best - 1000))) { best = pct + 1000; k = kk.doubleValue; }
+    }
+    if (!best) { if (!quiet) { NSBeep(); [self say:[NSString stringWithFormat:@"SYNC: %.1f y %.1f BPM están demasiado lejos (más de ±16 %%).", bs, target]]; } return NO; }
+    S->syncTrim = 0; S->syncErr = 0;
+    sbSyncSetting = YES; [self setDeck:S pitch:round((best - 1000) * 100) / 100 quiet:YES]; sbSyncSetting = NO;
+    S->syncLock = YES; S->syncK = k; S->syncSeekAt = 0;   // (solo para cuadrar los golpes de este toque)
+    BOOL aligned = [self alignDeck:S to:M];
+    S->syncLock = NO;   // SYNC de un toque: iguala y cuadra una vez; después manda el DJ (pitch, bend y nudge a mano)
+    if (!aligned && ![self deckCurrent:S]) S->syncPending = YES;   // se cuadrarán los golpes al dar PLAY
+    if (getenv("BC_DEBUG_BOARD_OUT")) NSLog(@"[botonera-dj] SYNC: manda %@, sigue %@ (×%g, %.2f → %.2f BPM)", [self deckLetter:M->idx], [self deckLetter:S->idx], k, bs, target);
+    if (!quiet) [self say:[NSString stringWithFormat:@"SYNC: manda %@%@ y %@ la sigue: %.1f BPM (%@)%@.", [self deckLetter:M->idx], [self deckPublic:M] ? @" (al aire)" : @"",
+                          [self deckLetter:S->idx], bs * [self deckRate:S->idx], [self pitchText:[[self plist:S->idx][@"pitch"] doubleValue]],
+                          aligned ? @", golpes cuadrados" : S->syncPending ? @"; los golpes se cuadran al darle PLAY" : @""]];
+    [self updateSyncLit];
     return YES;
+}
+- (void)syncRelease:(BCSBDeck *)S {   // deja de seguir: se queda a la velocidad a la que iba (sin saltos)
+    if (!S->syncLock) return;
+    double eff = (1 + ([[self plist:S->idx][@"pitch"] doubleValue] + S->bend) / 100) * (1 + S->syncTrim);
+    S->syncLock = NO; S->syncTrim = 0; S->syncErr = 0;
+    sbSyncSetting = YES; [self setDeck:S pitch:round(((eff - 1) * 100 - S->bend) * 100) / 100 quiet:YES]; sbSyncSetting = NO;
+    [self updateSyncLit];
+}
+- (void)updateSyncLit { for (BCSBDeck *D in _decks) { D->syncBtn.blink = NO; if (D->syncLock && !D->syncBtn.forceLit) { D->syncBtn.forceLit = YES; D->syncBtn.needsDisplay = YES; } } }
+// Desfase de golpes entre los dos platos, tal como se OYEN (en golpes del que sigue, −0,5…0,5; + = el que manda va por delante).
+- (BOOL)syncPhase:(BCSBDeck *)S master:(BCSBDeck *)M k:(double)k d:(double *)d periodS:(double *)TS periodM:(double *)TM coord:(double *)cSo {
+    NSDictionary *is = [self bpmInfo:S->viewFile], *im = [self bpmInfo:M->viewFile]; if (!is || !im) return NO;
+    NSArray *gs = [self gridOf:is], *gm = [self gridOf:im]; double bs = [is[@"bpm"] doubleValue], bm = [im[@"bpm"] doubleValue], s0 = [is[@"beat"] doubleValue], m0 = [im[@"beat"] doubleValue];
+    if (bs <= 0 || bm <= 0) return NO;
+    double cS = BCBeatCoord(gs, bs, s0, [self deckHeardPos:S]), cM = BCBeatCoord(gm, bm, m0, [self deckHeardPos:M]);
+    double pm = cM * k; double dd = (pm - floor(pm)) - (cS - floor(cS)); if (dd > .5) dd -= 1; if (dd < -.5) dd += 1;
+    *d = dd; *cSo = cS;
+    *TS = (BCBeatMs(gs, bs, s0, cS + 2) - BCBeatMs(gs, bs, s0, cS - 2)) / 4;
+    *TM = (BCBeatMs(gm, bm, m0, cM + 2) - BCBeatMs(gm, bm, m0, cM - 2)) / 4;
+    return *TS > 100 && *TM > 100;
 }
 - (BOOL)alignDeck:(BCSBDeck *)X to:(BCSBDeck *)O {
     BCSBPlayer *px = [self deckCurrent:X], *po = [self deckCurrent:O];
     if (!px || !po || px->pendingSeek || po->pendingSeek || X->paused || O->paused) return NO;
-    NSDictionary *ix = [self bpmInfo:px->file], *io = [self bpmInfo:po->file]; if (!ix || !io) return NO;
-    // Fase de cada canción en SU rejilla (golpe a golpe): sirve aunque el tempo de la orquesta se mueva.
-    NSArray *gx = [self gridOf:ix], *go = [self gridOf:io]; double bx = [ix[@"bpm"] doubleValue], bo = [io[@"bpm"] doubleValue];
-    double cO = BCBeatCoord(go, bo, [io[@"beat"] doubleValue], [self deckPos:O]), phO = cO - floor(cO);
-    double posX = [self deckPos:X], cX = BCBeatCoord(gx, bx, [ix[@"beat"] doubleValue], posX), phX = cX - floor(cX);
-    double d = phO - phX; if (d > .5) d -= 1; if (d < -.5) d += 1;
-    double target = BCBeatMs(gx, bx, [ix[@"beat"] doubleValue], cX + d);
-    if (getenv("BC_DEBUG_BOARD_OUT")) NSLog(@"[botonera-dj] align: posO %.0f phO %.3f posX %.0f phX %.3f d %.3f → %.0f", [self deckPos:O], phO, posX, phX, d, target);
-    if (fabs(target - posX) > 3) sbSeekNow(px, (int64_t)llround(target));
-    if (getenv("BC_DEBUG_BOARD_OUT")) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ NSLog(@"[botonera-dj] align +0,1 s: posO %.0f posX %.0f", [self deckPos:O], [self deckPos:X]); });
-    X->syncPending = NO;
+    double d, TS, TM, cS; if (![self syncPhase:X master:O k:X->syncK > 0 ? X->syncK : 1 d:&d periodS:&TS periodM:&TM coord:&cS]) return NO;
+    NSDictionary *ix = [self bpmInfo:px->file]; NSArray *gx = [self gridOf:ix]; double bx = [ix[@"bpm"] doubleValue], x0 = [ix[@"beat"] doubleValue];
+    double shift = BCBeatMs(gx, bx, x0, cS + d) - BCBeatMs(gx, bx, x0, cS);   // lo que hay que mover lo que se oye (y el reproductor, igual)
+    double posX = [self deckPos:X], target = posX + shift;
+    if (getenv("BC_DEBUG_BOARD_OUT")) NSLog(@"[botonera-dj] align: d %.3f golpes → mover %.1f ms (%.0f → %.0f)", d, shift, posX, target);
+    if (fabs(shift) > 3) sbSeekNow(px, (int64_t)llround(target));
+    X->syncPending = NO; X->syncErr = 0; X->syncSeekAt = CACurrentMediaTime();
     return YES;
+}
+// Cada 1/40 s: el plato enganchado copia el tempo del tramo que suena en el que manda y se come el desfase poco a poco.
+- (void)syncTick {
+    double now = CACurrentMediaTime();
+    for (BCSBDeck *S in _decks) {
+        if (!S->syncLock) continue;
+        BCSBDeck *M = _decks[1 - S->idx]; BCSBPlayer *pm = [self deckCurrent:M], *ps = [self deckCurrent:S];
+        if (!pm || M->paused) { [self syncRelease:S]; continue; }   // el que manda se ha parado: este sigue solo a su velocidad
+        if (!ps || S->paused || ps->pendingSeek || pm->pendingSeek || ps->park || S->syncPending || S->bendDir || now - S->syncSeekAt < .25) continue;
+        double d, TS, TM, cS; if (![self syncPhase:S master:M k:S->syncK d:&d periodS:&TS periodM:&TM coord:&cS]) continue;
+        double base = 1 + ([[self plist:S->idx][@"pitch"] doubleValue] + S->bend) / 100, rS = base * (1 + S->syncTrim);
+        double need = TS * [self deckRate:M->idx] * S->syncK / TM;   // velocidad que iguala el tempo de este tramo
+        double err = d * TS / rS;                                     // desfase en ms reales
+        S->syncErr = S->syncErr * .8 + err * .2;
+        if (fabs(S->syncErr) > 60 && now - S->syncSeekAt > 2) { [self alignDeck:S to:M]; continue; }   // se fue mucho (salto, hot cue): se recoloca de una vez
+        double corr = MAX(-.01, MIN(.01, S->syncErr / 2000));         // 20 ms de desfase → 1 % más rápido/lento un momento
+        double trim = MAX(-.06, MIN(.06, need * (1 + corr) / base - 1));
+        if (fabs(trim - S->syncTrim) > .00015) { S->syncTrim = trim; [self applyDeckRate:S]; }
+    }
 }
 #pragma mark Mapeo de DJ Caster (teclado y MIDI propios)
 
@@ -1463,14 +1674,16 @@ static void BCThemeMenuSafe(NSMenu *m) { (void)m; }   // DJ Caster tiene su prop
     double ps = [self pitchStep];
     for (NSNumber *n in @[@.1, @.2, @.5, @1]) item([NSString stringWithFormat:@"   %@ %%", [[NSString stringWithFormat:@"%g", n.doubleValue] stringByReplacingOccurrencesOfString:@"." withString:@","]], @selector(optPitchStep:), (NSInteger)round(n.doubleValue * 10), fabs(ps - n.doubleValue) < .001);
     [m addItem:NSMenuItem.separatorItem];
-    item(@"El 🎧 PFL sigue al plato elegido con Tab", @selector(optPflFollow:), 0, [_data[@"pflFollow"] boolValue]);
+    item(@"El 🎧 PFL sigue al plato elegido con Tab", @selector(optPflFollow:), 0, [self pflFollow]);
     BCThemeMenuSafe(m);
     [m popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, b.bounds.size.height + 4) inView:b];
 }
 - (void)optCueMode:(NSMenuItem *)it { _data[@"cueMode"] = @(it.tag); [self save]; [self say:@[@"CUE estándar.", @"CUE: si lo mantienes más de 3 s, sigue sonando al soltar.", @"CUE invertido: parado mientras lo mantienes, al soltar arranca desde el CUE."][MAX(0, MIN(2, it.tag))]]; }
 - (void)optPlayMode:(NSMenuItem *)it { _data[@"playMode"] = @(it.tag); [self save]; [self say:it.tag ? @"PLAY sonando: vuelve a arrancar desde el CUE." : @"PLAY / PAUSA."]; }
 - (void)optPitchStep:(NSMenuItem *)it { _data[@"pitchStep"] = @(it.tag / 10.0); [self save]; [self say:[NSString stringWithFormat:@"Pitch − / + de %g %% en %g %%.", it.tag / 10.0, it.tag / 10.0]]; }
-- (void)optPflFollow:(NSMenuItem *)it { _data[@"pflFollow"] = @(![_data[@"pflFollow"] boolValue]); [self save]; if ([_data[@"pflFollow"] boolValue]) [self selectDeck:_selDeck focus:NO]; }
+- (BOOL)pflFollow { return _data[@"pflFollow"] ? [_data[@"pflFollow"] boolValue] : YES; }   // de serie: el PFL va con el plato elegido
+- (void)routePflFollow:(NSButton *)c { _data[@"pflFollow"] = @(c.state == NSControlStateValueOn); [self save]; if ([self pflFollow]) [self selectDeck:_selDeck focus:NO]; }
+- (void)optPflFollow:(NSMenuItem *)it { _data[@"pflFollow"] = @(![self pflFollow]); [self save]; if ([self pflFollow]) [self selectDeck:_selDeck focus:NO]; }
 
 #pragma mark Canal de cada plato: crossfader y 🎧 PFL
 
@@ -1498,7 +1711,7 @@ static NSString *sbHeadphonesKey(NSString *cueCard) {
     for (int i = 0; i < 2; i++) {
         BCSBPlayer *p = D->music[i]; if (!p) continue;
         if (p->pflFeed) { [BCSBCards.shared detach:p->pflFeed]; p->pflFeed = NULL; }
-        if (D->pflOn && p->src) { NSString *k = sbHeadphonesKey(cueCard); if (k) { p->pflFeed = [BCSBCards.shared attach:p->src toCard:k]; if (p->pflFeed) BCSBFeedSetGain(p->pflFeed, 0); } }
+        if (D->pflOn && p->src) { NSString *k = sbHeadphonesKey(cueCard); if (k) { [BCSBCards.shared keepCardOpen:k]; p->pflFeed = [BCSBCards.shared attach:p->src toCard:k]; if (p->pflFeed) BCSBFeedSetGain(p->pflFeed, 0); } }
     }
     D->pflBtn.state = D->pflOn ? NSControlStateValueOn : NSControlStateValueOff;
 }
@@ -1526,7 +1739,7 @@ static NSString *sbHeadphonesKey(NSString *cueCard) {
 // Tab elige la lista A o B (como Tab elige Previo o Programa en la mesa): las flechas, el bend y «Elegida · …» actúan sobre ella.
 - (void)selectDeck:(NSInteger)d focus:(BOOL)focus {
     _selDeck = MAX(0, MIN(1, d));
-    if ([_data[@"pflFollow"] boolValue]) for (BCSBDeck *D in _decks) if (D->pflOn != (D->idx == _selDeck)) { D->pflOn = D->idx == _selDeck; [self applyPFL:D]; }
+    if ([self pflFollow]) for (BCSBDeck *D in _decks) if (D->pflOn != (D->idx == _selDeck)) { D->pflOn = D->idx == _selDeck; [self applyPFL:D]; }
     for (BCSBDeck *D in _decks) {
         BOOL on = D->idx == _selDeck; NSColor *c = [self deckColor:D->idx];
         D->card.layer.borderWidth = on ? 3 : 1;
@@ -1808,6 +2021,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
         D->bpmLabel.stringValue = bi ? [NSString stringWithFormat:@"%.1f BPM", eb] : (f ? @"… BPM" : @"");
         D->bpmLabel.toolTip = bi ? [NSString stringWithFormat:@"Canción: %.1f BPM · con el pitch: %.1f BPM", D->view.bpm, eb] : nil;
         BOOL matched = eb > 0 && ob > 0 && (fabs(eb - ob) < .05 || fabs(eb - 2 * ob) < .1 || fabs(2 * eb - ob) < .1);
+        matched = matched || D->syncLock;   // enganchado: SYNC encendido
         if (D->syncBtn.forceLit != matched) { D->syncBtn.forceLit = matched; D->syncBtn.needsDisplay = YES; }
         D->djTitle.stringValue = f ? f.lastPathComponent.stringByDeletingPathExtension : @"—";
         double pos = D->view.posMs, end = D->view.outMs > 0 ? D->view.outMs : dur;
@@ -1825,7 +2039,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
     for (BCSBDeck *D in _decks) {
         NSInteger d = D->idx; CGFloat y = 6 + d * rowH; NSColor *c = [self deckColor:d];
         BCSBDeckRow *row = [[BCSBDeckRow alloc] initWithFrame:NSMakeRect(0, y, W, rowH)]; row.autoresizingMask = NSViewWidthSizable; [_dj addSubview:row]; D->djRow = row;
-        [row registerForDraggedTypes:@[NSPasteboardTypeFileURL, @"bc.sb.row"]];
+        [row registerForDraggedTypes:@[NSPasteboardTypeFileURL, @"bc.sb.row", @"bc.sb.path"]];
         row.enter = ^NSDragOperation(id<NSDraggingInfo> info) { BCSoundboard *me = ws; if (!me) return NSDragOperationNone; BCSBDeck *X = me->_decks[d];
             BOOL ok = ![me deckOnAir:X]; if (X->view.dropState != (ok ? 1 : 2)) { X->view.dropState = ok ? 1 : 2; X->view.needsDisplay = YES; }
             return ok ? NSDragOperationCopy : NSDragOperationNone; };
@@ -1838,7 +2052,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
         D->djTime = [self label:@"" size:12 bold:YES]; D->djTime.font = [NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightBold]; D->djTime.frame = NSMakeRect(60, 28, 150, 18); [row addSubview:D->djTime];
         D->bpmLabel = [self label:@"" size:12 bold:YES]; D->bpmLabel.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightHeavy]; D->bpmLabel.textColor = c; D->bpmLabel.frame = NSMakeRect(60, 48, 150, 16); [row addSubview:D->bpmLabel];
         D->syncBtn = [self key:@"SYNC" color:BCLitBlue() action:@selector(deckSync:) in:row frame:NSMakeRect(8, 70, 64, 26) tag:d]; D->syncBtn.fontSize = 11;
-        D->syncBtn.toolTip = @"Iguala el tempo de esta canción con la de la otra lista y cuadra los golpes. Se ilumina cuando van igualadas.";
+        D->syncBtn.toolTip = @"SYNC (un toque): manda el plato que suena al aire; el otro iguala su tempo y cuadra los golpes una vez. Después mandas tú: pitch, bend y nudge a mano.";
         BCLitButton *tap = [self key:@"TAP" color:BCLitWhite() action:@selector(deckTap:) in:row frame:NSMakeRect(76, 70, 58, 26) tag:d]; tap.fontSize = 11;
         tap.toolTip = @"Toca al ritmo 4 veces o más para fijar el BPM de esta canción. ⌥clic: ×2 · ⇧clic: ÷2";
         D->keyBtn = [self key:@"KEY" color:BCLitAmber() action:@selector(deckKeyLock:) in:row frame:NSMakeRect(138, 70, 64, 26) tag:d]; D->keyBtn.fontSize = 11;
@@ -1977,7 +2191,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
     double master = sbLin([_data[@"master"] doubleValue]);
     double cueVol = sbLin([self.routing[@"cue"][@"vol"] doubleValue]);
     double djMaster = [_data[@"djMute"] boolValue] ? 0 : sbLin([_data[@"djMaster"] doubleValue]);
-    [self tickBend];
+    [self tickBend]; [self syncTick];
     double djPeak = 0;
     double dk[2] = {0, 0};
     for (BCSBPlayer *p in self.allPlayers) if (p->peak) { double v = atomic_exchange(&p->peak->peak, 0.f); if (p->playing && !p->cue) { djPeak = MAX(djPeak, v * p->gain); _djRawPeak = MAX(_djRawPeak, v); if (p->list && p->deck >= 0 && p->deck < 2) dk[p->deck] = MAX(dk[p->deck], v * p->deckGain); } }
@@ -2017,6 +2231,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
                 D->playing = NO;
                 NSInteger n = [self stepFrom:D by:1], count = [self filesOf:D->idx].count;
                 if ([pl[@"automix"] boolValue] && (n < count || [pl[@"repeat"] boolValue])) [self deck:D playIndex:n < count ? n : [self firstVisible:D] crossfade:NO];   // AUTOMIX: la lista sigue sola
+                else if (D->index < 0 && p->file) [self deck:D loadFile:p->file index:-1];   // canción de otra carpeta: queda cargada igual
                 else [self deck:D load:D->index];   // sin AUTOMIX: se para y la canción queda cargada en su CUE, como en una cabina
             }
             continue;
@@ -2070,6 +2285,8 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
 - (void)show {
     if (!_root) [self build];
     [self route];
+    { NSString *cc = [self.routing[@"cue"][@"card"] isKindOfClass:NSString.class] ? self.routing[@"cue"][@"card"] : @"";   // la escucha elegida queda abierta: el PFL entra sin golpe
+      if (cc.length) [BCSBCards.shared keepCardOpen:cc]; }
     [self reloadTabs]; [self reloadPads]; [self updateMusicUI];
     [self.window makeKeyAndOrderFront:nil];
 }
@@ -2092,6 +2309,19 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
     _gridScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(10, 78 + kDJH, W - side - 30, H - 78 - kDJH - 112)];
     _gridScroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable; _gridScroll.drawsBackground = NO; _gridScroll.hasVerticalScroller = YES; _gridScroll.autohidesScrollers = YES;
     _grid = [[BCSBFlip alloc] initWithFrame:_gridScroll.bounds]; _gridScroll.documentView = _grid; [_root addSubview:_gridScroll];
+    _browser = [[BCSBBrowser alloc] initWithFrame:_gridScroll.frame]; _browser.autoresizingMask = _gridScroll.autoresizingMask; _browser.hidden = YES; [_root addSubview:_browser];
+    { __weak BCSoundboard *ws = self;
+      _browser.allLists = ^NSArray *{ BCSoundboard *me = ws; NSMutableArray *a = [NSMutableArray array]; NSMutableSet *seen = [NSMutableSet set];
+          for (NSDictionary *c in me.crates) for (NSString *f in c[@"files"]) if (![seen containsObject:f]) { [seen addObject:f]; [a addObject:@{@"path": f, @"where": c[@"name"] ?: @""}]; }
+          return a; };
+      _browser.meta = ^NSDictionary *(NSString *p) { return [ws metaFor:p]; };
+      _browser.bpm = ^double(NSString *p) { BCSoundboard *me = ws; id b = [me->_data[@"bpm"] isKindOfClass:NSDictionary.class] ? me->_data[@"bpm"][p] : nil; return [b isKindOfClass:NSDictionary.class] ? [b[@"bpm"] doubleValue] : 0; };
+      _browser.load = ^(NSString *p) { BCSoundboard *me = ws; if (!me) return; BCSBDeck *D = me->_decks[me->_selDeck];
+          NSInteger i = [[me filesOf:D->idx] indexOfObject:p]; if (i != NSNotFound) [me deck:D load:i]; else [me deck:D loadFile:p index:-1]; };
+      _browser.folderChanged = ^(NSString *d) { BCSoundboard *me = ws; me->_data[@"browserDir"] = d; [me save]; };
+      NSString *bd = [_data[@"browserDir"] isKindOfClass:NSString.class] ? _data[@"browserDir"] : nil;
+      if (!bd && [NSFileManager.defaultManager fileExistsAtPath:@"/Volumes/SSD JB EXT/AUDIOS DJ"]) bd = @"/Volumes/SSD JB EXT/AUDIOS DJ";
+      _browser.folder = bd ?: NSHomeDirectory(); }
     _pads = [NSMutableArray array];
     // Pie: fila de teclas de función iluminadas + ducking y volumen.
     NSView *foot = [[BCSBFlip alloc] initWithFrame:NSMakeRect(14, H - 108, W - side - 40, 88)]; foot.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin; [_root addSubview:foot]; _foot = foot;
@@ -2169,6 +2399,16 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
     }
     NSButton *add = [NSButton buttonWithTitle:@"＋" target:self action:@selector(addTab:)]; add.bezelStyle = NSBezelStyleCircular; add.frame = NSMakeRect(x + 2, 4, 32, 30);
     add.toolTip = @"Nueva pestaña de botones"; [_tabsBar addSubview:add];
+    BCLitButton *nav = [self key:@"🔎 NAVEGADOR" color:BCLitBlue() action:@selector(toggleBrowser:) in:_tabsBar frame:NSMakeRect(_tabsBar.bounds.size.width - 150, 2, 150, 34) tag:0];
+    nav.fontSize = 12; nav.autoresizingMask = NSViewMinXMargin; nav.forceLit = _browsing;
+    nav.toolTip = @"Cambia la botonera por un navegador: busca en todas las listas o en una carpeta del disco y arrastra la canción a un plato. Otro clic vuelve a la botonera.";
+    for (BCSBTab *t in _tabButtons) t.selectedTab = !_browsing && t.tag == _tab;
+}
+- (void)toggleBrowser:(id)s {
+    _browsing = !_browsing; _browser.hidden = !_browsing || [self padsHidden]; _gridScroll.hidden = _browsing || [self padsHidden];
+    if (_browsing) { _browser.frame = _gridScroll.frame; [_browser refresh]; [self.window makeFirstResponder:_browser.search]; }
+    [self reloadTabs];
+    [self say:_browsing ? @"🔎 Navegador: busca en todas las listas (o en una carpeta) y arrastra la canción a un plato parado. Otro clic vuelve a la botonera." : @"Botonera a la vista."];
 }
 - (void)reloadPads {
     [self ensurePadViews]; [self layoutPads];
@@ -2211,7 +2451,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
         BOOL on = [self deckOnAir:D]; if (D->playBtn.forceLit != on) [self updateDeckUI:D];
     }
 }
-- (void)tabClicked:(BCSBTab *)b { _tab = b.tag; [self reloadTabs]; [self reloadPads]; }
+- (void)tabClicked:(BCSBTab *)b { _tab = b.tag; if (_browsing) [self toggleBrowser:nil]; [self reloadTabs]; [self reloadPads]; }
 - (void)addTab:(id)sender {
     NSString *c = sbSwatches()[self.tabs.count % sbSwatches().count];
     [self.tabs addObject:[self newTab:[NSString stringWithFormat:@"Pestaña %lu", (unsigned long)self.tabs.count + 1] color:c duck:YES]];
@@ -2542,10 +2782,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
     NSButton *rm = [self btn:@"Quitar" action:@selector(deckRemove:) in:card frame:NSMakeRect(W - 82, 10, 72, 28)]; rm.tag = d;
     add.autoresizingMask = rm.autoresizingMask = NSViewMinXMargin;
     // Salida propia: tarjeta de sonido + procesado.
-    NSTextField *ol = [self label:@"SALE POR" size:10 bold:YES]; ol.textColor = NSColor.secondaryLabelColor; ol.frame = NSMakeRect(12, 54, 60, 14); [card addSubview:ol];
-    D->cardPop = [self cardPopup:self.routing[sec][@"card"] first:@"Solo la mezcla de la mesa" frame:NSMakeRect(70, 47, W - 228, 28) in:card action:@selector(routeCard:)];
-    D->cardPop.autoresizingMask = NSViewWidthSizable;
-    D->cardPop.identifier = sec; D->cardPop.toolTip = @"Tarjeta de sonido propia de esta lista (además de la mezcla de la mesa que marques en Salidas)";
+    // (La tarjeta de salida de cada lista se elige solo en 🔈 Salidas: aquí sobraba.)
     D->fxBtn = [self key:@"Procesado" color:BCLitBlue() action:@selector(fxToggle:) in:card frame:NSMakeRect(W - 152, 44, 104, 32) tag:d];
     D->fxBtn.buttonType = NSButtonTypePushOnPushOff; D->fxBtn.identifier = sec; D->fxBtn.fontSize = 11; D->fxBtn.autoresizingMask = NSViewMinXMargin;
     D->fxBtn.toolTip = @"Ecualizador, compresor multibanda y limitador de esta lista. Clic: encender o apagar · ⚙︎ o ⌥clic: ajustar";
@@ -2613,7 +2850,7 @@ static const double kLoopSizes[] = {.25, .5, 1, 2, 4, 8, 16};
 }
 - (void)applyPadsHidden {
     BOOL hide = [self padsHidden]; CGFloat W = _root.bounds.size.width;
-    _tabsBar.hidden = hide; _gridScroll.hidden = hide;
+    _tabsBar.hidden = hide; _gridScroll.hidden = hide || _browsing; _browser.hidden = hide || !_browsing;
     NSRect f = _foot.frame; f.size.width = hide ? W - 28 : W - 380 - 40; _foot.frame = f;
     NSRect st = _status.frame; st.size.width = f.size.width; _status.frame = st;
     _padsBtn.title = hide ? @"▴ Ver botonera" : @"▾ Ocultar botonera"; _padsBtn.forceLit = hide; _padsBtn.needsDisplay = YES;
@@ -3123,7 +3360,7 @@ static NSString *sbFold(NSString *s) { return [s ?: @"" stringByFoldingWithOptio
     }
 }
 - (void)showRouting:(id)sender {
-    NSPanel *w = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 600, 566) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+    NSPanel *w = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 600, 596) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
     w.appearance = self.window.appearance; _routes = w;
     BCSBFlip *v = [[BCSBFlip alloc] initWithFrame:w.contentView.bounds]; w.contentView = v;
     CGFloat y = 18;
@@ -3145,14 +3382,16 @@ static NSString *sbFold(NSString *s) { return [s ?: @"" stringByFoldingWithOptio
     NSTextField *vl = [self label:@"Volumen:" size:12 bold:NO]; vl.frame = NSMakeRect(36, y + 3, 90, 18); [v addSubview:vl];
     NSSlider *cv = [NSSlider sliderWithValue:[self.routing[@"cue"][@"vol"] doubleValue] minValue:-30 maxValue:6 target:self action:@selector(routeCueVol:)]; cv.frame = NSMakeRect(126, y + 2, 230, 22); [v addSubview:cv]; y += 30;
     NSButton *afl = [NSButton checkboxWithTitle:@"Oír también en la escucha lo que sale al aire (botones y música)" target:self action:@selector(routeAFL:)];
-    afl.state = [self.routing[@"cue"][@"afl"] boolValue] ? NSControlStateValueOn : NSControlStateValueOff; afl.frame = NSMakeRect(34, y, 520, 22); [v addSubview:afl]; y += 36;
+    afl.state = [self.routing[@"cue"][@"afl"] boolValue] ? NSControlStateValueOn : NSControlStateValueOff; afl.frame = NSMakeRect(34, y, 520, 22); [v addSubview:afl]; y += 28;
+    NSButton *pf = [NSButton checkboxWithTitle:@"El 🎧 PFL sigue al plato elegido (Tab): se enciende en el elegido y se apaga en el otro" target:self action:@selector(routePflFollow:)];
+    pf.state = [self pflFollow] ? NSControlStateValueOn : NSControlStateValueOff; pf.frame = NSMakeRect(34, y, 550, 22); [v addSubview:pf]; y += 36;
     NSTextField *fl = [self label:@"Fundido al parar un botón:" size:12 bold:NO]; fl.frame = NSMakeRect(20, y + 4, 180, 18); [v addSubview:fl];
     NSPopUpButton *fp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(200, y, 110, 28) pullsDown:NO];
     NSArray *fades = @[@200, @400, @600, @1000, @2000, @3000];
     for (NSNumber *n in fades) { [fp addItemWithTitle:[[NSString stringWithFormat:@"%.1f s", n.doubleValue / 1000] stringByReplacingOccurrencesOfString:@"." withString:@","]]; fp.lastItem.representedObject = n; }
     NSUInteger fi = [fades indexOfObject:@([_data[@"stopFade"] integerValue])]; [fp selectItemAtIndex:fi == NSNotFound ? 2 : fi];
     fp.target = self; fp.action = @selector(routeFade:); [v addSubview:fp];
-    NSButton *ok = [self btn:@"Listo" action:@selector(closeRouting:) in:v frame:NSMakeRect(480, 518, 100, 32)]; ok.keyEquivalent = @"\r";
+    NSButton *ok = [self btn:@"Listo" action:@selector(closeRouting:) in:v frame:NSMakeRect(480, 548, 100, 32)]; ok.keyEquivalent = @"\r";
     [self.window beginSheet:w completionHandler:nil];
 }
 - (void)routingChanged { [self save]; [self rerouteAll]; }
@@ -3572,7 +3811,7 @@ static NSString *sbFold(NSString *s) { return [s ?: @"" stringByFoldingWithOptio
                         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{   // las colas se apagan solas
                             [self measureDeck:A then:^(double back) {
                                 check([NSString stringWithFormat:@"sin efectos vuelve el sonido limpio (%.1f dB)", back], fabs(back - ref) < 3);
-                                [self finishDJTest:outDir ok:ok log:log];
+                                [self djSyncTest:outDir ok:ok log:log];
                             }];
                         });
                     }];
@@ -3580,6 +3819,86 @@ static NSString *sbFold(NSString *s) { return [s ?: @"" stringByFoldingWithOptio
             }];
         }];
     }];
+}
+// SYNC (0.5.93): manda el plato al aire, el otro lo sigue enganchado aunque cambie el tempo; arrastre entre listas distintas.
+- (void)djSyncTest:(NSString *)outDir ok:(BOOL)ok0 log:(NSMutableArray *)log {
+    BCSBDeck *A = _decks[0], *B = _decks[1]; __block BOOL ok = ok0;
+    void (^check)(NSString *, BOOL) = ^(NSString *what, BOOL good) { ok &= good; [log addObject:[NSString stringWithFormat:@"%@: %@", what, good ? @"sí" : @"NO"]]; };
+    void (^after)(double, dispatch_block_t) = ^(double sec, dispatch_block_t b) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(sec * NSEC_PER_SEC)), dispatch_get_main_queue(), b); };
+    double (^phaseMs)(void) = ^double { double d, TS, TM, cS; if (![self syncPhase:B master:A k:B->syncK ?: 1 d:&d periodS:&TS periodM:&TM coord:&cS]) return 999; return d * TS / [self deckRate:1]; };
+    [self plist:0][@"automix"] = @NO; [self plist:1][@"automix"] = @NO;
+    [self setDeck:A pitch:0 quiet:YES]; [self setDeck:B pitch:0 quiet:YES];
+    [self selectDeck:1 focus:NO];   // B elegido desde el principio (con su 🎧 PFL encendido y ya medido, como al pinchar)
+    [self deckStopNow:A]; [self deckStopNow:B];
+    NSMutableDictionary *mA = [self marksOf:0 file:[self filesOf:0].firstObject]; id outA = mA[@"out"]; [mA removeObjectForKey:@"out"];   // sin salida: A suena el rato entero
+    [self deck:A playIndex:0 crossfade:NO]; [self deck:B playIndex:0 crossfade:NO];
+    _xfSlider.doubleValue = 0; [self xfMoved:_xfSlider];   // crossfader a A: A al aire, B solo en cascos
+    after(1.2, ^{
+        [self deck:A seekTo:1600]; [self deck:B seekTo:3300];   // la canción de prueba A dura 12 s
+        after(.8, ^{
+            check([NSString stringWithFormat:@"al aire: A sí, B no (crossfader a A)"], [self deckPublic:A] && ![self deckPublic:B]);
+            [self selectDeck:1 focus:NO]; BOOL sy = [self syncDeck:A quiet:YES];   // B elegido: aunque se pulse SYNC de A, solo se mueve B
+            check([NSString stringWithFormat:@"SYNC pulsado en A (al aire): A no cambia (%.2f %%) y B se iguala (%.2f %%, %.1f BPM)", [[self plist:0][@"pitch"] doubleValue], [[self plist:1][@"pitch"] doubleValue], [self deckEffBpm:B]],
+                  sy && [[self plist:0][@"pitch"] doubleValue] == 0 && !A->syncLock && fabs([self deckEffBpm:B] - [self deckEffBpm:A]) < .3);
+            check(@"SYNC de un toque: no se queda enganchado", !B->syncLock);
+            after(1.5, ^{
+                double e1 = phaseMs();
+                check([NSString stringWithFormat:@"golpes de B sobre los de A, como se oyen (desfase %.1f ms)", e1], fabs(e1) < 8);
+                double rb0 = [self deckRate:1];
+                [self setDeck:A pitch:3 quiet:YES];   // A cambia de tempo: B NO se toca sola (manda el DJ)
+                after(1.5, ^{
+                    check([NSString stringWithFormat:@"A acelera: B no se mueve sola (velocidad %.4f → %.4f)", rb0, [self deckRate:1]], fabs([self deckRate:1] - rb0) < 1e-6 && [self deckCurrent:B] && !B->paused);
+                    [self setDeck:A pitch:0 quiet:YES];
+                    // Ahora B al aire y A en cascos: SYNC en B → manda B, se ajusta A.
+                    self->_xfSlider.doubleValue = 1; [self xfMoved:self->_xfSlider];
+                    after(.3, ^{
+                                double pBb = [[self plist:1][@"pitch"] doubleValue];
+                                [self selectDeck:0 focus:NO]; [self syncDeck:B quiet:YES];   // A elegido: solo se mueve A
+                                check([NSString stringWithFormat:@"con B al aire, SYNC en B ajusta A (B sigue en %.2f %%, A %.2f %%)", [[self plist:1][@"pitch"] doubleValue], [[self plist:0][@"pitch"] doubleValue]], [[self plist:1][@"pitch"] doubleValue] == pBb && fabs([self deckEffBpm:A] - [self deckEffBpm:B]) < .3 && !A->syncLock);
+                                // Arrastre entre carpetas distintas: canción de la lista A (su carpeta) al plato B, sin copiarla a la de B.
+                                [self deckStopNow:B];
+                                after(.4, ^{
+                                    [self setDeck:B pitch:5.5 quiet:YES];   // pitch heredado de la canción anterior
+                                    NSUInteger nB = [self filesOf:1].count; NSString *fa = [self filesOf:0].firstObject;
+                                    BOOL other = ![[self filesOf:1] containsObject:fa];
+                                    NSPasteboard *pb = [NSPasteboard pasteboardWithUniqueName]; [pb clearContents];
+                                    NSPasteboardItem *it = [NSPasteboardItem new]; [it setString:@"0:0" forType:@"bc.sb.row"]; [pb writeObjects:@[it]];
+                                    BOOL dr = [self deck:B dropped:pb];
+                                    after(.8, ^{
+                                        BCSBPlayer *q = [self deckCurrent:B];
+                                        check([NSString stringWithFormat:@"arrastrar de la lista A (otra carpeta: %@) al plato B la carga sin añadirla a la de B (%lu → %lu canciones)", other ? @"sí" : @"no", (unsigned long)nB, (unsigned long)[self filesOf:1].count],
+                                              dr && q && [q->file isEqual:fa] && B->paused && [self filesOf:1].count == nB && B->index == (other ? -1 : B->index));
+                                        check([NSString stringWithFormat:@"al cargar otra canción el pitch vuelve al centro (%.2f %%, velocidad %.4f)", [[self plist:1][@"pitch"] doubleValue], q ? q->rate : -1], [[self plist:1][@"pitch"] doubleValue] == 0 && q && fabs(q->rate - 1) < 1e-6 && B->pitch.doubleValue == 0);
+                                        check(@"la canción de otra carpeta usa sus propias marcas", [self marksOf:1 file:fa] == [self marksOf:0 file:fa] || !other);
+                                        [self deckStopNow:A]; [self deckStopNow:B];
+                                        // Navegador: búsqueda general en todas las listas y arrastre al plato.
+                                        [self toggleBrowser:nil];
+                                        self->_browser.mode.selectedSegment = 0; self->_browser.search.stringValue = @"cancion2"; [self->_browser refresh];
+                                        NSUInteger hits = self->_browser.rows.count; NSString *hp = hits ? self->_browser.rows.firstObject[@"path"] : nil;
+                                        check([NSString stringWithFormat:@"🔎 navegador: busca en todas las listas («cancion2»: %lu resultado; en la lista %@)", (unsigned long)hits, hits ? self->_browser.rows.firstObject[@"where"] : @"—"], hits >= 1 && [hp.lastPathComponent isEqual:@"cancion2.wav"] && !self->_browser.hidden && self->_gridScroll.hidden);
+                                        NSPasteboard *bp = [NSPasteboard pasteboardWithUniqueName]; [bp clearContents];
+                                        id<NSPasteboardWriting> w = [self->_browser tableView:self->_browser.table pasteboardWriterForRow:0]; [bp writeObjects:@[w]];
+                                        NSUInteger nA = [self filesOf:0].count;
+                                        BOOL bd = [self deck:A dropped:bp];
+                                        after(.8, ^{
+                                            BCSBPlayer *qa = [self deckCurrent:A];
+                                            check([NSString stringWithFormat:@"arrastrar del navegador al plato A: carga «%@» sin tocar la lista A (%lu canciones)", qa ? qa->file.lastPathComponent : @"—", (unsigned long)[self filesOf:0].count], bd && qa && [qa->file isEqual:hp] && [self filesOf:0].count == nA);
+                                            NSView *cv = self.window.contentView; NSBitmapImageRep *rep = [cv bitmapImageRepForCachingDisplayInRect:cv.bounds]; [cv cacheDisplayInRect:cv.bounds toBitmapImageRep:rep];
+                                            if (outDir) [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[outDir stringByAppendingPathComponent:@"navegador.png"] atomically:YES];
+                                            [self toggleBrowser:nil];
+                                            check(@"otro clic vuelve a la botonera", self->_browser.hidden && !self->_gridScroll.hidden);
+                                            [self deckStopNow:A];
+                                            self->_xfSlider.doubleValue = .5; [self xfMoved:self->_xfSlider];
+                                            if (outA) mA[@"out"] = outA;
+                                            [self finishDJTest:outDir ok:ok log:log];
+                                        });
+                                    });
+                                });
+                    });
+                });
+            });
+        });
+    });
 }
 - (void)finishDJTest:(NSString *)outDir ok:(BOOL)ok log:(NSArray *)log {
     if (outDir) {
@@ -3625,7 +3944,7 @@ static NSString *sbFold(NSString *s) { return [s ?: @"" stringByFoldingWithOptio
                 check([NSString stringWithFormat:@"pitch +8 %% en vivo sin saltar: avanza a %.2f× (%.0f → %.0f ms)", adv, tb1, tb2], pb && fabs(pb->rate - 1.08) < .001 && adv > 1.02 && adv < 1.14);
                 double ba = [self deckBpm:A], bb = [self deckBpm:B];
                 check([NSString stringWithFormat:@"BPM por canción: A %.1f, B %.1f", ba, bb], fabs(ba - 120) < 1.5 && fabs(bb - 126) < 1.5);
-                BOOL sy = [self syncDeck:B quiet:YES];
+                [self selectDeck:1 focus:NO]; BOOL sy = [self syncDeck:B quiet:YES]; [self selectDeck:0 focus:NO];
                 double pitchB = [[self plist:1][@"pitch"] doubleValue];
                 check([NSString stringWithFormat:@"SYNC: B a %.2f %% para ir a %.1f BPM", pitchB, [self deckEffBpm:B]], sy && fabs([self deckEffBpm:B] - [self deckEffBpm:A]) < .2);
                 [self deckSkip:(NSButton *)({ NSButton *x = [NSButton new]; x.tag = 1; x; })];   // A adelanta 5 s
@@ -3633,7 +3952,7 @@ static NSString *sbFold(NSString *s) { return [s ?: @"" stringByFoldingWithOptio
                     double ta2 = [self deckPos:A];
                     check([NSString stringWithFormat:@"adelantar 5 s (%.0f ms)", ta2], ta2 >= 10000 || ![self deckCurrent:A] || A->index == 1);
                     [self deck:A seekTo:4000];
-                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self syncDeck:B quiet:YES]; });
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self selectDeck:1 focus:NO]; [self syncDeck:B quiet:YES]; [self selectDeck:0 focus:NO]; });
                     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
                         [self refreshDJ];
                         NSDictionary *ia = [self bpmInfo:A->viewFile], *ib = [self bpmInfo:B->viewFile];
