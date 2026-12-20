@@ -71,7 +71,8 @@ static NSString *BCLicenseErrorText(NSString *code, NSDictionary *r)
     if ([code isEqual:@"prueba_usada"])
         return @"Este Mac ya ha usado su prueba gratis. Para seguir, compra tu licencia de por vida y actívala aquí.";
     if ([code isEqual:@"formato"])
-        return [NSString stringWithFormat:@"La licencia tiene este formato: %@-XXXX-XXXX-XXXX-XXXX. Cópiala tal como aparece en tu correo de entrega.", kPrefix];
+        return gDJ ? @"La licencia tiene este formato: DJ-XXXX-XXXX-XXXX-XXXX (o BC-XXXX-XXXX-XXXX-XXXX si tienes Boig Caster Pro). Cópiala tal como aparece en tu correo de entrega."
+                   : [NSString stringWithFormat:@"La licencia tiene este formato: %@-XXXX-XXXX-XXXX-XXXX. Cópiala tal como aparece en tu correo de entrega.", kPrefix];
     if ([code isEqual:@"correo"])
         return @"Escribe el correo con el que hiciste la compra.";
     if ([code isEqual:@"firma_invalida"])
@@ -89,9 +90,11 @@ static NSString *BCNormalizeLicense(NSString *s)
         if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) [raw appendFormat:@"%C", c];
     }
     NSString *u = raw.uppercaseString;
-    if ([u hasPrefix:kPrefix] && u.length == 18) u = [u substringFromIndex:2];
+    // El DJ suelto acepta también la licencia de Boig Caster Pro (BC-…): el Pro incluye DJ Caster Boig.
+    NSString *pre = gDJ && [u hasPrefix:@"BC"] && u.length == 18 ? @"BC" : kPrefix;
+    if ([u hasPrefix:pre] && u.length == 18) u = [u substringFromIndex:2];
     if (u.length != 16) return nil;
-    return [NSString stringWithFormat:@"%@-%@-%@-%@-%@", kPrefix, [u substringWithRange:NSMakeRange(0, 4)], [u substringWithRange:NSMakeRange(4, 4)],
+    return [NSString stringWithFormat:@"%@-%@-%@-%@-%@", pre, [u substringWithRange:NSMakeRange(0, 4)], [u substringWithRange:NSMakeRange(4, 4)],
             [u substringWithRange:NSMakeRange(8, 4)], [u substringWithRange:NSMakeRange(12, 4)]];
 }
 
@@ -402,7 +405,8 @@ static NSString *BCNormalizeLicense(NSString *s)
     [icon.widthAnchor constraintEqualToConstant:56].active = YES;
     [icon.heightAnchor constraintEqualToConstant:56].active = YES;
     NSTextField *title = [self label:[@"Activa tu " stringByAppendingString:kProduct] size:20 bold:YES];
-    NSTextField *sub = [self label:@"Escribe el correo con el que compraste y tu licencia. Las encontrarás en el correo de entrega y en tu página de acceso." size:13 bold:NO];
+    NSTextField *sub = [self label:gDJ ? @"Escribe el correo con el que compraste y tu licencia. Las encontrarás en el correo de entrega y en tu página de acceso. Si tienes Boig Caster Pro, vale tu licencia del Pro."
+                                       : @"Escribe el correo con el que compraste y tu licencia. Las encontrarás en el correo de entrega y en tu página de acceso." size:13 bold:NO];
     sub.textColor = NSColor.secondaryLabelColor;
     NSStackView *head = [NSStackView stackViewWithViews:@[icon, [NSStackView stackViewWithViews:@[title, sub]]]];
     ((NSStackView *)head.views[1]).orientation = NSUserInterfaceLayoutOrientationVertical;
@@ -703,6 +707,7 @@ static id BCWait(void (^start)(void (^finish)(id)))
     fprintf(stderr, "LICENCIA equipo=%s nombre=%s\n", BCLicense.machineID.UTF8String, BCLicense.machineName.UTF8String);
     check(BCLicense.machineID.length == 64 && [BCLicense.machineID isEqual:BCLicense.machineID], @"identificador estable del Mac (SHA-256)");
     check(BCNormalizeLicense([kPrefix.lowercaseString stringByAppendingString:@"-abcd efgh-ijkl–mnop "]) != nil && BCNormalizeLicense([kPrefix stringByAppendingString:@"-123"]) == nil, @"normalización del formato de licencia");
+    if (gDJ) check([BCNormalizeLicense(@"bc-abcd efgh-ijkl–mnop") isEqual:@"BC-ABCD-EFGH-IJKL-MNOP"] && [BCNormalizeLicense(@"dj-abcd-efgh-ijkl-mnop") hasPrefix:@"DJ-"], @"el DJ suelto acepta también la licencia del Pro (BC-)");
 
     if (revoked) {
         NSDictionary *r = act(lic, email, nil, YES);
