@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Captions.h"
 #import "Engine.h"
 #import "SpeechEar.h"
@@ -329,7 +330,7 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
 - (void)buildPanel {
     NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 760, 600) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
     w.level=NSFloatingWindowLevel; w.hidesOnDeactivate=YES; w.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
-    w.title = @"Subtítulos en directo"; w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; [w center]; w.delegate = self;
+    w.title = BCTr(@"Subtítulos en directo"); w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; [w center]; w.delegate = self;
     NSView *v = w.contentView;
     _toggle = [NSButton buttonWithTitle:@"" target:self action:@selector(toggleClicked:)]; _toggle.frame = NSMakeRect(16, 546, 300, 36); [v addSubview:_toggle];
     _state = label(v, @"Apagados", NSMakeRect(330, 554, 414, 20));
@@ -349,9 +350,9 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
     y -= 38;
     label(v, @"Fuente", NSMakeRect(16, y + 4, 100, 18)); _font = [self popup:v frame:NSMakeRect(110, y, 220, 26) items:@[]];
     for (NSString *f in [NSFontManager.sharedFontManager.availableFontFamilies sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) [_font addItemWithTitle:f];
-    _bold = [self check:v title:@"Negrita" frame:NSMakeRect(345, y + 2, 90, 22)];
-    _upper = [self check:v title:@"MAYÚSCULAS" frame:NSMakeRect(440, y + 2, 140, 22)];
-    _outline = [self check:v title:@"Contorno" frame:NSMakeRect(590, y + 2, 120, 22)];
+    _bold = [self check:v title:BCTr(@"Negrita") frame:NSMakeRect(345, y + 2, 90, 22)];
+    _upper = [self check:v title:BCTr(@"MAYÚSCULAS") frame:NSMakeRect(440, y + 2, 140, 22)];
+    _outline = [self check:v title:BCTr(@"Contorno") frame:NSMakeRect(590, y + 2, 120, 22)];
     y -= 38;
     label(v, @"Tamaño", NSMakeRect(16, y + 4, 100, 18)); _size = [self slider:v frame:NSMakeRect(110, y + 2, 300, 22) min:24 max:96]; _sizeL = label(v, @"", NSMakeRect(420, y + 4, 40, 18));
     label(v, @"Alineación", NSMakeRect(480, y + 4, 80, 18)); _align = [self popup:v frame:NSMakeRect(560, y, 184, 26) items:@[@"Centrada", @"A la izquierda"]];
@@ -360,13 +361,13 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
     label(v, @"texto", NSMakeRect(110, y + 5, 40, 16)); _fg = [self well:v frame:NSMakeRect(150, y, 44, 24)];
     label(v, @"caja", NSMakeRect(214, y + 5, 36, 16)); _bg = [self well:v frame:NSMakeRect(250, y, 44, 24)];
     label(v, @"opacidad de la caja", NSMakeRect(310, y + 4, 130, 18)); _bgAlpha = [self slider:v frame:NSMakeRect(440, y + 2, 140, 22) min:0 max:1];
-    NSButton *brand = [NSButton buttonWithTitle:@"Colores de mi marca" target:self action:@selector(brandColors:)]; brand.frame = NSMakeRect(588, y - 4, 160, 32); [v addSubview:brand];
+    NSButton *brand = [NSButton buttonWithTitle:BCTr(@"Colores de mi marca") target:self action:@selector(brandColors:)]; brand.frame = NSMakeRect(588, y - 4, 160, 32); [v addSubview:brand];
     y -= 38;
     label(v, @"Posición", NSMakeRect(16, y + 4, 100, 18)); _position = [self popup:v frame:NSMakeRect(110, y, 120, 26) items:@[@"Abajo", @"Arriba"]];
     label(v, @"Separación del borde", NSMakeRect(250, y + 4, 140, 18)); _margin = [self slider:v frame:NSMakeRect(390, y + 2, 300, 22) min:.02 max:.3];
     y -= 42;
-    _srtAuto = [self check:v title:@"Guardar un .srt junto a cada grabación (mismo nombre)" frame:NSMakeRect(16, y + 2, 420, 22)];
-    NSButton *b = [NSButton buttonWithTitle:@"Guardar .srt de la sesión…" target:self action:@selector(exportClicked:)]; b.frame = NSMakeRect(500, y - 4, 248, 32); [v addSubview:b];
+    _srtAuto = [self check:v title:BCTr(@"Guardar un .srt junto a cada grabación (mismo nombre)") frame:NSMakeRect(16, y + 2, 420, 22)];
+    NSButton *b = [NSButton buttonWithTitle:BCTr(@"Guardar .srt de la sesión…") target:self action:@selector(exportClicked:)]; b.frame = NSMakeRect(500, y - 4, 248, 32); [v addSubview:b];
     label(v, @"Se reconoce en este Mac. Lo que aparece queda grabado en Programa, en la grabación y en las emisiones. Tras unos segundos de silencio, el subtítulo se borra.",
           NSMakeRect(16, 12, 728, 34)).maximumNumberOfLines = 2;
     _panel = w;
@@ -422,7 +423,7 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
 }
 - (void)brandColors:(id)sender {
     NSDictionary *kit = [BCBrandKit activeKit];
-    if (!kit) { NSAlert *a = [NSAlert new]; a.messageText = @"No hay ningún kit de marca activo"; a.informativeText = @"Elige uno en Kit de marca y vuelve a pulsar."; [a beginSheetModalForWindow:_panel completionHandler:nil]; return; }
+    if (!kit) { NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"No hay ningún kit de marca activo"); a.informativeText = BCTr(@"Elige uno en Kit de marca y vuelve a pulsar."); [a beginSheetModalForWindow:_panel completionHandler:nil]; return; }
     NSString *bg = [BCBrandKit kitColor:kit key:@"primary"];
     _bg.color = hexColor(bg, NSColor.blackColor); _fg.color = hexColor([BCBrandKit readableTextOn:bg kit:kit], NSColor.whiteColor);
     if (_bgAlpha.doubleValue < .5) _bgAlpha.doubleValue = .85;
@@ -430,12 +431,12 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
 }
 - (void)toggleClicked:(id)s { [self setActive:!_active]; }
 - (void)exportClicked:(id)s {
-    NSSavePanel *p = NSSavePanel.savePanel; p.nameFieldStringValue = [NSString stringWithFormat:@"Subtítulos %@.srt", [NSDateFormatter localizedStringFromDate:NSDate.date dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterShortStyle]];
+    NSSavePanel *p = NSSavePanel.savePanel; p.nameFieldStringValue = [NSString stringWithFormat:BCTr(@"Subtítulos %@.srt"), [NSDateFormatter localizedStringFromDate:NSDate.date dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterShortStyle]];
     p.nameFieldStringValue = [p.nameFieldStringValue stringByReplacingOccurrencesOfString:@"/" withString:@"-"];
     [p beginSheetModalForWindow:_panel completionHandler:^(NSModalResponse r) {
         if (r != NSModalResponseOK) return;
         NSString *err = [self exportSRTTo:p.URL.path];
-        if (err) { NSAlert *a = [NSAlert new]; a.messageText = @"No se pudo guardar el .srt"; a.informativeText = err; [a runModal]; }
+        if (err) { NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"No se pudo guardar el .srt"); a.informativeText = err; [a runModal]; }
     }];
 }
 @end

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Soundboard.h"
 #import <CoreMediaIO/CMIOHardware.h>
 #import "Whiteboard.h"
@@ -487,7 +488,7 @@ static struct obs_video_info make_ovi(uint32_t w, uint32_t h)
         static char *argv[] = {arg0, arg1, arg2, NULL};
         obs_set_cmdline_args(3, (const char *const *)argv);
     }
-    if (!obs_startup("es-ES", modCfg.UTF8String, NULL)) {
+    if (!obs_startup(BCUsesEnglish() ? "en-US" : "es-ES", modCfg.UTF8String, NULL)) {
         if (err) *err = @"obs_startup falló";
         return NO;
     }

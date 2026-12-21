@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Asistente Boig. Ver AssistantPanel.h.
 #import "AssistantPanel.h"
 #import <AVFoundation/AVFoundation.h>
@@ -38,7 +39,7 @@ static NSString *colourName(uint32_t abgr) {
 static NSString *sourceHint(MRInput *i) {
     NSDictionary *s = i.settingsSnapshot;
     if (i.kind == MRInputKindColour && s[@"color"]) return colourName([s[@"color"] unsignedIntValue]);
-    if (i.listFiles.count > 1) return [NSString stringWithFormat:@"lista de %lu vídeos", (unsigned long)i.listFiles.count];
+    if (i.listFiles.count > 1) return [NSString stringWithFormat:BCTr(@"lista de %lu vídeos"), (unsigned long)i.listFiles.count];
     for (NSString *k in @[@"local_file", @"file"]) if ([s[k] length]) return [s[k] lastPathComponent];
     if ([s[@"bcMotion"] length]) return [[s[@"bcMotion"] lastPathComponent] stringByDeletingPathExtension];
     if ([s[@"url"] length]) return [NSURL URLWithString:s[@"url"]].host ?: @"";
@@ -129,9 +130,9 @@ NSArray<NSString *> *BCDiagnosticWarnings(void) {
     if (hasAudio && !anyMaster) {
         NSMutableArray *cands = [NSMutableArray array];
         for (MRInput *i in e.inputs) if (i.volmeter) [cands addObject:[NSString stringWithFormat:@"%ld «%@»%@%@", (long)i.number, i.title, [e isMuted:i] ? @" (apagada)" : @"", [i onBus:0] ? @"" : @" (fuera del Master)"]];
-        [w insertObject:[NSString stringWithFormat:@"Ninguna entrada con audio está encendida en el Master: la grabación y el stream saldrán sin sonido. Entradas con audio: %@.", [cands componentsJoinedByString:@", "]] atIndex:0];
+        [w insertObject:[NSString stringWithFormat:BCTr(@"Ninguna entrada con audio está encendida en el Master: la grabación y el stream saldrán sin sonido. Entradas con audio: %@."), [cands componentsJoinedByString:@", "]] atIndex:0];
     }
-    if (st.diskFreeGB >= 0 && st.diskFreeGB < 50) [w addObject:[NSString stringWithFormat:@"Quedan %.0f GB libres en el disco de grabación.", st.diskFreeGB]];
+    if (st.diskFreeGB >= 0 && st.diskFreeGB < 50) [w addObject:[NSString stringWithFormat:BCTr(@"Quedan %.0f GB libres en el disco de grabación."), st.diskFreeGB]];
     if (st.thermal >= 2) [w addObject:@"El Mac está muy caliente: puede bajar el rendimiento."];
     if (st.memoryPressure) [w addObject:@"La memoria del Mac va justa: cierra apps que no uses."];
     if (st.cpuSystem > 85) [w addObject:[NSString stringWithFormat:@"La CPU va al %.0f%%.", st.cpuSystem]];
@@ -143,7 +144,7 @@ NSArray<NSString *> *BCDiagnosticWarnings(void) {
 
 #pragma mark Instrucciones
 
-static NSString *const kSystem =
+static NSString *const kSpanishSystem =
     @"Eres el asistente de Boig Caster Pro, una mesa de realización de vídeo en directo para Mac. Respondes siempre en español, de tú, claro y breve. Devuelves JSON con «respuesta» (lo que dices al usuario) y «acciones» (cambios que se aplican en la mesa; lista vacía si solo es una pregunta).\n"
     @"\n"
     @"ACCIONES:\n"
@@ -188,6 +189,11 @@ static NSString *const kSystem =
     @"\n"
     @"Ejemplo. Petición: «llama Presentador a la cámara 2 y ponla la primera». Respuesta: {\"respuesta\":\"Renombro la entrada 2 a «Presentador» y la pongo la primera; las demás se renumeran.\",\"acciones\":[{\"tipo\":\"renombrar\",\"entrada\":2,\"nombre\":\"Presentador\"},{\"tipo\":\"ordenar\",\"orden\":[2]}]}\n"
     @"Ejemplo. Petición: «pliega los colores». Respuesta: {\"respuesta\":\"Pliego las entradas de color 3 y 6.\",\"acciones\":[{\"tipo\":\"plegar\",\"entradas\":[3,6]}]}\n";
+static NSString *BCSystemPrompt(void) {
+    if (!BCUsesEnglish()) return kSpanishSystem;
+    return [kSpanishSystem stringByReplacingOccurrencesOfString:@"Respondes siempre en español, de tú, claro y breve." withString:@"Write the user-facing respuesta in concise, clear English. Keep all JSON keys, enum values and source names unchanged."];
+}
+
 
 static NSArray *generalPages(void) { return @[@"Producción", @"Rendimiento", @"Overlays", @"Salidas", @"Grabación", @"MultiCorder", @"Salidas de audio", @"Atajos", @"Control remoto web", @"Control MIDI", @"Alertas", @"Perfil portable"]; }
 static NSArray *inputPages(void) { return @[@"Fuente", @"Recorte", @"Color / LUT", @"Posición", @"Capas", @"Composición", @"Color y efectos", @"Audio", @"Ecualizador", @"Automatización", @"Copiar ajustes"]; }
@@ -270,12 +276,12 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
     NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 820, 580) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
                                                 backing:NSBackingStoreBuffered defer:NO];
     if (!(self = [super initWithWindow:w])) return nil;
-    w.title = @"Asistente Boig · IA local"; w.releasedWhenClosed = NO; w.delegate = self;
+    w.title = BCTr(@"Asistente Boig · IA local"); w.releasedWhenClosed = NO; w.delegate = self;
     w.level=NSFloatingWindowLevel; w.hidesOnDeactivate=YES; w.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
     w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; w.backgroundColor = [NSColor colorWithWhite:.09 alpha:1];
     NSView *v = w.contentView;
-    NSTextField *h = mk(@"✦ Asistente Boig", 18, NSFontWeightBold, NSColor.whiteColor); h.frame = NSMakeRect(20, 540, 400, 26); [v addSubview:h];
-    NSTextField *sub = mk(@"Organiza entradas, revisa la configuración y resuelve dudas. Escribe o pulsa 🎙 y habla.", 12, NSFontWeightRegular, NSColor.secondaryLabelColor);
+    NSTextField *h = mk(BCTr(@"✦ Asistente Boig"), 18, NSFontWeightBold, NSColor.whiteColor); h.frame = NSMakeRect(20, 540, 400, 26); [v addSubview:h];
+    NSTextField *sub = mk(BCTr(@"Organiza entradas, revisa la configuración y resuelve dudas. Escribe o pulsa 🎙 y habla."), 12, NSFontWeightRegular, NSColor.secondaryLabelColor);
     sub.frame = NSMakeRect(20, 518, 560, 18); [v addSubview:sub];
 
     NSScrollView *sc = [[NSScrollView alloc] initWithFrame:NSMakeRect(20, 112, 560, 396)];
@@ -294,7 +300,7 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
         BCAssistantPanel *me = ws; if (!me) return;
         me->_field.stringValue = [me->_voicePrefix stringByAppendingString:text];
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"BCVoiceAutoSend"]) { [me sendPressed:nil]; return; }
-        me->_voiceState.stringValue = @"Revisa el texto, corrige lo que haga falta y pulsa Intro para enviarlo.";
+        me->_voiceState.stringValue = BCTr(@"Revisa el texto, corrige lo que haga falta y pulsa Intro para enviarlo.");
         [me.window makeFirstResponder:me->_field]; [me->_field.currentEditor moveToEndOfDocument:nil];
     };
     _mic.onError = ^(NSString *error) { [ws say:error who:@"IA"]; };
@@ -302,16 +308,16 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
         BCAssistantPanel *me = ws; if (!me) return; me->_voiceState.stringValue = state ?: @"";
         if ([state hasPrefix:@"Escuchando"]) { NSString *t = [me->_field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; me->_voicePrefix = t.length ? [t stringByAppendingString:@" "] : @""; }
     };
-    _send = [NSButton buttonWithTitle:@"Enviar" target:self action:@selector(sendPressed:)]; _send.frame = NSMakeRect(494, 71, 90, 32); [v addSubview:_send];
+    _send = [NSButton buttonWithTitle:BCTr(@"Enviar") target:self action:@selector(sendPressed:)]; _send.frame = NSMakeRect(494, 71, 90, 32); [v addSubview:_send];
     _spin = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(531, 79, 16, 16)]; _spin.style = NSProgressIndicatorStyleSpinning; _spin.controlSize = NSControlSizeSmall;
     _spin.displayedWhenStopped = NO; [v addSubview:_spin];
     _voiceState = mk(@"", 11.5, NSFontWeightMedium, NSColor.systemRedColor); _voiceState.frame = NSMakeRect(20, 46, 300, 16); [v addSubview:_voiceState];
     _voicePrefix = @"";
-    NSButton *auto_ = [NSButton checkboxWithTitle:@"Enviar al callar" target:self action:@selector(autoSendChanged:)]; auto_.font = [NSFont systemFontOfSize:11];
+    NSButton *auto_ = [NSButton checkboxWithTitle:BCTr(@"Enviar al callar") target:self action:@selector(autoSendChanged:)]; auto_.font = [NSFont systemFontOfSize:11];
     auto_.state = [NSUserDefaults.standardUserDefaults boolForKey:@"BCVoiceAutoSend"] ? NSControlStateValueOn : NSControlStateValueOff;
-    auto_.toolTip = @"Manos libres total: al terminar de hablar se envía sin pasar por la caja. Desmarcado, el texto queda en la caja para revisarlo.";
+    auto_.toolTip = BCTr(@"Manos libres total: al terminar de hablar se envía sin pasar por la caja. Desmarcado, el texto queda en la caja para revisarlo.");
     auto_.frame = NSMakeRect(330, 44, 130, 18); [v addSubview:auto_];
-    NSButton *dict = [NSButton buttonWithTitle:@"Diccionario de voz…" target:self action:@selector(editDictionary:)]; dict.font = [NSFont systemFontOfSize:11];
+    NSButton *dict = [NSButton buttonWithTitle:BCTr(@"Diccionario de voz…") target:self action:@selector(editDictionary:)]; dict.font = [NSFont systemFontOfSize:11];
     dict.bezelStyle = NSBezelStyleInline; dict.frame = NSMakeRect(462, 43, 122, 20); [v addSubview:dict];
     _status = mk(@"", 11, NSFontWeightRegular, NSColor.secondaryLabelColor); _status.frame = NSMakeRect(20, 12, 560, 32);
     _status.lineBreakMode = NSLineBreakByWordWrapping; _status.maximumNumberOfLines = 2; [v addSubview:_status];
@@ -324,19 +330,18 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
                      @[@"Plegar el audio", @"Pliega las cajas de las entradas que son solo audio"]];
     CGFloat y = 456;
     for (NSArray *i in org) { [self idea:i[0] prompt:i[1] at:NSMakeRect(x - 4, y, 212, 30)]; y -= 32; }
-    NSTextField *dh = mk(@"AYUDA Y DIAGNÓSTICO", 10.5, NSFontWeightSemibold, [NSColor colorWithWhite:1 alpha:.45]); dh.frame = NSMakeRect(x, y + 4, 200, 15); [v addSubview:dh]; y -= 30;
-    NSButton *rev = [NSButton buttonWithTitle:@"Revisar configuración" target:self action:@selector(review)]; rev.frame = NSMakeRect(x - 4, y, 212, 30); [v addSubview:rev]; y -= 32;
+    NSTextField *dh = mk(BCTr(@"AYUDA Y DIAGNÓSTICO"), 10.5, NSFontWeightSemibold, [NSColor colorWithWhite:1 alpha:.45]); dh.frame = NSMakeRect(x, y + 4, 200, 15); [v addSubview:dh]; y -= 30;
+    NSButton *rev = [NSButton buttonWithTitle:BCTr(@"Revisar configuración") target:self action:@selector(review)]; rev.frame = NSMakeRect(x - 4, y, 212, 30); [v addSubview:rev]; y -= 32;
     NSArray *help = @[@[@"¿Por qué no se oye?", @"No se oye bien: revisa el audio de las entradas y dime qué puede pasar"],
                       @[@"¿Cuánto puedo grabar?", @"¿Cuánto tiempo puedo grabar con el disco y el formato actuales?"],
                       @[@"¿Cómo uso los overlays?", @"Explícame cómo funcionan los overlays"],
                       @[@"¿Cómo emito en directo?", @"Explícame paso a paso cómo configurar y empezar una emisión en directo"]];
     for (NSArray *i in help) { [self idea:i[0] prompt:i[1] at:NSMakeRect(x - 4, y, 212, 30)]; y -= 32; }
     y -= 8;
-    _undo = [NSButton buttonWithTitle:@"↶ Deshacer lo de la IA" target:self action:@selector(undoAI:)]; _undo.frame = NSMakeRect(x - 4, y, 212, 30); _undo.enabled = NO; [v addSubview:_undo]; y -= 32;
-    NSButton *models = [NSButton buttonWithTitle:@"IA local…" target:BCAIModels.shared action:@selector(showWindow)]; models.frame = NSMakeRect(x - 4, y, 212, 30); [v addSubview:models];
+    _undo = [NSButton buttonWithTitle:BCTr(@"↶ Deshacer lo de la IA") target:self action:@selector(undoAI:)]; _undo.frame = NSMakeRect(x - 4, y, 212, 30); _undo.enabled = NO; [v addSubview:_undo]; y -= 32;
+    NSButton *models = [NSButton buttonWithTitle:BCTr(@"IA local…") target:BCAIModels.shared action:@selector(showWindow)]; models.frame = NSMakeRect(x - 4, y, 212, 30); [v addSubview:models];
 
-    [self say:@"Hola. Puedo ordenar, renombrar, agrupar, plegar o quitar entradas, ajustar su audio, crear cámaras, micrófonos, invitados online con su enlace, fondos de color, textos, webs y composiciones de la librería (podcast a dos, entrevista, mesa…), revisar la configuración y explicarte cualquier función. "
-              @"Pídemelo con tus palabras o pulsa 🎙 y habla: lo que digas aparece en la caja para que lo revises antes de enviarlo. Todo lo que cambie se deshace con «Deshacer lo de la IA» o ⌘Z." who:nil];
+    [self say:BCTr(@"Hola. Puedo ordenar, renombrar, agrupar, plegar o quitar entradas, ajustar su audio, crear cámaras, micrófonos, invitados online con su enlace, fondos de color, textos, webs y composiciones de la librería (podcast a dos, entrevista, mesa…), revisar la configuración y explicarte cualquier función. Pídemelo con tus palabras o pulsa 🎙 y habla: lo que digas aparece en la caja para que lo revises antes de enviarlo. Todo lo que cambie se deshace con «Deshacer lo de la IA» o ⌘Z.") who:nil];
     for (NSString *n in @[@"BCAssistantStatusChanged", BCAIModelsChanged, BCVoiceChanged])
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateStatus) name:n object:nil];
     [w center];
@@ -349,14 +354,14 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
 - (void)autoSendChanged:(NSButton *)b { [NSUserDefaults.standardUserDefaults setBool:b.state == NSControlStateValueOn forKey:@"BCVoiceAutoSend"]; }
 - (void)editDictionary:(id)sender {
     NSAlert *a = [NSAlert new];
-    a.messageText = @"Diccionario de voz";
-    a.informativeText = @"Una línea por corrección: lo que entiende → lo que debe escribir (por ejemplo «kiwi → Qwen»). Un nombre solo en una línea ayuda a que lo reconozca bien. Las líneas con # son notas.";
+    a.messageText = BCTr(@"Diccionario de voz");
+    a.informativeText = BCTr(@"Una línea por corrección: lo que entiende → lo que debe escribir (por ejemplo «kiwi → Qwen»). Un nombre solo en una línea ayuda a que lo reconozca bien. Las líneas con # son notas.");
     NSScrollView *sc = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 460, 260)]; sc.hasVerticalScroller = YES; sc.borderType = NSBezelBorder;
     NSTextView *tv = [[NSTextView alloc] initWithFrame:sc.bounds]; tv.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
     tv.string = BCVoice.dictionaryText; tv.autoresizingMask = NSViewWidthSizable; tv.richText = NO;
     tv.automaticQuoteSubstitutionEnabled = NO; tv.automaticDashSubstitutionEnabled = NO; tv.automaticTextReplacementEnabled = NO;
     sc.documentView = tv; a.accessoryView = sc;
-    [a addButtonWithTitle:@"Guardar"]; [a addButtonWithTitle:@"Cancelar"]; [a addButtonWithTitle:@"Restablecer"];
+    [a addButtonWithTitle:BCTr(@"Guardar")]; [a addButtonWithTitle:BCTr(@"Cancelar")]; [a addButtonWithTitle:BCTr(@"Restablecer")];
     [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r == NSAlertFirstButtonReturn) [BCVoice setDictionaryText:tv.string];
         else if (r == NSAlertThirdButtonReturn) [NSUserDefaults.standardUserDefaults removeObjectForKey:@"BCVoiceDictionary"];
@@ -434,13 +439,13 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
     [user appendFormat:@"\nPetición: %@", q];
     NSDictionary *sch = schema(question);
     if (NSProcessInfo.processInfo.environment[@"BC_DEBUG_AI_DUMP"]) {
-        NSData *d = [NSJSONSerialization dataWithJSONObject:@{@"system": kSystem, @"user": user, @"schema": sch} options:NSJSONWritingPrettyPrinted error:nil];
+        NSData *d = [NSJSONSerialization dataWithJSONObject:@{@"system": BCSystemPrompt(), @"user": user, @"schema": sch} options:NSJSONWritingPrettyPrinted error:nil];
         [d writeToFile:NSProcessInfo.processInfo.environment[@"BC_DEBUG_AI_DUMP"] atomically:YES];
     }
     CFTimeInterval t0 = CACurrentMediaTime();
-    [BCAssistant.shared askSystem:kSystem user:user schema:sch keyOrder:@[@"tipo", @"respuesta", @"acciones", @"plantilla", @"entrada", @"entradas", @"clase", @"clave", @"pagina", @"canal"] maxTokens:900
+    [BCAssistant.shared askSystem:BCSystemPrompt() user:user schema:sch keyOrder:@[@"tipo", @"respuesta", @"acciones", @"plantilla", @"entrada", @"entradas", @"clase", @"clave", @"pagina", @"canal"] maxTokens:900
                        completion:^(NSDictionary *json, NSString *error) {
-        [self->_spin stopAnimation:nil]; self->_send.enabled = YES; self->_field.enabled = YES; self->_send.title = @"Enviar";
+        [self->_spin stopAnimation:nil]; self->_send.enabled = YES; self->_field.enabled = YES; self->_send.title = BCTr(@"Enviar");
         [self.window makeFirstResponder:self->_field]; [self updateStatus];
         if (error) { [self say:error who:@"IA"]; return; }
         if (NSProcessInfo.processInfo.environment[@"BC_DEBUG_ASSIST"]) NSLog(@"[asistente] JSON %@", [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:json options:0 error:nil] encoding:NSUTF8StringEncoding]);
@@ -456,7 +461,7 @@ static NSTextField *mk(NSString *s, CGFloat size, NSFontWeight w, NSColor *c) {
             else if (!done.count) [msg appendString:@" Ya estaba así."];
             [msg appendFormat:@"   (%.1f s)", CACurrentMediaTime() - t0];
             [self say:msg who:@"IA"];
-            self->_lastExchange = [NSString stringWithFormat:@"el usuario pidió «%@»%@.", q, done.count ? [@" y se hizo: " stringByAppendingString:[done componentsJoinedByString:@"; "]] : @" y no se cambió nada"];
+            self->_lastExchange = [NSString stringWithFormat:BCTr(@"el usuario pidió «%@»%@."), q, done.count ? [@" y se hizo: " stringByAppendingString:[done componentsJoinedByString:@"; "]] : @" y no se cambió nada"];
             return;
         }
         // Si cancelaste el borrado, la frase del modelo («Eliminada…») ya no es verdad: solo se dice lo que ha pasado.
@@ -577,7 +582,7 @@ static uint32_t abgrFromHex(NSString *hex) {
             if (g.length > 24) g = [g substringToIndex:24];
             if ([g isEqual:@"Todas"]) continue;
             for (id n in [a[@"entradas"] isKindOfClass:NSArray.class] ? a[@"entradas"] : @[]) { MRInput *i = input(n); if (i && ![i.groupName isEqual:g]) { i.groupName = g; [who addObject:@(i.number).stringValue]; } }
-            if (who.count) { inputs = YES; [done addObject:g.length ? [NSString stringWithFormat:@"Categoría «%@»: entradas %@", g, [who componentsJoinedByString:@", "]] : [NSString stringWithFormat:@"Entradas %@ vuelven a su categoría automática", [who componentsJoinedByString:@", "]]]; }
+            if (who.count) { inputs = YES; [done addObject:g.length ? [NSString stringWithFormat:@"Categoría «%@»: entradas %@", g, [who componentsJoinedByString:@", "]] : [NSString stringWithFormat:BCTr(@"Entradas %@ vuelven a su categoría automática"), [who componentsJoinedByString:@", "]]]; }
         } else if ([t isEqual:@"ordenar"]) {
             NSMutableArray *o = [NSMutableArray array];
             for (id n in [a[@"orden"] isKindOfClass:NSArray.class] ? a[@"orden"] : @[]) { MRInput *i = input(n); if (i && ![o containsObject:i]) [o addObject:i]; }
@@ -632,7 +637,7 @@ static uint32_t abgrFromHex(NSString *hex) {
             [done addObject:[NSString stringWithFormat:@"Nueva composición «%@» (%lu tomas, entradas %ld–%ld, fondo %@)%@", pn, (unsigned long)made.count,
                              (long)((MRInput *)made.firstObject).number, (long)((MRInput *)made.lastObject).number, style,
                              who.count ? [NSString stringWithFormat:@": %@", [who componentsJoinedByString:@", "]] : @": huecos sin asignar (elígelos en ⚙ ▸ Composición)"]];
-            if (who.count && who.count < n) [done addObject:[NSString stringWithFormat:@"Faltan %lu personas en «%@»: asígnalas en ⚙ ▸ Composición.", (unsigned long)(n - who.count), pn]];
+            if (who.count && who.count < n) [done addObject:[NSString stringWithFormat:BCTr(@"Faltan %lu personas en «%@»: asígnalas en ⚙ ▸ Composición."), (unsigned long)(n - who.count), pn]];
         } else if ([t isEqual:@"eliminar"]) {
             for (id n in [a[@"entradas"] isKindOfClass:NSArray.class] ? a[@"entradas"] : @[]) { MRInput *i = input(n); if (i && ![toDelete containsObject:i]) [toDelete addObject:i]; }
         } else if ([t isEqual:@"crear"]) {
@@ -659,14 +664,14 @@ static uint32_t abgrFromHex(NSString *hex) {
                     BOOL ok = NO;
                     for (NSString *w in [plain(n ?: @"") componentsSeparatedByCharactersInSet:NSCharacterSet.alphanumericCharacterSet.invertedSet])
                         if (w.length >= 3 && ![@[@"camara", @"camera"] containsObject:w] && [plain(request) rangeOfString:w].location != NSNotFound) ok = YES;
-                    if (!ok) { NSInteger k = 1; for (MRInput *o in e.inputs) if (o.kind == MRInputKindCamera) k++; n = [NSString stringWithFormat:@"Cámara %ld", (long)k]; }
+                    if (!ok) { NSInteger k = 1; for (MRInput *o in e.inputs) if (o.kind == MRInputKindCamera) k++; n = [NSString stringWithFormat:BCTr(@"Cámara %ld"), (long)k]; }
                 }
                 if (!n.length) n = dev ? dev[@"name"] : @"Cámara";
                 NSMutableDictionary *st = [@{@"enable_audio": @NO, @"use_preset": @YES, @"preset": AVCaptureSessionPresetHigh} mutableCopy];
                 if (dev) { st[@"device"] = dev[@"id"]; st[@"device_name"] = dev[@"name"]; }
                 made = [e addInputKind:MRInputKindCamera title:n settings:st];
                 if (made && !dev) { [created addObject:made]; inputs = YES;
-                    [done addObject:[NSString stringWithFormat:@"Nueva entrada %@ (cámara) sin dispositivo: cuando conectes la cámara, elígela en ⚙ ▸ Fuente.", name(made)]]; continue; }
+                    [done addObject:[NSString stringWithFormat:BCTr(@"Nueva entrada %@ (cámara) sin dispositivo: cuando conectes la cámara, elígela en ⚙ ▸ Fuente."), name(made)]]; continue; }
             } else if ([c isEqual:@"microfono"]) {
                 NSArray *list = [e availableDevicesForKind:MRInputKindAudio]; NSDictionary *dev = nil; NSString *fv = plain(v ?: @"");
                 if (fv.length >= 2) for (NSDictionary *d in list) { NSString *fd = plain(d[@"name"]); if ([fd rangeOfString:fv].location != NSNotFound || [fv rangeOfString:fd].location != NSNotFound) { dev = d; break; } }
@@ -683,9 +688,9 @@ static uint32_t abgrFromHex(NSString *hex) {
                         BOOL share = NO; for (NSString *w in ws) if (w.length >= 4 && ![@[@"link", @"stream", @"chat"] containsObject:w] && [fd rangeOfString:w].location != NSNotFound) share = YES;
                         if (share) { dev = d; break; } }
                 }
-                if (!dev) { [done addObject:list.count ? [NSString stringWithFormat:@"¿Qué micrófono? Conectados: %@.", [[list valueForKey:@"name"] componentsJoinedByString:@", "]] : @"No hay ningún micrófono conectado."]; continue; }
+                if (!dev) { [done addObject:list.count ? [NSString stringWithFormat:BCTr(@"¿Qué micrófono? Conectados: %@."), [[list valueForKey:@"name"] componentsJoinedByString:@", "]] : @"No hay ningún micrófono conectado."]; continue; }
                 BOOL have = NO; for (MRInput *o in e.inputs) if (o.kind == MRInputKindAudio && [o.settingsSnapshot[@"device_id"] isEqual:dev[@"id"]]) have = YES;
-                if (have) { [done addObject:[NSString stringWithFormat:@"El micrófono «%@» ya tiene su entrada.", dev[@"name"]]]; continue; }
+                if (have) { [done addObject:[NSString stringWithFormat:BCTr(@"El micrófono «%@» ya tiene su entrada."), dev[@"name"]]]; continue; }
                 if (!n.length || [plain(n) isEqual:plain(v ?: @"")] || [plain(n) rangeOfString:@" mix"].location != NSNotFound) n = dev[@"name"];
                 made = [e addInputKind:MRInputKindAudio title:n settings:@{@"device_id": dev[@"id"]}];
             } else if ([c isEqual:@"invitado"]) {
@@ -732,7 +737,7 @@ static uint32_t abgrFromHex(NSString *hex) {
             NSString *what = nil;
             if ([k isEqual:@"formato_grabacion"] && [MREngine.fileFormats containsObject:v]) { r[@"format"] = v; what = [@"Formato de grabación: " stringByAppendingString:v]; }
             else if ([k isEqual:@"calidad_grabacion"] && [@[@"Estándar", @"Alta"] containsObject:v]) { r[@"quality"] = v; what = [@"Calidad de grabación: " stringByAppendingString:v]; }
-            else if ([k isEqual:@"resolucion_grabacion"] && [@[@"1080", @"2160"] containsObject:v]) { r[@"resolution"] = @(v.intValue); what = [NSString stringWithFormat:@"Resolución de grabación: %@p", v]; }
+            else if ([k isEqual:@"resolucion_grabacion"] && [@[@"1080", @"2160"] containsObject:v]) { r[@"resolution"] = @(v.intValue); what = [NSString stringWithFormat:BCTr(@"Resolución de grabación: %@p"), v]; }
             else if ([k isEqual:@"pausa_tras_transicion"] && [@[@"si", @"no"] containsObject:v]) { g[@"pauseAfterTransition"] = @([v isEqual:@"si"]); what = [@"Pausa de vídeos tras la transición: " stringByAppendingString:v]; }
             else if ([k isEqual:@"autoguardado"] && [@[@"5", @"15", @"30", @"60", @"120"] containsObject:v]) { g[@"autosave"] = @(v.intValue); what = [NSString stringWithFormat:@"Autoguardado cada %@ s", v]; }
             if (!what) continue;
@@ -760,7 +765,7 @@ static uint32_t abgrFromHex(NSString *hex) {
             BOOL have = NO; for (MRInput *i in e.inputs) if (i.kind == MRInputKindCamera && [i.settingsSnapshot[@"device"] isEqual:d[@"id"]]) have = YES;
             if (have) continue;
             MRInput *made = [e addInputKind:MRInputKindCamera title:d[@"name"] settings:@{@"device": d[@"id"], @"device_name": d[@"name"], @"enable_audio": @NO, @"use_preset": @YES, @"preset": AVCaptureSessionPresetHigh}];
-            if (made) { [created addObject:made]; inputs = YES; [done addObject:[NSString stringWithFormat:@"Nueva entrada %@ (cámara que nombraste)", name(made)]]; }
+            if (made) { [created addObject:made]; inputs = YES; [done addObject:[NSString stringWithFormat:BCTr(@"Nueva entrada %@ (cámara que nombraste)"), name(made)]]; }
         }
     }
     // Las cámaras nuevas van con las demás cámaras, delante, no al final de la matriz.
@@ -773,7 +778,7 @@ static uint32_t abgrFromHex(NSString *hex) {
             NSMutableArray *names = [NSMutableArray array]; for (MRInput *i in all) [names addObject:i.title];
             [e.inputs setArray:all]; [e renumberInputsByPosition];
             [done filterUsingPredicate:[NSPredicate predicateWithFormat:@"NOT (SELF BEGINSWITH 'Nuevo orden')"]];
-            [done addObject:[NSString stringWithFormat:@"Nuevo orden (cámaras delante): %@", [names componentsJoinedByString:@", "]]];
+            [done addObject:[NSString stringWithFormat:BCTr(@"Nuevo orden (cámaras delante): %@"), [names componentsJoinedByString:@", "]]];
         }
     }
     // Previo / Programa: solo una entrada que la petición nombre (por número, nombre o una palabra distintiva de su nombre).
@@ -808,12 +813,12 @@ static uint32_t abgrFromHex(NSString *hex) {
     if (toDelete.count) {
         NSMutableArray *names = [NSMutableArray array]; for (MRInput *i in toDelete) [names addObject:name(i)];
         NSAlert *al = [NSAlert new];
-        al.messageText = toDelete.count == 1 ? [NSString stringWithFormat:@"¿Quitar la entrada %@?", names[0]] : [NSString stringWithFormat:@"¿Quitar %ld entradas?", (long)toDelete.count];
+        al.messageText = toDelete.count == 1 ? [NSString stringWithFormat:BCTr(@"¿Quitar la entrada %@?"), names[0]] : [NSString stringWithFormat:BCTr(@"¿Quitar %ld entradas?"), (long)toDelete.count];
         NSMutableString *info = [NSMutableString stringWithString:toDelete.count == 1 ? @"" : [[names componentsJoinedByString:@"\n"] stringByAppendingString:@"\n\n"]];
         for (MRInput *i in toDelete) if (i == e.programInput) [info appendFormat:@"La entrada %@ está en Programa: la salida se quedará en negro.\n", name(i)];
         [info appendString:@"Lo pide el asistente. Puedes deshacerlo con «Deshacer lo de la IA» o ⌘Z."];
         al.informativeText = info;
-        [al addButtonWithTitle:@"Quitar"]; [al addButtonWithTitle:@"Cancelar"];
+        [al addButtonWithTitle:BCTr(@"Quitar")]; [al addButtonWithTitle:BCTr(@"Cancelar")];
         BOOL ok = NSProcessInfo.processInfo.environment[@"BC_DEBUG_ASSIST_CONFIRM"] ? [NSProcessInfo.processInfo.environment[@"BC_DEBUG_ASSIST_CONFIRM"] isEqual:@"1"] : [al runModal] == NSAlertFirstButtonReturn;
         _deleteCancelled = !ok;
         if (!ok) [done addObject:@"No he quitado ninguna entrada: lo has cancelado."];
@@ -841,7 +846,7 @@ static uint32_t abgrFromHex(NSString *hex) {
 }
 - (void)undoAI:(id)sender {
     MREngine *e = MREngine.shared;
-    if ([BCAssistant productionIsLive]) { [self say:@"No deshago cambios de la IA mientras emites o grabas; usa ⌘Z si lo necesitas." who:@"IA"]; return; }
+    if ([BCAssistant productionIsLive]) { [self say:BCTr(@"No deshago cambios de la IA mientras emites o grabas; usa ⌘Z si lo necesitas.") who:@"IA"]; return; }
     if (_inputsChanged && _engineBefore) {
         // Hubo borrados: se vuelve a la foto completa del motor (recrea lo quitado) y luego al audio y al orden de antes.
         [e commitPendingUndo];
@@ -890,6 +895,6 @@ static uint32_t abgrFromHex(NSString *hex) {
     if (_settingsBefore) { [e saveRecordSettings:_settingsBefore[@"record"]]; [MREngine saveGeneralSettings:_settingsBefore[@"general"]]; }
     _inputsChanged = NO; _settingsBefore = nil; _snapshot = nil; _created = nil; _engineBefore = nil; _undo.enabled = NO; _lastExchange = nil;
     [NSNotificationCenter.defaultCenter postNotificationName:@"BCInputsChanged" object:nil];
-    [self say:@"He deshecho el último cambio de la IA." who:@"IA"];
+    [self say:BCTr(@"He deshecho el último cambio de la IA.") who:@"IA"];
 }
 @end

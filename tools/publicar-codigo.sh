@@ -16,7 +16,7 @@ rsync -a --delete \
   --exclude '.git' --exclude 'README.md' --exclude 'LICENSE' --exclude 'COPYING' --exclude 'TERCEROS.md' \
   --exclude '.DS_Store' --exclude '*.p12' --exclude '*.cer' --exclude '*.key' --exclude '*.pem' \
   --exclude '*.mobileprovision' --exclude '.env*' --exclude 'resources/bin/' \
-  --include 'src/***' --include 'helpers/***' --include 'camara/***' --include 'include/***' \
+  --include 'i18n/***' --include 'src/***' --include 'helpers/***' --include 'camara/***' --include 'include/***' \
   --include 'stubs/***' --include 'tools/***' --include 'resources/***' \
   --include 'build.sh' --include 'make-dj-app.sh' --include 'notarize.sh' --include '*.patch' \
   --exclude '*' \

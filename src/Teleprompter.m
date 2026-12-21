@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Teleprompter.h"
 #import "Engine.h"
 #import "Assistant.h"
@@ -347,7 +348,7 @@ static NSArray<NSString *> *wordsOf(NSString *t) {
         _ear.onStatus = ^(NSString *s, BOOL ok) { BCTeleprompter *me = ws; if (!me) return; me->_earStatus = s; me->_voiceState.stringValue = s;
             me->_voiceState.textColor = ok ? NSColor.systemGreenColor : NSColor.systemOrangeColor; if (!ok) { me->_playing = NO; [me refreshControls]; } };
     }
-    _voiceState.stringValue = @"Preparando el reconocimiento…"; _voiceState.textColor = NSColor.secondaryLabelColor;
+    _voiceState.stringValue = BCTr(@"Preparando el reconocimiento…"); _voiceState.textColor = NSColor.secondaryLabelColor;
     [_ear startWithDevice:_style[@"mic"] locale:_style[@"lang"]];
 }
 static NSSet *stopWords(void) {
@@ -393,7 +394,7 @@ static double weightOf(NSString *w) { return w.length >= 4 && ![stopWords() cont
     if (restart || move != 0) {
         if (restart) { [self restart]; _pos = 0; } else [self nudge:move];
         _hIgnore = MAX(_hIgnore, (NSInteger)lastCmdEnd);
-        _voiceState.stringValue = restart ? @"Orden: al principio" : [NSString stringWithFormat:@"Orden: %@ %g línea%@", move < 0 ? @"subir" : @"bajar", fabs(move), fabs(move) == 1 ? @"" : @"s"];
+        _voiceState.stringValue = restart ? @"Orden: al principio" : [NSString stringWithFormat:BCTr(@"Orden: %@ %g línea%@"), move < 0 ? @"subir" : @"bajar", fabs(move), fabs(move) == 1 ? @"" : @"s"];
         return;
     }
     // 2) Seguir el guion con las palabras oídas después del último ajuste.
@@ -484,7 +485,7 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
 }
 - (void)buildControls {
     NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 1180, 740) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
-    w.title = @"Boig Prompter · Teleprompter"; w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    w.title = BCTr(@"Boig Prompter · Teleprompter"); w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     w.frameAutosaveName = @"BoigPrompterControls"; if (!w.frameAutosaveName.length || NSIsEmptyRect(w.frame)) [w center]; [w center];
     NSView *root = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 1180, 740)]; w.contentView = root;
     _loading = YES;
@@ -495,10 +496,10 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
     [_table addTableColumn:col]; _table.headerView = nil; _table.rowHeight = 26; _table.dataSource = self; _table.delegate = self;
     ts.documentView = _table; ts.hasVerticalScroller = YES; ts.borderType = NSBezelBorder; [root addSubview:ts];
     NSButton *b;
-    b = [NSButton buttonWithTitle:@"+ Nuevo" target:self action:@selector(newScript:)]; b.frame = NSMakeRect(10, 56, 105, 30); [root addSubview:b];
-    b = [NSButton buttonWithTitle:@"Importar…" target:self action:@selector(importScript:)]; b.frame = NSMakeRect(118, 56, 106, 30); [root addSubview:b];
-    b = [NSButton buttonWithTitle:@"Borrar" target:self action:@selector(deleteScript:)]; b.frame = NSMakeRect(10, 22, 105, 30); [root addSubview:b];
-    b = [NSButton buttonWithTitle:@"Duplicar" target:self action:@selector(duplicateScript:)]; b.frame = NSMakeRect(118, 22, 106, 30); [root addSubview:b];
+    b = [NSButton buttonWithTitle:BCTr(@"+ Nuevo") target:self action:@selector(newScript:)]; b.frame = NSMakeRect(10, 56, 105, 30); [root addSubview:b];
+    b = [NSButton buttonWithTitle:BCTr(@"Importar…") target:self action:@selector(importScript:)]; b.frame = NSMakeRect(118, 56, 106, 30); [root addSubview:b];
+    b = [NSButton buttonWithTitle:BCTr(@"Borrar") target:self action:@selector(deleteScript:)]; b.frame = NSMakeRect(10, 22, 105, 30); [root addSubview:b];
+    b = [NSButton buttonWithTitle:BCTr(@"Duplicar") target:self action:@selector(duplicateScript:)]; b.frame = NSMakeRect(118, 22, 106, 30); [root addSubview:b];
     // Guion y vista previa (centro)
     lbl(root, @"Título", NSMakeRect(238, 710, 60, 18), 12, NO);
     _titleField = [NSTextField textFieldWithString:@""]; _titleField.frame = NSMakeRect(290, 706, 370, 24); _titleField.delegate = (id)self; [root addSubview:_titleField];
@@ -510,10 +511,10 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
             NSMenuItem *m = [ai.menu addItemWithTitle:it[0] action:@selector(aiAction:) keyEquivalent:@""]; m.target = self; m.representedObject = it[1];
         }
         [ai.menu addItem:NSMenuItem.separatorItem];
-        NSMenuItem *mk = [ai.menu addItemWithTitle:@"Insertar marca de diapositiva [DIAPO]" action:@selector(insertMark:) keyEquivalent:@""]; mk.target = self;
+        NSMenuItem *mk = [ai.menu addItemWithTitle:BCTr(@"Insertar marca de diapositiva [DIAPO]") action:@selector(insertMark:) keyEquivalent:@""]; mk.target = self;
         [ai.menu addItem:NSMenuItem.separatorItem];
-        _aiUndo = [ai.menu addItemWithTitle:@"Deshacer el último cambio" action:@selector(aiUndo:) keyEquivalent:@""]; _aiUndo.target = self;
-        ai.toolTip = @"Limpiar, reorganizar o adaptar el guion con la IA de este Mac"; [root addSubview:ai];
+        _aiUndo = [ai.menu addItemWithTitle:BCTr(@"Deshacer el último cambio") action:@selector(aiUndo:) keyEquivalent:@""]; _aiUndo.target = self;
+        ai.toolTip = BCTr(@"Limpiar, reorganizar o adaptar el guion con la IA de este Mac"); [root addSubview:ai];
     }
     NSScrollView *es = [[NSScrollView alloc] initWithFrame:NSMakeRect(236, 332, 526, 366)];
     _editor = [[NSTextView alloc] initWithFrame:es.bounds]; _editor.richText = NO; _editor.font = [NSFont systemFontOfSize:15]; _editor.delegate = self;
@@ -530,7 +531,7 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
     lbl(r, @"Fuente", NSMakeRect(8, y + 3, 110, 18), 12, NO);
     _font = [self popup:r frame:NSMakeRect(126, y - 1, 170, 26) items:@[]];
     for (NSString *f in [NSFontManager.sharedFontManager.availableFontFamilies sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) [_font addItemWithTitle:f];
-    _bold = [self check:r title:@"Negrita" frame:NSMakeRect(304, y, 90, 22) on:[_style[@"bold"] boolValue]]; y -= 32;
+    _bold = [self check:r title:BCTr(@"Negrita") frame:NSMakeRect(304, y, 90, 22) on:[_style[@"bold"] boolValue]]; y -= 32;
     lbl(r, @"Tamaño", NSMakeRect(8, y + 3, 110, 18), 12, NO); _size = [self slider:r y:y min:24 max:200 value:[_style[@"size"] doubleValue]];
     _sizeLabel = lbl(r, @"", NSMakeRect(356, y + 3, 40, 18), 12, NO); y -= 32;
     lbl(r, @"Colores", NSMakeRect(8, y + 3, 110, 18), 12, NO);
@@ -540,18 +541,18 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
     lbl(r, @"Fondo", NSMakeRect(8, y + 3, 110, 18), 12, NO);
     _bgMode = [self popup:r frame:NSMakeRect(126, y - 1, 170, 26) items:@[@"Color sólido", @"Programa translúcido"]];
     _bgAlpha = [NSSlider sliderWithValue:[_style[@"bgAlpha"] doubleValue] minValue:.1 maxValue:.95 target:self action:@selector(changed:)];
-    _bgAlpha.frame = NSMakeRect(302, y, 92, 22); _bgAlpha.toolTip = @"Opacidad del color de fondo sobre Programa"; [r addSubview:_bgAlpha]; y -= 32;
+    _bgAlpha.frame = NSMakeRect(302, y, 92, 22); _bgAlpha.toolTip = BCTr(@"Opacidad del color de fondo sobre Programa"); [r addSubview:_bgAlpha]; y -= 32;
     lbl(r, @"Interlineado", NSMakeRect(8, y + 3, 110, 18), 12, NO); _spacing = [self slider:r y:y min:1 max:2.2 value:[_style[@"spacing"] doubleValue]]; y -= 30;
     lbl(r, @"Márgenes", NSMakeRect(8, y + 3, 110, 18), 12, NO); _margin = [self slider:r y:y min:0 max:.3 value:[_style[@"margin"] doubleValue]]; y -= 30;
     lbl(r, @"Línea de lectura", NSMakeRect(8, y + 3, 120, 18), 12, NO); _guide = [self slider:r y:y min:.1 max:.7 value:[_style[@"guide"] doubleValue]]; y -= 32;
     lbl(r, @"Alineación", NSMakeRect(8, y + 3, 110, 18), 12, NO); _align = [self popup:r frame:NSMakeRect(126, y - 1, 120, 26) items:@[@"Izquierda", @"Centrada"]];
-    _upper = [self check:r title:@"MAYÚSCULAS" frame:NSMakeRect(256, y, 140, 22) on:[_style[@"upper"] boolValue]]; y -= 32;
+    _upper = [self check:r title:BCTr(@"MAYÚSCULAS") frame:NSMakeRect(256, y, 140, 22) on:[_style[@"upper"] boolValue]]; y -= 32;
     lbl(r, @"Orientación", NSMakeRect(8, y + 3, 110, 18), 12, NO);
     _rotation = [self popup:r frame:NSMakeRect(126, y - 1, 250, 26) items:@[@"Horizontal", @"Vertical (girado a la derecha)", @"Vertical (girado a la izquierda)"]]; y -= 30;
-    _mirrorH = [self check:r title:@"Espejo horizontal (cristal)" frame:NSMakeRect(126, y, 260, 22) on:[_style[@"mirrorH"] boolValue]]; y -= 24;
-    _mirrorV = [self check:r title:@"Espejo vertical" frame:NSMakeRect(126, y, 260, 22) on:[_style[@"mirrorV"] boolValue]]; y -= 24;
-    _dim = [self check:r title:@"Atenuar lo ya leído" frame:NSMakeRect(126, y, 260, 22) on:[_style[@"dimRead"] boolValue]]; y -= 24;
-    _clock = [self check:r title:@"Reloj y tiempo restante en pantalla" frame:NSMakeRect(126, y, 260, 22) on:[_style[@"clock"] boolValue]]; y -= 38;
+    _mirrorH = [self check:r title:BCTr(@"Espejo horizontal (cristal)") frame:NSMakeRect(126, y, 260, 22) on:[_style[@"mirrorH"] boolValue]]; y -= 24;
+    _mirrorV = [self check:r title:BCTr(@"Espejo vertical") frame:NSMakeRect(126, y, 260, 22) on:[_style[@"mirrorV"] boolValue]]; y -= 24;
+    _dim = [self check:r title:BCTr(@"Atenuar lo ya leído") frame:NSMakeRect(126, y, 260, 22) on:[_style[@"dimRead"] boolValue]]; y -= 24;
+    _clock = [self check:r title:BCTr(@"Reloj y tiempo restante en pantalla") frame:NSMakeRect(126, y, 260, 22) on:[_style[@"clock"] boolValue]]; y -= 38;
     lbl(r, @"AVANCE", NSMakeRect(8, y, 200, 18), 11, YES); y -= 32;
     lbl(r, @"Modo", NSMakeRect(8, y + 3, 110, 18), 12, NO);
     _modePopup = [self popup:r frame:NSMakeRect(126, y - 1, 250, 26) items:@[@"Manual (flechas y rueda)", @"Velocidad fija", @"Por duración total", @"A saltos por tiempo", @"Sigue mi voz"]]; y -= 34;
@@ -585,15 +586,15 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
     _voiceState = lbl(r, @"Pulsa Reproducir: el texto avanzará mientras lees en voz alta.", NSMakeRect(8, modeY - 66, 384, 30), 11, NO);
     _voiceState.maximumNumberOfLines = 2; _voiceState.lineBreakMode = NSLineBreakByWordWrapping; [_modeRows[BCPrompterVoice] addObject:_voiceState];
     // Reproducción y pantalla
-    _play = [NSButton buttonWithTitle:@"▶︎  Reproducir" target:self action:@selector(playClicked:)]; _play.frame = NSMakeRect(4, 96, 150, 34); _play.keyEquivalent = @" ";
+    _play = [NSButton buttonWithTitle:BCTr(@"▶︎  Reproducir") target:self action:@selector(playClicked:)]; _play.frame = NSMakeRect(4, 96, 150, 34); _play.keyEquivalent = @" ";
     _play.bezelColor = NSColor.systemGreenColor; [r addSubview:_play];
-    b = [NSButton buttonWithTitle:@"⟲  Inicio" target:self action:@selector(restartClicked:)]; b.frame = NSMakeRect(158, 96, 100, 34); [r addSubview:b];
-    b = [NSButton buttonWithTitle:@"▲" target:self action:@selector(upClicked:)]; b.frame = NSMakeRect(262, 96, 60, 34); b.toolTip = @"Subir una línea (↑)"; [r addSubview:b];
-    b = [NSButton buttonWithTitle:@"▼" target:self action:@selector(downClicked:)]; b.frame = NSMakeRect(326, 96, 60, 34); b.toolTip = @"Bajar una línea (↓)"; [r addSubview:b];
+    b = [NSButton buttonWithTitle:BCTr(@"⟲  Inicio") target:self action:@selector(restartClicked:)]; b.frame = NSMakeRect(158, 96, 100, 34); [r addSubview:b];
+    b = [NSButton buttonWithTitle:@"▲" target:self action:@selector(upClicked:)]; b.frame = NSMakeRect(262, 96, 60, 34); b.toolTip = BCTr(@"Subir una línea (↑)"); [r addSubview:b];
+    b = [NSButton buttonWithTitle:@"▼" target:self action:@selector(downClicked:)]; b.frame = NSMakeRect(326, 96, 60, 34); b.toolTip = BCTr(@"Bajar una línea (↓)"); [r addSubview:b];
     lbl(r, @"Pantalla del prompter", NSMakeRect(8, 64, 150, 18), 12, NO);
     _screens = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(150, 58, 236, 26) pullsDown:NO]; [r addSubview:_screens];
-    b = [NSButton buttonWithTitle:@"Abrir en ventana" target:self action:@selector(openDisplay:)]; b.frame = NSMakeRect(4, 20, 190, 32); [r addSubview:b];
-    b = [NSButton buttonWithTitle:@"Pantalla completa" target:self action:@selector(fullDisplay:)]; b.frame = NSMakeRect(198, 20, 190, 32); [r addSubview:b];
+    b = [NSButton buttonWithTitle:BCTr(@"Abrir en ventana") target:self action:@selector(openDisplay:)]; b.frame = NSMakeRect(4, 20, 190, 32); [r addSubview:b];
+    b = [NSButton buttonWithTitle:BCTr(@"Pantalla completa") target:self action:@selector(fullDisplay:)]; b.frame = NSMakeRect(198, 20, 190, 32); [r addSubview:b];
     _controls = w; w.delegate = self;
     [self loadControls]; _loading = NO;
     [self loadScript];
@@ -701,8 +702,8 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
 }
 - (void)deleteScript:(id)s {
     if (_current >= (NSInteger)_scripts.count) return;
-    NSAlert *a = [NSAlert new]; a.messageText = [NSString stringWithFormat:@"¿Borrar «%@»?", _scripts[_current][@"title"]]; a.informativeText = @"El guion se borra de la biblioteca del teleprompter.";
-    [a addButtonWithTitle:@"Borrar"]; [a addButtonWithTitle:@"Cancelar"];
+    NSAlert *a = [NSAlert new]; a.messageText = [NSString stringWithFormat:@"¿Borrar «%@»?", _scripts[_current][@"title"]]; a.informativeText = BCTr(@"El guion se borra de la biblioteca del teleprompter.");
+    [a addButtonWithTitle:BCTr(@"Borrar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     if ([a runModal] != NSAlertFirstButtonReturn) return;
     [_scripts removeObjectAtIndex:_current];
     if (!_scripts.count) [_scripts addObject:[@{@"title":@"Guion 1", @"text":@""} mutableCopy]];
@@ -726,7 +727,7 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
             [self->_scripts addObject:[@{@"title":u.lastPathComponent.stringByDeletingPathExtension, @"text":text} mutableCopy]];
         }
         self->_current = self->_scripts.count - 1; [self loadScript]; [self saveSoon];
-        if (failed.count) { NSAlert *a = [NSAlert new]; a.messageText = @"No se pudo leer el texto de:"; a.informativeText = [failed componentsJoinedByString:@"\n"]; [a runModal]; }
+        if (failed.count) { NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"No se pudo leer el texto de:"); a.informativeText = [failed componentsJoinedByString:@"\n"]; [a runModal]; }
     }];
 }
 
@@ -866,7 +867,7 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
     NSUInteger before = wordsOf(_editor.string).count, after = wordsOf(text).count; double wpm = MAX(60, [_style[@"wpm"] doubleValue]);
     a.informativeText = [NSString stringWithFormat:@"%lu → %lu palabras (≈ %.1f min). Puedes retocarlo aquí antes de aplicarlo; luego «Deshacer el último cambio» lo devuelve como estaba.",
                          (unsigned long)before, (unsigned long)after, after / wpm];
-    [a addButtonWithTitle:@"Aplicar"]; [a addButtonWithTitle:@"Cancelar"];
+    [a addButtonWithTitle:BCTr(@"Aplicar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     NSInteger idx = _current;
     [a beginSheetModalForWindow:_controls completionHandler:^(NSModalResponse r) {
         if (r != NSAlertFirstButtonReturn || idx >= (NSInteger)self->_scripts.count) return;
@@ -877,23 +878,23 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
 - (void)aiAction:(NSMenuItem *)item {
     NSString *kind = item.representedObject, *text = _editor.string ?: @"";
     if (!text.length) return;
-    if ([kind isEqual:@"limpiar"]) { [self offerText:[BCTeleprompter cleanText:text] title:@"Texto limpio"]; return; }
+    if ([kind isEqual:@"limpiar"]) { [self offerText:[BCTeleprompter cleanText:text] title:BCTr(@"Texto limpio")]; return; }
     NSString *why = [BCAssistant.shared unavailableReason];
-    if (why) { NSAlert *a = [NSAlert new]; a.messageText = @"La IA no está disponible ahora"; a.informativeText = why; [a beginSheetModalForWindow:_controls completionHandler:nil]; return; }
+    if (why) { NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"La IA no está disponible ahora"); a.informativeText = why; [a beginSheetModalForWindow:_controls completionHandler:nil]; return; }
     NSString *goal = nil, *title = nil;
     if ([kind isEqual:@"reorganizar"]) { goal = @"Reorganiza las ideas del guion para que tenga un orden lógico: gancho al principio, desarrollo en párrafos cortos y un cierre claro. Conserva el contenido, los datos y el tono de quien habla; no inventes nada nuevo."; title = @"Ideas reorganizadas"; }
     else if ([kind isEqual:@"decible"]) { goal = @"Adapta el guion para leerlo en voz alta frente a cámara: frases cortas y naturales, una idea por frase, cifras, símbolos y siglas escritos como se pronuncian, sin paréntesis ni listas. Conserva el contenido y el tono; no inventes nada."; title = @"Guion para leer en voz alta"; }
     else if ([kind isEqual:@"corregir"]) { goal = @"Corrige ortografía, tildes, puntuación y mayúsculas. No cambies palabras ni el estilo salvo errores claros."; title = @"Guion corregido"; }
     else if ([kind isEqual:@"acortar"]) {
-        NSAlert *q = [NSAlert new]; q.messageText = @"¿Cuántos minutos debe durar?";
+        NSAlert *q = [NSAlert new]; q.messageText = BCTr(@"¿Cuántos minutos debe durar?");
         double wpm = MAX(60, [_style[@"wpm"] doubleValue]);
         q.informativeText = [NSString stringWithFormat:@"Ahora dura ≈ %.1f min a %.0f palabras por minuto.", wordsOf(text).count / wpm, wpm];
         NSTextField *f = [NSTextField textFieldWithString:@"3"]; f.frame = NSMakeRect(0, 0, 80, 24); q.accessoryView = f;
-        [q addButtonWithTitle:@"Acortar"]; [q addButtonWithTitle:@"Cancelar"];
+        [q addButtonWithTitle:BCTr(@"Acortar")]; [q addButtonWithTitle:BCTr(@"Cancelar")];
         [q beginSheetModalForWindow:_controls completionHandler:^(NSModalResponse r) {
             if (r != NSAlertFirstButtonReturn || f.doubleValue <= 0) return;
             NSInteger words = (NSInteger)(f.doubleValue * wpm);
-            [self askAI:[NSString stringWithFormat:@"Acorta el guion a unas %ld palabras como máximo, quedándote con lo esencial y manteniendo el gancho inicial y el cierre. Conserva el tono de quien habla; no inventes nada.", (long)words]
+            [self askAI:[NSString stringWithFormat:BCTr(@"Acorta el guion a unas %ld palabras como máximo, quedándote con lo esencial y manteniendo el gancho inicial y el cierre. Conserva el tono de quien habla; no inventes nada."), (long)words]
                   title:[NSString stringWithFormat:@"Guion de %.1f min", f.doubleValue] text:text];
         }];
         return;
@@ -902,19 +903,19 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
 }
 - (void)askAI:(NSString *)goal title:(NSString *)title text:(NSString *)text {
     _voiceState.stringValue = @"";
-    NSAlert *wait = [NSAlert new]; wait.messageText = @"La IA está trabajando en el guion…"; wait.informativeText = @"Se hace en este Mac, sin internet. Puede tardar un poco con guiones largos.";
-    [wait addButtonWithTitle:@"Ocultar"];
+    NSAlert *wait = [NSAlert new]; wait.messageText = BCTr(@"La IA está trabajando en el guion…"); wait.informativeText = BCTr(@"Se hace en este Mac, sin internet. Puede tardar un poco con guiones largos.");
+    [wait addButtonWithTitle:BCTr(@"Ocultar")];
     NSProgressIndicator *spin = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, 0, 240, 16)]; spin.indeterminate = YES; [spin startAnimation:nil]; wait.accessoryView = spin;
     __block BOOL waiting = YES;
     [wait beginSheetModalForWindow:_controls completionHandler:^(NSModalResponse r) { waiting = NO; }];
-    NSString *system = @"Eres editor de guiones para vídeo y directo en español. Conserva exactamente, en su sitio, las marcas entre corchetes como [DIAPO 3]. Devuelves solo el guion final en el campo «texto», en texto plano, con párrafos separados por una línea en blanco. Sin títulos, sin comentarios, sin markdown.";
+    NSString *system = @"Eres editor de guiones para vídeo y directo. Mantén el idioma original del guion. Conserva exactamente, en su sitio, las marcas entre corchetes como [DIAPO 3]. Devuelves solo el guion final en el campo «texto», en texto plano, con párrafos separados por una línea en blanco. Sin títulos, sin comentarios, sin markdown.";
     NSInteger maxTok = MIN(6000, MAX(600, (NSInteger)(wordsOf(text).count * 2.4) + 200));
     [BCAssistant.shared askSystem:system user:[NSString stringWithFormat:@"%@\n\nGUION:\n%@", goal, text]
                            schema:@{@"type":@"object", @"properties":@{@"texto":@{@"type":@"string"}}, @"required":@[@"texto"]} keyOrder:@[@"texto"] maxTokens:maxTok
                        completion:^(NSDictionary *json, NSString *error) {
         if (waiting) [self->_controls endSheet:wait.window];
         NSString *t = [json[@"texto"] isKindOfClass:NSString.class] ? json[@"texto"] : nil;
-        if (!t.length) { NSAlert *a = [NSAlert new]; a.messageText = @"La IA no devolvió un guion"; a.informativeText = error ?: @"Prueba otra vez."; [a beginSheetModalForWindow:self->_controls completionHandler:nil]; return; }
+        if (!t.length) { NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"La IA no devolvió un guion"); a.informativeText = error ?: @"Prueba otra vez."; [a beginSheetModalForWindow:self->_controls completionHandler:nil]; return; }
         dispatch_async(dispatch_get_main_queue(), ^{ [self offerText:[BCTeleprompter cleanText:t] title:title]; });
     }];
 }
@@ -929,7 +930,7 @@ static NSTextField *lbl(NSView *v, NSString *t, NSRect r, CGFloat size, BOOL bol
 - (void)openDisplay:(id)sender {
     if (!_display) {
         NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 1280, 720) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
-        w.title = @"Boig Prompter"; w.releasedWhenClosed = NO; w.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary; w.backgroundColor = NSColor.blackColor;
+        w.title = BCTr(@"Boig Prompter"); w.releasedWhenClosed = NO; w.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary; w.backgroundColor = NSColor.blackColor;
         _displayView = [[BCPrompterView alloc] initWithFrame:w.contentView.bounds]; _displayView.model = self;
         w.contentView = [self wrap:_displayView program:&_displayProgram frame:w.contentView.bounds]; w.delegate = self; _display = w;
         NSRect f = self.chosenScreen.visibleFrame; [w setFrame:NSMakeRect(NSMidX(f) - 640, NSMidY(f) - 360, 1280, 720) display:NO];

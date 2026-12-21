@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "CameraExtension.h"
 #import "VirtualOutput.h"
 #import <SystemExtensions/SystemExtensions.h>
@@ -49,7 +50,7 @@ static NSMutableSet *pending;   // mantiene vivos los delegados hasta que macOS 
         case OSSystemExtensionErrorAuthorizationRequired:
             why = @"macOS necesita tu permiso: abre Ajustes del Sistema › General › Elementos de inicio y extensiones y permite la cámara de Boig Caster Pro."; break;
         default:
-            why = [NSString stringWithFormat:@"macOS no pudo instalar la cámara (%@).", error.localizedDescription];
+            why = [NSString stringWithFormat:BCTr(@"macOS no pudo instalar la cámara (%@)."), error.localizedDescription];
     }
     [self finish:why approval:NO];
     [pending removeObject:self];

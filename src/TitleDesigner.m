@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "ColorWell.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 // Diseñador de rótulos animados: galería con previo y editor básico. Ver TitleDesigner.h.
@@ -230,11 +231,11 @@ static NSString *bcdCSVCell(NSString *v) {
         sc.documentView = _list; [v addSubview:sc];
         if (_current >= 0 && _current < n) [_list scrollRowToVisible:_current];
     } else {
-        NSTextField *e = [NSTextField wrappingLabelWithString:@"Ábrelo en Boig Titler y usa «Personas y datos» para añadir varias o importar un CSV."];
+        NSTextField *e = [NSTextField wrappingLabelWithString:BCTr(@"Ábrelo en Boig Titler y usa «Personas y datos» para añadir varias o importar un CSV.")];
         e.font = [NSFont systemFontOfSize:12]; e.frame = NSMakeRect(14, 48, W - 28, 40); [v addSubview:e];
     }
-    NSButton *edit = [NSButton buttonWithTitle:@"Editar en Boig Titler…" target:self action:@selector(edit:)]; edit.frame = NSMakeRect(10, H - 42, 190, 30); [v addSubview:edit];
-    NSButton *more = [NSButton buttonWithTitle:@"Más opciones…" target:self action:@selector(moreOptions:)]; more.frame = NSMakeRect(W - 150, H - 42, 140, 30); [v addSubview:more];
+    NSButton *edit = [NSButton buttonWithTitle:BCTr(@"Editar en Boig Titler…") target:self action:@selector(edit:)]; edit.frame = NSMakeRect(10, H - 42, 190, 30); [v addSubview:edit];
+    NSButton *more = [NSButton buttonWithTitle:BCTr(@"Más opciones…") target:self action:@selector(moreOptions:)]; more.frame = NSMakeRect(W - 150, H - 42, 140, 30); [v addSubview:more];
     self.view = v; self.preferredContentSize = v.frame.size;
 }
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)t { return (NSInteger)_rows.count; }
@@ -312,7 +313,7 @@ static NSString *bcdCSVCell(NSString *v) {
 - (instancetype)init {
     NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 1260, 790)
         styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
-    w.title = @"Boig Titler · rótulos y gráficos animados"; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    w.title = BCTr(@"Boig Titler · rótulos y gráficos animados"); w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     w.releasedWhenClosed = NO; w.contentView = [[BCDFlipView alloc] initWithFrame:w.contentView.bounds];
     if (!(self = [super initWithWindow:w])) return nil;
     w.delegate = self; _undo = [NSUndoManager new]; _thumbs = [NSMutableDictionary dictionary];
@@ -330,16 +331,16 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
 - (void)buildChrome {
     NSView *root = self.window.contentView;
     // Galería
-    NSTextField *g = bcdLabel(@"PLANTILLAS", 11, YES); g.frame = NSMakeRect(18, 14, 110, 16); [root addSubview:g];
+    NSTextField *g = bcdLabel(BCTr(@"PLANTILLAS"), 11, YES); g.frame = NSMakeRect(18, 14, 110, 16); [root addSubview:g];
     _filter = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(120, 8, 186, 26) pullsDown:NO];
     [_filter addItemsWithTitles:@[@"Todas", @"Marca", @"Marca · Inferiores", @"Marca · Titulares", @"Marca · Pantallas", @"Marca · Elementos", @"Marca · Tickers", @"Premium", @"Inferiores", @"Tickers", @"Gráficos", @"Mis plantillas"]];
     _filter.target = self; _filter.action = @selector(filterChanged:); [root addSubview:_filter];
     _galleryScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(10, 40, 300, 686)];
     _galleryScroll.hasVerticalScroller = YES; _galleryScroll.drawsBackground = NO; _galleryScroll.borderType = NSNoBorder;
     _gallery = [[BCDFlipView alloc] initWithFrame:NSMakeRect(0, 0, 286, 100)]; _galleryScroll.documentView = _gallery; [root addSubview:_galleryScroll];
-    NSButton *open = [NSButton buttonWithTitle:@"Abrir archivo…" target:self action:@selector(openFile:)];
+    NSButton *open = [NSButton buttonWithTitle:BCTr(@"Abrir archivo…") target:self action:@selector(openFile:)];
     open.frame = NSMakeRect(14, 740, 140, 30); [root addSubview:open];
-    NSButton *folder = [NSButton buttonWithTitle:@"Carpeta" target:self action:@selector(revealFolder:)];
+    NSButton *folder = [NSButton buttonWithTitle:BCTr(@"Carpeta") target:self action:@selector(revealFolder:)];
     folder.frame = NSMakeRect(160, 740, 100, 30); [root addSubview:folder];
 
     // Previo
@@ -348,28 +349,28 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
 
     // Columna derecha: reproducción, fondo, posición y colores.
     _side = [[BCDFlipView alloc] initWithFrame:NSMakeRect(986, 36, 262, 372)]; [root addSubview:_side];
-    NSTextField *pl = bcdLabel(@"VISTA PREVIA", 11, YES); pl.frame = NSMakeRect(0, 4, 250, 16); [_side addSubview:pl];
+    NSTextField *pl = bcdLabel(BCTr(@"VISTA PREVIA"), 11, YES); pl.frame = NSMakeRect(0, 4, 250, 16); [_side addSubview:pl];
     _mode = [NSSegmentedControl segmentedControlWithLabels:@[@"En bucle", @"En reposo"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(modeChanged:)];
     _mode.selectedSegment = 0; _mode.frame = NSMakeRect(0, 24, 250, 24); [_side addSubview:_mode];
-    NSButton *bin = [NSButton buttonWithTitle:@"▶ Entrada" target:self action:@selector(playIn:)]; bin.frame = NSMakeRect(-4, 52, 128, 28); [_side addSubview:bin];
-    NSButton *bout = [NSButton buttonWithTitle:@"Salida ▶" target:self action:@selector(playOut:)]; bout.frame = NSMakeRect(122, 52, 132, 28); [_side addSubview:bout];
+    NSButton *bin = [NSButton buttonWithTitle:BCTr(@"▶ Entrada") target:self action:@selector(playIn:)]; bin.frame = NSMakeRect(-4, 52, 128, 28); [_side addSubview:bin];
+    NSButton *bout = [NSButton buttonWithTitle:BCTr(@"Salida ▶") target:self action:@selector(playOut:)]; bout.frame = NSMakeRect(122, 52, 132, 28); [_side addSubview:bout];
     _background = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(-2, 84, 254, 26) pullsDown:NO];
     [_background addItemsWithTitles:@[@"Fondo oscuro", @"Fondo de cuadros", @"Fondo claro"]]; _background.target = self; _background.action = @selector(backgroundChanged:); [_side addSubview:_background];
 
-    NSTextField *pos = bcdLabel(@"POSICIÓN", 11, YES); pos.frame = NSMakeRect(0, 122, 250, 16); [_side addSubview:pos];
+    NSTextField *pos = bcdLabel(BCTr(@"POSICIÓN"), 11, YES); pos.frame = NSMakeRect(0, 122, 250, 16); [_side addSubview:pos];
     _offXLabel = bcdLabel(@"Horizontal 0", 11, NO); _offXLabel.frame = NSMakeRect(0, 140, 250, 15); [_side addSubview:_offXLabel];
     _offX = [NSSlider sliderWithValue:0 minValue:-960 maxValue:960 target:self action:@selector(offsetChanged:)]; _offX.frame = NSMakeRect(0, 156, 250, 22); [_side addSubview:_offX];
     _offYLabel = bcdLabel(@"Vertical 0", 11, NO); _offYLabel.frame = NSMakeRect(0, 180, 250, 15); [_side addSubview:_offYLabel];
     _offY = [NSSlider sliderWithValue:0 minValue:-540 maxValue:540 target:self action:@selector(offsetChanged:)]; _offY.frame = NSMakeRect(0, 196, 250, 22); [_side addSubview:_offY];
-    NSButton *center = [NSButton buttonWithTitle:@"Volver a su sitio" target:self action:@selector(resetOffset:)]; center.frame = NSMakeRect(-4, 220, 150, 28); [_side addSubview:center];
+    NSButton *center = [NSButton buttonWithTitle:BCTr(@"Volver a su sitio") target:self action:@selector(resetOffset:)]; center.frame = NSMakeRect(-4, 220, 150, 28); [_side addSubview:center];
 
     // Marca: viste el rótulo con colores, tipografías y logotipo del kit activo.
     NSTextField *brandTitle = bcdLabel(@"MARCA", 11, YES); brandTitle.frame = NSMakeRect(0, 262, 250, 16); [_side addSubview:brandTitle];
-    NSButton *brand = [NSButton buttonWithTitle:@"🎨 Mi marca" target:self action:@selector(applyBrand:)]; brand.frame = NSMakeRect(-4, 280, 130, 30);
-    NSButton *vars = [NSButton buttonWithTitle:@"3 versiones…" target:self action:@selector(brandVariants:)]; vars.frame = NSMakeRect(124, 280, 130, 30);
-    vars.toolTip = @"Tres versiones con tus colores (fondo claro, color de marca y oscuro) para elegir la que mejor queda"; [_side addSubview:vars];
-    brand.toolTip = @"Cambia colores, tipografías y logotipo por los de la marca activa (se puede deshacer con Comando+Z)"; [_side addSubview:brand];
-    NSButton *kitB = [NSButton buttonWithTitle:@"Kit de marca…" target:self action:@selector(openBrandKit:)]; kitB.frame = NSMakeRect(-4, 312, 258, 28); [_side addSubview:kitB];
+    NSButton *brand = [NSButton buttonWithTitle:BCTr(@"🎨 Mi marca") target:self action:@selector(applyBrand:)]; brand.frame = NSMakeRect(-4, 280, 130, 30);
+    NSButton *vars = [NSButton buttonWithTitle:BCTr(@"3 versiones…") target:self action:@selector(brandVariants:)]; vars.frame = NSMakeRect(124, 280, 130, 30);
+    vars.toolTip = BCTr(@"Tres versiones con tus colores (fondo claro, color de marca y oscuro) para elegir la que mejor queda"); [_side addSubview:vars];
+    brand.toolTip = BCTr(@"Cambia colores, tipografías y logotipo por los de la marca activa (se puede deshacer con Comando+Z)"); [_side addSubview:brand];
+    NSButton *kitB = [NSButton buttonWithTitle:BCTr(@"Kit de marca…") target:self action:@selector(openBrandKit:)]; kitB.frame = NSMakeRect(-4, 312, 258, 28); [_side addSubview:kitB];
 
     // Editor de textos
     _tab = [NSSegmentedControl segmentedControlWithLabels:@[@"Diseño: textos y colores", @"Personas y datos", @"✦ Asistente IA"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(tabChanged:)];
@@ -383,12 +384,12 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
     // Barra inferior
     _status = bcdLabel(@"", 11, NO); _status.frame = NSMakeRect(330, 748, 420, 16); _status.lineBreakMode = NSLineBreakByTruncatingTail; [root addSubview:_status];
     _status.frame = NSMakeRect(330, 748, 296, 16);
-    NSButton *reset = [NSButton buttonWithTitle:@"Volver al original" target:self action:@selector(resetModel:)]; reset.frame = NSMakeRect(630, 740, 110, 30); [root addSubview:reset];
-    NSButton *save = [NSButton buttonWithTitle:@"Guardar como plantilla…" target:self action:@selector(saveAs:)]; save.frame = NSMakeRect(744, 740, 180, 30); [root addSubview:save];
-    _addNew = [NSButton buttonWithTitle:@"Agregar otra entrada" target:self action:@selector(addAsNew:)]; _addNew.frame = NSMakeRect(928, 740, 150, 30);
-    _addNew.toolTip = @"Crea una entrada más con este diseño. Normalmente no hace falta: una entrada guarda todas las personas.";
+    NSButton *reset = [NSButton buttonWithTitle:BCTr(@"Volver al original") target:self action:@selector(resetModel:)]; reset.frame = NSMakeRect(630, 740, 110, 30); [root addSubview:reset];
+    NSButton *save = [NSButton buttonWithTitle:BCTr(@"Guardar como plantilla…") target:self action:@selector(saveAs:)]; save.frame = NSMakeRect(744, 740, 180, 30); [root addSubview:save];
+    _addNew = [NSButton buttonWithTitle:BCTr(@"Agregar otra entrada") target:self action:@selector(addAsNew:)]; _addNew.frame = NSMakeRect(928, 740, 150, 30);
+    _addNew.toolTip = BCTr(@"Crea una entrada más con este diseño. Normalmente no hace falta: una entrada guarda todas las personas.");
     _addNew.hidden = YES; [root addSubview:_addNew];
-    _primary = [NSButton buttonWithTitle:@"Agregar a la mesa" target:self action:@selector(primary:)]; _primary.keyEquivalent = @"\r";
+    _primary = [NSButton buttonWithTitle:BCTr(@"Agregar a la mesa") target:self action:@selector(primary:)]; _primary.keyEquivalent = @"\r";
     _primary.frame = NSMakeRect(1078, 740, 172, 30); [root addSubview:_primary];
     // Aviso grande sobre el previo: «✓ Agregado como entrada N».
     _badge = bcdLabel(@"", 15, YES); _badge.alignment = NSTextAlignmentCenter; _badge.textColor = NSColor.whiteColor;
@@ -468,14 +469,14 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
         if (hasDraft) b.toolTip = [t[@"name"] stringByAppendingString:@" · con tus cambios (clic derecho › Volver al original)"];
         if (bundled && hasDraft) {
             NSMenu *m = [NSMenu new];
-            NSMenuItem *rv = [m addItemWithTitle:@"Volver al original" action:@selector(revertTemplate:) keyEquivalent:@""]; rv.target = self; rv.tag = (NSInteger)i;
+            NSMenuItem *rv = [m addItemWithTitle:BCTr(@"Volver al original") action:@selector(revertTemplate:) keyEquivalent:@""]; rv.target = self; rv.tag = (NSInteger)i;
             b.menu = m;
         }
         if (!bundled) {
             NSMenu *m = [NSMenu new];
-            if (hasDraft) { NSMenuItem *rv = [m addItemWithTitle:@"Volver al original" action:@selector(revertTemplate:) keyEquivalent:@""]; rv.target = self; rv.tag = (NSInteger)i; }
-            NSMenuItem *show = [m addItemWithTitle:@"Mostrar en el Finder" action:@selector(revealTemplate:) keyEquivalent:@""]; show.target = self; show.tag = (NSInteger)i;
-            NSMenuItem *del = [m addItemWithTitle:@"Mover a la Papelera" action:@selector(trashTemplate:) keyEquivalent:@""]; del.target = self; del.tag = (NSInteger)i;
+            if (hasDraft) { NSMenuItem *rv = [m addItemWithTitle:BCTr(@"Volver al original") action:@selector(revertTemplate:) keyEquivalent:@""]; rv.target = self; rv.tag = (NSInteger)i; }
+            NSMenuItem *show = [m addItemWithTitle:BCTr(@"Mostrar en el Finder") action:@selector(revealTemplate:) keyEquivalent:@""]; show.target = self; show.tag = (NSInteger)i;
+            NSMenuItem *del = [m addItemWithTitle:BCTr(@"Mover a la Papelera") action:@selector(trashTemplate:) keyEquivalent:@""]; del.target = self; del.tag = (NSInteger)i;
             b.menu = m;
         }
         [_gallery addSubview:b];
@@ -519,9 +520,9 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
 - (void)revealTemplate:(NSMenuItem *)m { [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:_templates[m.tag][@"path"]]]]; }
 - (void)trashTemplate:(NSMenuItem *)m {
     NSString *p = _templates[m.tag][@"path"];
-    NSAlert *a = [NSAlert new]; a.messageText = [NSString stringWithFormat:@"¿Mover «%@» a la Papelera?", p.lastPathComponent.stringByDeletingPathExtension];
-    a.informativeText = @"Las entradas de la mesa que la usen dejarán de encontrarla. Puedes recuperarla desde la Papelera.";
-    [a addButtonWithTitle:@"Mover a la Papelera"]; [a addButtonWithTitle:@"Cancelar"];
+    NSAlert *a = [NSAlert new]; a.messageText = [NSString stringWithFormat:BCTr(@"¿Mover «%@» a la Papelera?"), p.lastPathComponent.stringByDeletingPathExtension];
+    a.informativeText = BCTr(@"Las entradas de la mesa que la usen dejarán de encontrarla. Puedes recuperarla desde la Papelera.");
+    [a addButtonWithTitle:BCTr(@"Mover a la Papelera")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     if ([a runModal] != NSAlertFirstButtonReturn) return;
     [NSFileManager.defaultManager trashItemAtURL:[NSURL fileURLWithPath:p] resultingItemURL:nil error:nil];
     [_thumbs removeObjectForKey:p];
@@ -631,7 +632,7 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
         ? [NSString stringWithFormat:@"%lu %@ · doble clic en una celda para escribir",
            (unsigned long)_rows.count, _rows.count == 1 ? @"persona" : @"personas"]
         : @"Este diseño no tiene textos que cambien por persona.";
-    _dataHint.toolTip = @"En la mesa, clic derecho en la caja de este rótulo para elegir quién sale (pasa a Previo).";
+    _dataHint.toolTip = BCTr(@"En la mesa, clic derecho en la caja de este rótulo para elegir quién sale (pasa a Previo).");
     [_tab setLabel:[NSString stringWithFormat:@"Personas y datos (%lu)", (unsigned long)_rows.count] forSegment:1];
 }
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)t { return (NSInteger)_rows.count; }
@@ -697,7 +698,7 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
         for (NSArray *r in self->_rows) { NSMutableArray *v = [NSMutableArray array]; for (NSString *x in r) [v addObject:bcdCSVCell(x)]; [out appendFormat:@"%@\r\n", [v componentsJoinedByString:@";"]]; }
         NSError *e = nil;
         if ([out writeToURL:p.URL atomically:YES encoding:NSUTF8StringEncoding error:&e]) self->_status.stringValue = [NSString stringWithFormat:@"Exportadas %lu personas a %@.", (unsigned long)self->_rows.count, p.URL.lastPathComponent];
-        else self->_status.stringValue = @"No se pudo exportar el CSV.";
+        else self->_status.stringValue = BCTr(@"No se pudo exportar el CSV.");
     }];
 }
 - (void)importCSV:(id)sender {
@@ -714,7 +715,7 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
         NSString *text = d ? [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] : nil;
         if (!text && d) text = [[NSString alloc] initWithData:d encoding:NSWindowsCP1252StringEncoding];
         NSArray *rows = text ? bcdParseCSV(text) : nil;
-        if (!rows.count) { self->_status.stringValue = @"El CSV está vacío o no se pudo leer."; return; }
+        if (!rows.count) { self->_status.stringValue = BCTr(@"El CSV está vacío o no se pudo leer."); return; }
         dispatch_async(dispatch_get_main_queue(), ^{ [self finishImport:rows name:p.URL.lastPathComponent]; });
     }];
 }
@@ -736,11 +737,11 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
         }
         [people addObject:v];
     }
-    if (!people.count) { _status.stringValue = @"El CSV no tiene filas de datos."; return; }
+    if (!people.count) { _status.stringValue = BCTr(@"El CSV no tiene filas de datos."); return; }
     NSAlert *a = [NSAlert new];
     a.messageText = [NSString stringWithFormat:@"Importar %lu %@ de «%@»", (unsigned long)people.count, people.count == 1 ? @"persona" : @"personas", name];
     a.informativeText = header ? @"Las columnas se asignan por su nombre." : @"El CSV no trae cabeceras con los nombres del diseño: las columnas se asignan en orden.";
-    [a addButtonWithTitle:@"Reemplazar la lista"]; [a addButtonWithTitle:@"Añadir al final"]; [a addButtonWithTitle:@"Cancelar"];
+    [a addButtonWithTitle:BCTr(@"Reemplazar la lista")]; [a addButtonWithTitle:BCTr(@"Añadir al final")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     NSModalResponse r = [a runModal];
     if (r == NSAlertThirdButtonReturn) return;
     NSInteger select = 0;
@@ -761,7 +762,7 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
     [self aiSay:@"Pídeme cambios para este rótulo con tus palabras: «ponlo en rojo y con letra elegante», «más sobrio», «haz 5 personas de ejemplo», «cámbialo a una plantilla deportiva»… "
                 "Los cambios se ven en el previo y no llegan a la mesa hasta que pulses «Aplicar»." who:nil];
     _aiInput = [NSTextField textFieldWithString:@""]; _aiInput.frame = NSMakeRect(4, 256, 458, 28);
-    _aiInput.placeholderString = @"Escribe lo que quieres cambiar y pulsa Intro, o pulsa 🎙 y habla"; _aiInput.target = self; _aiInput.action = @selector(aiSend:);
+    _aiInput.placeholderString = BCTr(@"Escribe lo que quieres cambiar y pulsa Intro, o pulsa 🎙 y habla"); _aiInput.target = self; _aiInput.action = @selector(aiSend:);
     [_aiView addSubview:_aiInput];
     BCVoiceButton *mic = [[BCVoiceButton alloc] initWithFrame:NSMakeRect(466, 255, 46, 30)]; [_aiView addSubview:mic];
     __weak BCTitleDesigner *wsAI = self;
@@ -770,17 +771,17 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
     mic.onText = ^(NSString *text) {
         BCTitleDesigner *me = wsAI; if (!me) return; me->_aiInput.stringValue = text;
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"BCVoiceAutoSend"]) { [me aiSend:nil]; return; }
-        me->_aiInput.placeholderString = @"Revisa el texto y pulsa Intro para enviarlo";
+        me->_aiInput.placeholderString = BCTr(@"Revisa el texto y pulsa Intro para enviarlo");
         [me->_aiInput.window makeFirstResponder:me->_aiInput]; [me->_aiInput.currentEditor moveToEndOfDocument:nil];
     };
     mic.onError = ^(NSString *error) { [wsAI aiSay:error who:@"IA"]; };
     mic.onState = ^(NSString *state) { BCTitleDesigner *me = wsAI; if (!me) return; me->_aiInput.placeholderString = state ?: @"Escribe lo que quieres cambiar y pulsa Intro, o pulsa 🎙 y habla"; };
-    _aiSend = [NSButton buttonWithTitle:@"Enviar" target:self action:@selector(aiSend:)]; _aiSend.frame = NSMakeRect(514, 255, 92, 30); [_aiView addSubview:_aiSend];
+    _aiSend = [NSButton buttonWithTitle:BCTr(@"Enviar") target:self action:@selector(aiSend:)]; _aiSend.frame = NSMakeRect(514, 255, 92, 30); [_aiView addSubview:_aiSend];
     _aiSpin = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(586, 262, 16, 16)]; _aiSpin.style = NSProgressIndicatorStyleSpinning; _aiSpin.controlSize = NSControlSizeSmall;
     _aiSpin.displayedWhenStopped = NO; [_aiView addSubview:_aiSpin];
 
     CGFloat x = 622;
-    NSTextField *h = bcdLabel(@"IDEAS RÁPIDAS", 11, YES); h.frame = NSMakeRect(x, 0, 290, 16); [_aiView addSubview:h];
+    NSTextField *h = bcdLabel(BCTr(@"IDEAS RÁPIDAS"), 11, YES); h.frame = NSMakeRect(x, 0, 290, 16); [_aiView addSubview:h];
     NSArray *ideas = @[@[@"Más elegante", @"Hazlo más elegante y sobrio"], @[@"Más llamativo", @"Hazlo más llamativo, con colores vivos y energía"],
                        @[@"Informativo serio", @"Dale un estilo de informativo serio"], @[@"Deportivo", @"Dale un estilo deportivo"],
                        @[@"Letra moderna", @"Pon una tipografía moderna en todos los textos"], @[@"5 personas de ejemplo", @"Rellena 5 personas de ejemplo"]];
@@ -788,7 +789,7 @@ static NSTextField *bcdLabel(NSString *s, CGFloat size, BOOL bold) {
         NSButton *b = [NSButton buttonWithTitle:ideas[i][0] target:self action:@selector(aiIdea:)]; b.toolTip = ideas[i][1];
         b.frame = NSMakeRect(x - 4 + (i % 2) * 148, 20 + (i / 2) * 32, 146, 30); b.font = [NSFont systemFontOfSize:11]; [_aiView addSubview:b];
     }
-    _aiUndo = [NSButton buttonWithTitle:@"↶ Deshacer lo de la IA" target:self action:@selector(aiUndo:)]; _aiUndo.frame = NSMakeRect(x - 4, 124, 220, 30); _aiUndo.enabled = NO;
+    _aiUndo = [NSButton buttonWithTitle:BCTr(@"↶ Deshacer lo de la IA") target:self action:@selector(aiUndo:)]; _aiUndo.frame = NSMakeRect(x - 4, 124, 220, 30); _aiUndo.enabled = NO;
     [_aiView addSubview:_aiUndo];
     _aiStatus = bcdLabel(@"", 11, NO); _aiStatus.frame = NSMakeRect(x, 166, 292, 80); _aiStatus.maximumNumberOfLines = 5;
     _aiStatus.lineBreakMode = NSLineBreakByWordWrapping; _aiStatus.cell.wraps = YES; [_aiView addSubview:_aiStatus];
@@ -845,7 +846,7 @@ static NSString *bcdColorName(NSString *hex, BOOL *accent) {
 }
 - (NSString *)aiContext {
     NSMutableString *c = [NSMutableString string];
-    [c appendFormat:@"Diseño abierto: «%@»%@. Lienzo 1920×1080.\n", _model[@"name"] ?: @"Rótulo", [_model[@"category"] length] ? [NSString stringWithFormat:@" (categoría %@)", _model[@"category"]] : @""];
+    [c appendFormat:@"Diseño abierto: «%@»%@. Lienzo 1920×1080.\n", _model[@"name"] ?: @"Rótulo", [_model[@"category"] length] ? [NSString stringWithFormat:BCTr(@" (categoría %@)"), _model[@"category"]] : @""];
     [c appendString:@"Capas de texto (capa: texto · tipografía · tamaño · negrita · color):\n"];
     for (NSDictionary *l in bcdTextLayers(_model)) {
         NSDictionary *fill = [l[@"fill"] isKindOfClass:NSDictionary.class] ? l[@"fill"] : nil;
@@ -940,14 +941,14 @@ static NSString *const kAISystem =
     [self aiSay:q who:@"Tú"]; _aiInput.stringValue = @"";
     if (why) { [self aiSay:why who:@"IA"]; [self updateAssistantStatus]; return; }
     _aiSend.enabled = NO; _aiInput.enabled = NO; [_aiSpin startAnimation:nil]; _aiSend.title = @"";
-    NSString *user = [NSString stringWithFormat:@"%@\nPetición: %@", [self aiContext], q];
+    NSString *user = [NSString stringWithFormat:BCTr(@"%@\nPetición: %@"), [self aiContext], q];
     if (NSProcessInfo.processInfo.environment[@"BC_DEBUG_AI_DUMP"]) {
         NSData *d = [NSJSONSerialization dataWithJSONObject:@{@"system": kAISystem, @"user": user, @"schema": [self aiSchema]} options:NSJSONWritingPrettyPrinted error:nil];
         [d writeToFile:NSProcessInfo.processInfo.environment[@"BC_DEBUG_AI_DUMP"] atomically:YES];
     }
     CFTimeInterval t0 = CACurrentMediaTime();
     [BCAssistant.shared askSystem:kAISystem user:user schema:[self aiSchema] keyOrder:[@[@"tipo", @"respuesta", @"acciones", @"de", @"capa"] arrayByAddingObjectsFromArray:_columns ?: @[]] maxTokens:1400 completion:^(NSDictionary *json, NSString *error) {
-        [self->_aiSpin stopAnimation:nil]; self->_aiSend.enabled = YES; self->_aiInput.enabled = YES; self->_aiSend.title = @"Enviar";
+        [self->_aiSpin stopAnimation:nil]; self->_aiSend.enabled = YES; self->_aiInput.enabled = YES; self->_aiSend.title = BCTr(@"Enviar");
         [self.window makeFirstResponder:self->_aiInput]; [self updateAssistantStatus];
         if (error) { [self aiSay:error who:@"IA"]; return; }
         if (NSProcessInfo.processInfo.environment[@"BC_DEBUG_AI"]) NSLog(@"[ia] %@ → %@", q, [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:json options:0 error:nil] encoding:NSUTF8StringEncoding]);
@@ -1007,11 +1008,11 @@ static NSString *bcdAIColor(id v) {
                 for (NSString *x in fonts) if ([x caseInsensitiveCompare:v ?: @""] == NSOrderedSame) f = x;
                 if (!f) continue;
                 for (NSMutableDictionary *l in targets(a)) l[@"font"] = f;
-                [done addObject:[NSString stringWithFormat:@"Tipografía %@ en %@", f, where]];
+                [done addObject:[NSString stringWithFormat:BCTr(@"Tipografía %@ en %@"), f, where]];
             } else if ([tipo isEqual:@"tamano"]) {
                 double v = [a[@"numero"] ?: a[@"valor"] doubleValue]; if (v < 6 || v > 400) continue;
                 for (NSMutableDictionary *l in targets(a)) l[@"size"] = @(round(v));
-                [done addObject:[NSString stringWithFormat:@"Tamaño %.0f en %@", v, where]];
+                [done addObject:[NSString stringWithFormat:BCTr(@"Tamaño %.0f en %@"), v, where]];
             } else if ([tipo isEqual:@"negrita"]) {
                 NSString *v = [[a[@"valor"] description] lowercaseString]; BOOL on = [v hasPrefix:@"s"] || [v isEqual:@"true"] || [v isEqual:@"1"];
                 for (NSMutableDictionary *l in targets(a)) l[@"bold"] = @(on);
@@ -1040,7 +1041,7 @@ static NSString *bcdAIColor(id v) {
             } else if ([tipo isEqual:@"posicion"]) {
                 double x = MAX(-960, MIN(960, [a[@"x"] doubleValue])), y = MAX(-540, MIN(540, [a[@"y"] doubleValue]));
                 self->_model[@"offsetX"] = @(round(x)); self->_model[@"offsetY"] = @(round(y));
-                [done addObject:[NSString stringWithFormat:@"Posición %+.0f, %+.0f px", x, y]];
+                [done addObject:[NSString stringWithFormat:BCTr(@"Posición %+.0f, %+.0f px"), x, y]];
             } else if ([tipo isEqual:@"personas"] && self->_columns.count) {
                 NSMutableArray *people = [NSMutableArray array];
                 for (id r in [a[@"filas"] isKindOfClass:NSArray.class] ? a[@"filas"] : @[]) {
@@ -1134,7 +1135,7 @@ static NSString *bcdAIColor(id v) {
         NSTextField *text = [NSTextField textFieldWithString:bcdLayerText(l)]; text.frame = NSMakeRect(130, y, 356, 24);
         text.placeholderString = ticker ? @"Noticias separadas por  |" : @""; text.tag = (NSInteger)i; text.delegate = self; text.identifier = @"text";
         if (bcdDataLabel(l)) { text.enabled = NO; text.textColor = NSColor.secondaryLabelColor; }
-        if ([l[@"data"] isEqual:@"countdown"]) { text.placeholderString = @"mm:ss, o «hasta 21:30»"; text.toolTip = @"Duración de la cuenta atrás (empieza al salir en Programa) o «hasta hh:mm»."; }
+        if ([l[@"data"] isEqual:@"countdown"]) { text.placeholderString = BCTr(@"mm:ss, o «hasta 21:30»"); text.toolTip = BCTr(@"Duración de la cuenta atrás (empieza al salir en Programa) o «hasta hh:mm»."); }
         [_editor addSubview:text];
         NSPopUpButton *font = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(492, y - 1, 206, 26) pullsDown:NO];
         NSString *current = l[@"font"] ?: @"Helvetica Neue";
@@ -1151,9 +1152,9 @@ static NSString *bcdAIColor(id v) {
         well.tag = (NSInteger)i; well.target = self; well.action = @selector(textColorChanged:); well.identifier = @"textColor"; [_editor addSubview:well];
         y += 32;
     }
-    if (!layers.count) { NSTextField *l = bcdLabel(@"Este rótulo no tiene textos con nombre.", 12, NO); l.frame = NSMakeRect(4, y, 400, 16); [_editor addSubview:l]; y += 24; }
+    if (!layers.count) { NSTextField *l = bcdLabel(BCTr(@"Este rótulo no tiene textos con nombre."), 12, NO); l.frame = NSMakeRect(4, y, 400, 16); [_editor addSubview:l]; y += 24; }
     // Imágenes y logotipos
-    y += 10; NSTextField *it = bcdLabel(@"IMÁGENES Y LOGOTIPOS", 11, YES); it.frame = NSMakeRect(4, y, 400, 16); [_editor addSubview:it]; y += 22;
+    y += 10; NSTextField *it = bcdLabel(BCTr(@"IMÁGENES Y LOGOTIPOS"), 11, YES); it.frame = NSMakeRect(4, y, 400, 16); [_editor addSubview:it]; y += 22;
     NSArray *images = [self imageLayers];
     NSDictionary *kit = BCBrandKit.activeKit;
     NSArray *slotNames = @[@[@"main", @"Logotipo principal"], @[@"light", @"Versión clara (fondos oscuros)"], @[@"dark", @"Versión oscura (fondos claros)"], @[@"icon", @"Símbolo o icono"], @[@"background", @"Imagen de fondo 16:9"]];
@@ -1164,9 +1165,9 @@ static NSString *bcdAIColor(id v) {
         iv.layer.backgroundColor = [NSColor colorWithWhite:.5 alpha:.25].CGColor; iv.layer.cornerRadius = 4; [_editor addSubview:iv];
         NSTextField *n = bcdLabel(l[@"name"] ?: @"Imagen", 12, NO); n.textColor = NSColor.labelColor; n.frame = NSMakeRect(76, y + 10, 150, 16); n.lineBreakMode = NSLineBreakByTruncatingTail;
         n.toolTip = path ?: @"Sin imagen"; [_editor addSubview:n];
-        NSButton *ch = [NSButton buttonWithTitle:@"Cambiar imagen…" target:self action:@selector(chooseImage:)]; ch.frame = NSMakeRect(230, y + 4, 140, 28); ch.tag = (NSInteger)i; [_editor addSubview:ch];
+        NSButton *ch = [NSButton buttonWithTitle:BCTr(@"Cambiar imagen…") target:self action:@selector(chooseImage:)]; ch.frame = NSMakeRect(230, y + 4, 140, 28); ch.tag = (NSInteger)i; [_editor addSubview:ch];
         NSPopUpButton *brand = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(376, y + 5, 230, 26) pullsDown:YES];
-        [brand addItemWithTitle:@"Usar de la marca"];
+        [brand addItemWithTitle:BCTr(@"Usar de la marca")];
         for (NSArray *sn in slotNames) {
             NSString *p = kit ? [BCBrandKit logoPath:kit slot:sn[0] fallback:NO] : nil; if (!p) continue;
             NSMenuItem *mi = [brand.menu addItemWithTitle:sn[1] action:@selector(brandImageChosen:) keyEquivalent:@""]; mi.target = self; mi.tag = (NSInteger)i; mi.representedObject = p;
@@ -1178,19 +1179,19 @@ static NSString *bcdAIColor(id v) {
         [fit addItemsWithTitles:@[@"Encajar", @"Rellenar", @"Estirar"]];
         [fit selectItemAtIndex:[l[@"fit"] isEqual:@"fill"] ? 1 : [l[@"fit"] isEqual:@"stretch"] ? 2 : 0]; fit.tag = (NSInteger)i; fit.target = self; fit.action = @selector(imageFitChanged:);
         [_editor addSubview:fit];
-        NSButton *rm = [NSButton buttonWithTitle:@"Quitar" target:self action:@selector(removeImage:)]; rm.frame = NSMakeRect(768, y + 4, 90, 28); rm.tag = (NSInteger)i; [_editor addSubview:rm];
+        NSButton *rm = [NSButton buttonWithTitle:BCTr(@"Quitar") target:self action:@selector(removeImage:)]; rm.frame = NSMakeRect(768, y + 4, 90, 28); rm.tag = (NSInteger)i; [_editor addSubview:rm];
         y += 44;
     }
-    if (!images.count) { NSTextField *l = bcdLabel(@"Este diseño no tiene imágenes. Puedes añadir un logotipo:", 12, NO); l.frame = NSMakeRect(4, y + 6, 420, 16); [_editor addSubview:l]; }
+    if (!images.count) { NSTextField *l = bcdLabel(BCTr(@"Este diseño no tiene imágenes. Puedes añadir un logotipo:"), 12, NO); l.frame = NSMakeRect(4, y + 6, 420, 16); [_editor addSubview:l]; }
     NSPopUpButton *addLogo = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(images.count ? 0 : 430, y, 250, 26) pullsDown:YES];
-    [addLogo addItemWithTitle:@"＋ Añadir logotipo"];
+    [addLogo addItemWithTitle:BCTr(@"＋ Añadir logotipo")];
     for (NSString *pos in @[@"Arriba a la izquierda", @"Arriba a la derecha", @"Abajo a la izquierda", @"Abajo a la derecha", @"En el centro"]) {
         NSMenuItem *mi = [addLogo.menu addItemWithTitle:pos action:@selector(addLogo:) keyEquivalent:@""]; mi.target = self;
     }
     [_editor addSubview:addLogo]; y += 36;
     // Colores del tema
-    y += 10; NSTextField *ct = bcdLabel(@"COLORES DEL DISEÑO", 11, YES); ct.frame = NSMakeRect(4, y, 400, 16); [_editor addSubview:ct]; y += 20;
-    NSTextField *hint = bcdLabel(@"Cada muestra cambia ese color en todas las capas: fondos, degradados, filetes y sombras.", 11, NO);
+    y += 10; NSTextField *ct = bcdLabel(BCTr(@"COLORES DEL DISEÑO"), 11, YES); ct.frame = NSMakeRect(4, y, 400, 16); [_editor addSubview:ct]; y += 20;
+    NSTextField *hint = bcdLabel(BCTr(@"Cada muestra cambia ese color en todas las capas: fondos, degradados, filetes y sombras."), 11, NO);
     hint.frame = NSMakeRect(4, y, 880, 15); [_editor addSubview:hint]; y += 20;
     for (NSUInteger i = 0; i < _palette.count && i < 32; i++) {
         NSColorWell *well = [[BCColorWell alloc] initWithFrame:NSMakeRect(4 + (i % 16) * 56, y + (i / 16) * 34, 50, 28)];
@@ -1444,7 +1445,7 @@ static NSString *bcdAIColor(id v) {
         d[@"image"] = [assets.lastPathComponent stringByAppendingPathComponent:abs.lastPathComponent];
     });
     NSData *j = [NSJSONSerialization dataWithJSONObject:m options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:nil];
-    if (![j writeToFile:path atomically:YES]) { _status.stringValue = @"No se pudo guardar el rótulo."; return NO; }
+    if (![j writeToFile:path atomically:YES]) { _status.stringValue = BCTr(@"No se pudo guardar el rótulo."); return NO; }
     [m removeObjectForKey:@"rows"]; _model = m; _model[@"name"] = m[@"name"]; _path = path; _dir = path.stringByDeletingLastPathComponent; _bundled = NO;
     [BCTitleDesigner removeDraftFor:path];
     _original = bcdMutable(_model); _dirty = NO; [_thumbs removeObjectForKey:path];
@@ -1453,9 +1454,9 @@ static NSString *bcdAIColor(id v) {
     return YES;
 }
 - (NSString *)askName:(NSString *)suggestion {
-    NSAlert *a = [NSAlert new]; a.messageText = @"Guardar como plantilla propia"; a.informativeText = @"Aparecerá en «Mis plantillas» del diseñador y del selector de entradas.";
+    NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"Guardar como plantilla propia"); a.informativeText = BCTr(@"Aparecerá en «Mis plantillas» del diseñador y del selector de entradas.");
     NSTextField *f = [NSTextField textFieldWithString:suggestion]; f.frame = NSMakeRect(0, 0, 300, 24); a.accessoryView = f;
-    [a addButtonWithTitle:@"Guardar"]; [a addButtonWithTitle:@"Cancelar"]; a.window.initialFirstResponder = f;
+    [a addButtonWithTitle:BCTr(@"Guardar")]; [a addButtonWithTitle:BCTr(@"Cancelar")]; a.window.initialFirstResponder = f;
     if ([a runModal] != NSAlertFirstButtonReturn) return nil;
     NSString *n = [f.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
     return n.length ? n : nil;
@@ -1495,7 +1496,7 @@ static NSString *bcdAIColor(id v) {
     } else {
         NSString *title = _model[@"name"] ?: @"Rótulo animado";
         MRInput *made = [e addInputKind:MRInputKindTitle title:title settings:settings];
-        if (!made) { _status.stringValue = @"No se pudo crear la entrada."; return; }
+        if (!made) { _status.stringValue = BCTr(@"No se pudo crear la entrada."); return; }
         [NSNotificationCenter.defaultCenter postNotificationName:@"BCInputsChanged" object:nil];
         // A partir de aquí el botón aplica a esa entrada: pulsarlo otra vez no crea duplicados.
         _input = made; _addedHere = YES; _rowsDirty = NO;
@@ -1533,9 +1534,9 @@ static NSString *bcdAIColor(id v) {
 - (void)applyBrand:(id)sender {
     NSDictionary *kit = BCBrandKit.activeKit;
     if (!kit) {
-        NSAlert *a = [NSAlert new]; a.messageText = @"Todavía no tienes un kit de marca";
-        a.informativeText = @"Crea uno con tus colores, tipografías y logotipos, y este botón vestirá cualquier rótulo con tu marca.";
-        [a addButtonWithTitle:@"Crear mi kit de marca"]; [a addButtonWithTitle:@"Cancelar"];
+        NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"Todavía no tienes un kit de marca");
+        a.informativeText = BCTr(@"Crea uno con tus colores, tipografías y logotipos, y este botón vestirá cualquier rótulo con tu marca.");
+        [a addButtonWithTitle:BCTr(@"Crear mi kit de marca")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
         if ([a runModal] == NSAlertFirstButtonReturn) [BCBrandKitWindow.shared show];
         return;
     }
@@ -1589,9 +1590,9 @@ static NSString *bcdAIColor(id v) {
         NSTextField *l = [NSTextField labelWithString:vk[i][@"name"]]; l.alignment = NSTextAlignmentCenter; l.frame = NSMakeRect(i * 312, 2, 300, 18); [box addSubview:l];
     }
     _variantModels = models;
-    NSAlert *a = [NSAlert new]; a.messageText = @"Elige la versión que más te guste";
-    a.informativeText = @"Haz clic en una para aplicarla. Puedes volver atrás con Comando+Z o con «Volver al original».";
-    a.accessoryView = box; [a addButtonWithTitle:@"Cancelar"];
+    NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"Elige la versión que más te guste");
+    a.informativeText = BCTr(@"Haz clic en una para aplicarla. Puedes volver atrás con Comando+Z o con «Volver al original».");
+    a.accessoryView = box; [a addButtonWithTitle:BCTr(@"Cancelar")];
     _variantAlert = a;
     [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) { self->_variantAlert = nil; self->_variantModels = nil; }];
 }
@@ -1619,7 +1620,7 @@ static NSString *bcdAIColor(id v) {
     [self pickTemplate:b0];
     NSString *txt = [bcdTextLayers(_model).firstObject[@"text"] description] ?: @"";
     BOOL back = [[NSJSONSerialization dataWithJSONObject:_model options:0 error:nil].description length] > 0 && [[[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:_model options:0 error:nil] encoding:NSUTF8StringEncoding] containsString:@"PRUEBA BORRADOR"];
-    ok &= back; [log addObject:[NSString stringWithFormat:@"al volver aparece como lo dejé: %@ (%@)", back ? @"sí" : @"NO", txt]];
+    ok &= back; [log addObject:[NSString stringWithFormat:BCTr(@"al volver aparece como lo dejé: %@ (%@)"), back ? @"sí" : @"NO", txt]];
     [self resetModel:nil];
     BOOL reverted = [BCTitleDesigner draftFor:p0] == nil && ![[[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:_model options:0 error:nil] encoding:NSUTF8StringEncoding] containsString:@"PRUEBA BORRADOR"];
     ok &= reverted; [log addObject:[NSString stringWithFormat:@"volver al original borra el borrador: %@", reverted ? @"sí" : @"NO"]];

@@ -3,6 +3,7 @@
 set -e
 ROOT="${0:A:h}"
 V="$ROOT/../vendor"
+python3 "$ROOT/i18n/check.py"
 SRC="$V/src/obs-studio-33.0.3-sources"
 OUT="${BC_APP_OUT:-$ROOT/build/Boig Caster Pro.app}"
 MAIN="${1:-}"
@@ -16,6 +17,11 @@ ditto "$ROOT/resources/Stingers" "$OUT/Contents/Resources/Stingers"
 ditto "$ROOT/resources/LUTs" "$OUT/Contents/Resources/LUTs"
 rm -rf "$OUT/Contents/Resources/Rotulos"; ditto "$ROOT/resources/Rotulos" "$OUT/Contents/Resources/Rotulos"
 cp "$ROOT/resources/BoigCaster.icns" "$ROOT/resources/grade.effect" "$ROOT/resources/GuestHost.html" "$ROOT/resources/GuestFrames.js" "$ROOT/resources/ReturnHost.html" "$ROOT/resources/ReturnAudio.js" "$ROOT/resources/Web/"* "$OUT/Contents/Resources/"
+cp "$ROOT/i18n/ProEnglish.json" "$OUT/Contents/Resources/"
+for lang in es en; do
+  mkdir -p "$OUT/Contents/Resources/$lang.lproj"
+  cp "$ROOT/i18n/$lang.lproj/InfoPlist.strings" "$OUT/Contents/Resources/$lang.lproj/"
+done
 cp "$ROOT/resources/Info.plist" "$OUT/Contents/Info.plist"
 # Limpieza de voz IA: modelo DeepFilterNet 3 (MIT/Apache).
 cp "$ROOT/thirdparty/deepfilternet/DeepFilterNet3_onnx.tar.gz" "$OUT/Contents/Resources/"

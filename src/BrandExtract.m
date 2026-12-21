@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "BrandExtract.h"
 #import "BrandKit.h"
 #import "BrandDesigns.h"
@@ -351,7 +352,7 @@ static NSString *bcxTempDir(void) {
         @"- redes: @usuario si aparece; si no, vacío. hashtag: #Marca o vacío.\n"
         @"- tipo_titulos y tipo_textos: de la lista; si la marca usa una de ellas, esa.\n"
         @"- esquinas y movimiento según el carácter de la marca (seria → rectas/suave; joven → redondas/energica).";
-    NSMutableString *user = [NSMutableString stringWithFormat:@"Fuente: %@\nTítulo: %@\nDescripción: %@\n", info[@"source"] ?: @"", info[@"title"] ?: @"", info[@"description"] ?: @""];
+    NSMutableString *user = [NSMutableString stringWithFormat:BCTr(@"Fuente: %@\nTítulo: %@\nDescripción: %@\n"), info[@"source"] ?: @"", info[@"title"] ?: @"", info[@"description"] ?: @""];
     [user appendFormat:@"Colores encontrados (de más a menos presentes): %@\nColores con matiz: %@\nFondo de la fuente: %@\n",
         [info[@"colors"] componentsJoinedByString:@", "] ?: @"", [info[@"chroma"] componentsJoinedByString:@", "] ?: @"", [info[@"light"] boolValue] ? @"claro" : @"oscuro"];
     [user appendFormat:@"Tipografías encontradas: %@\n", [info[@"fonts"] componentsJoinedByString:@", "] ?: @"ninguna"];

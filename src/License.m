@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "License.h"
 #import "Engine.h"
 #import "Theme.h"
@@ -61,25 +62,25 @@ static const NSTimeInterval kCheckEvery = 3600;          // revisar cada hora (c
 static NSString *BCLicenseErrorText(NSString *code, NSDictionary *r)
 {
     if ([code isEqual:@"licencia_o_correo_incorrectos"])
-        return @"El correo o la licencia no coinciden. Usa el mismo correo con el que compraste y copia la licencia tal como aparece en tu correo de entrega.";
+        return BCTr(@"El correo o la licencia no coinciden. Usa el mismo correo con el que compraste y copia la licencia tal como aparece en tu correo de entrega.");
     if ([code isEqual:@"licencia_revocada"])
-        return @"Esta licencia ya no está activa (por ejemplo, tras un reembolso). Si crees que es un error, escríbenos y lo revisamos.";
+        return BCTr(@"Esta licencia ya no está activa (por ejemplo, tras un reembolso). Si crees que es un error, escríbenos y lo revisamos.");
     if ([code isEqual:@"limite_equipos"])
-        return @"Esta licencia ya está activada en otro Mac. Cada licencia vale para un solo Mac: libera el otro para activarla en este.";
+        return BCTr(@"Esta licencia ya está activada en otro Mac. Cada licencia vale para un solo Mac: libera el otro para activarla en este.");
     if ([code isEqual:@"prueba_terminada"])
-        return @"Tu prueba gratis ha terminado. Compra tu licencia de por vida con este mismo correo y pulsa Activar: se activa sola, sin reinstalar nada.";
+        return BCTr(@"Tu prueba gratis ha terminado. Compra tu licencia de por vida con este mismo correo y pulsa Activar: se activa sola, sin reinstalar nada.");
     if ([code isEqual:@"prueba_usada"])
-        return @"Este Mac ya ha usado su prueba gratis. Para seguir, compra tu licencia de por vida y actívala aquí.";
+        return BCTr(@"Este Mac ya ha usado su prueba gratis. Para seguir, compra tu licencia de por vida y actívala aquí.");
     if ([code isEqual:@"formato"])
-        return gDJ ? @"La licencia tiene este formato: DJ-XXXX-XXXX-XXXX-XXXX (o BC-XXXX-XXXX-XXXX-XXXX si tienes Boig Caster Pro). Cópiala tal como aparece en tu correo de entrega."
-                   : [NSString stringWithFormat:@"La licencia tiene este formato: %@-XXXX-XXXX-XXXX-XXXX. Cópiala tal como aparece en tu correo de entrega.", kPrefix];
+        return gDJ ? BCTr(@"La licencia tiene este formato: DJ-XXXX-XXXX-XXXX-XXXX (o BC-XXXX-XXXX-XXXX-XXXX si tienes Boig Caster Pro). Cópiala tal como aparece en tu correo de entrega.")
+                   : [NSString stringWithFormat:BCTr(@"La licencia tiene este formato: %@-XXXX-XXXX-XXXX-XXXX. Cópiala tal como aparece en tu correo de entrega."), kPrefix];
     if ([code isEqual:@"correo"])
-        return @"Escribe el correo con el que hiciste la compra.";
+        return BCTr(@"Escribe el correo con el que hiciste la compra.");
     if ([code isEqual:@"firma_invalida"])
-        return @"La respuesta del servidor de licencias no es válida. Inténtalo de nuevo en unos minutos.";
+        return BCTr(@"La respuesta del servidor de licencias no es válida. Inténtalo de nuevo en unos minutos.");
     if ([code isEqual:@"sin_conexion"])
-        return @"No se ha podido conectar con el servidor de licencias. Comprueba tu conexión a internet e inténtalo de nuevo.";
-    return @"No se ha podido completar la activación. Inténtalo de nuevo en unos minutos; si sigue fallando, escríbenos.";
+        return BCTr(@"No se ha podido conectar con el servidor de licencias. Comprueba tu conexión a internet e inténtalo de nuevo.");
+    return BCTr(@"No se ha podido completar la activación. Inténtalo de nuevo en unos minutos; si sigue fallando, escríbenos.");
 }
 
 static NSString *BCNormalizeLicense(NSString *s)
@@ -191,7 +192,7 @@ static NSString *BCNormalizeLicense(NSString *s)
     // DJ: el servidor sabe en qué punto de la prueba está cada licencia (57 $ los 15 primeros días, 147 $ después).
     NSString *lic = gDJ ? BCLicense.shared.licenseKey : nil;
     if (lic.length) return [NSString stringWithFormat:@"%@/comprar?l=%@", BCServer(), [lic stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet]];
-    return gDJ ? kBuyURLDJ : kBuyURLPro;
+    return gDJ ? kBuyURLDJ : (BCUsesEnglish() ? @"https://boigcaster.iahoraquehago.com/en/#precio" : kBuyURLPro);
 }
 - (NSString *)licenseKey { id l = [self storedCertificate][@"lic"]; return [l isKindOfClass:NSString.class] ? l : nil; }
 
@@ -319,9 +320,9 @@ static NSString *BCNormalizeLicense(NSString *s)
 {
     NSAlert *a = [NSAlert new];
     a.alertStyle = NSAlertStyleCritical;
-    a.messageText = [NSString stringWithFormat:@"Esta copia de %@ está modificada o dañada", kProduct];
-    a.informativeText = @"Por seguridad no se puede abrir. Descárgala de nuevo desde tu enlace personal de compra. Si el problema sigue, escríbenos.";
-    [a addButtonWithTitle:@"Salir"];
+    a.messageText = [NSString stringWithFormat:BCTr(@"Esta copia de %@ está modificada o dañada"), kProduct];
+    a.informativeText = BCTr(@"Por seguridad no se puede abrir. Descárgala de nuevo desde tu enlace personal de compra. Si el problema sigue, escríbenos.");
+    [a addButtonWithTitle:BCTr(@"Salir")];
     [a runModal];
     extern BOOL BCQuitConfirmed; BCQuitConfirmed = YES;
     [NSApp terminate:nil];
@@ -404,9 +405,9 @@ static NSString *BCNormalizeLicense(NSString *s)
     NSImageView *icon = [NSImageView imageViewWithImage:NSApp.applicationIconImage];
     [icon.widthAnchor constraintEqualToConstant:56].active = YES;
     [icon.heightAnchor constraintEqualToConstant:56].active = YES;
-    NSTextField *title = [self label:[@"Activa tu " stringByAppendingString:kProduct] size:20 bold:YES];
-    NSTextField *sub = [self label:gDJ ? @"Escribe el correo con el que compraste y tu licencia. Las encontrarás en el correo de entrega y en tu página de acceso. Si tienes Boig Caster Pro, vale tu licencia del Pro."
-                                       : @"Escribe el correo con el que compraste y tu licencia. Las encontrarás en el correo de entrega y en tu página de acceso." size:13 bold:NO];
+    NSTextField *title = [self label:[BCTr(@"Activa tu ") stringByAppendingString:kProduct] size:20 bold:YES];
+    NSTextField *sub = [self label:gDJ ? BCTr(@"Escribe el correo con el que compraste y tu licencia. Las encontrarás en el correo de entrega y en tu página de acceso. Si tienes Boig Caster Pro, vale tu licencia del Pro.")
+                                       : BCTr(@"Escribe el correo con el que compraste y tu licencia. Las encontrarás en el correo de entrega y en tu página de acceso.") size:13 bold:NO];
     sub.textColor = NSColor.secondaryLabelColor;
     NSStackView *head = [NSStackView stackViewWithViews:@[icon, [NSStackView stackViewWithViews:@[title, sub]]]];
     ((NSStackView *)head.views[1]).orientation = NSUserInterfaceLayoutOrientationVertical;
@@ -419,12 +420,12 @@ static NSString *BCNormalizeLicense(NSString *s)
 
     NSDictionary *old = [self storedCertificate];
     self.emailField = [NSTextField textFieldWithString:old[@"email"] ?: ([NSUserDefaults.standardUserDefaults stringForKey:@"BCLicenseLastEmail"] ?: @"")];
-    self.emailField.placeholderString = @"tu@correo.com";
+    self.emailField.placeholderString = BCTr(@"tu@correo.com");
     self.licenseField = [NSTextField textFieldWithString:old[@"lic"] ?: @""];
     self.licenseField.placeholderString = [kPrefix stringByAppendingString:@"-XXXX-XXXX-XXXX-XXXX"];
     self.licenseField.font = [NSFont monospacedSystemFontOfSize:14 weight:NSFontWeightMedium];
     for (NSTextField *f in @[self.emailField, self.licenseField]) f.delegate = self;
-    NSTextField *le = [self label:@"Correo" size:12 bold:YES], *ll = [self label:@"Licencia" size:12 bold:YES];
+    NSTextField *le = [self label:BCTr(@"Correo") size:12 bold:YES], *ll = [self label:BCTr(@"Licencia") size:12 bold:YES];
     [v addArrangedSubview:le]; [v addArrangedSubview:self.emailField];
     [v setCustomSpacing:14 afterView:self.emailField];
     [v addArrangedSubview:ll]; [v addArrangedSubview:self.licenseField];
@@ -444,15 +445,15 @@ static NSString *BCNormalizeLicense(NSString *s)
     [v addArrangedSubview:self.machinesStack];
     [self.machinesStack.widthAnchor constraintEqualToAnchor:v.widthAnchor constant:-56].active = YES;
 
-    NSButton *buy = [NSButton buttonWithTitle:@"¿No tienes licencia?" target:self action:@selector(openBuy:)];
+    NSButton *buy = [NSButton buttonWithTitle:BCTr(@"¿No tienes licencia?") target:self action:@selector(openBuy:)];
     self.buyButton = buy;
-    [self setBuyTitle:@"¿No tienes licencia?"];
+    [self setBuyTitle:BCTr(@"¿No tienes licencia?")];
     self.spinner = [NSProgressIndicator new];
     self.spinner.style = NSProgressIndicatorStyleSpinning;
     self.spinner.controlSize = NSControlSizeSmall;
     self.spinner.displayedWhenStopped = NO;
-    NSButton *quit = [NSButton buttonWithTitle:@"Salir" target:NSApp action:@selector(terminate:)];
-    self.activateButton = [NSButton buttonWithTitle:@"Activar" target:self action:@selector(activate:)];
+    NSButton *quit = [NSButton buttonWithTitle:BCTr(@"Salir") target:NSApp action:@selector(terminate:)];
+    self.activateButton = [NSButton buttonWithTitle:BCTr(@"Activar") target:self action:@selector(activate:)];
     self.activateButton.keyEquivalent = @"\r";
     NSView *flex = [NSView new];
     [flex setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
@@ -472,8 +473,8 @@ static NSString *BCNormalizeLicense(NSString *s)
     self.sheet = w;
     if (old && ![self certIsCurrent:old])
         [self showError:old[@"prueba"] ? BCLicenseErrorText(@"prueba_terminada", nil)
-                                       : @"Tu licencia necesita conectarse a internet para renovarse. Conéctate y pulsa Activar." machines:nil];
-    if (old[@"prueba"]) [self setBuyTitle:@"Comprar mi licencia de por vida"];
+                                       : BCTr(@"Tu licencia necesita conectarse a internet para renovarse. Conéctate y pulsa Activar.") machines:nil];
+    if (old[@"prueba"]) [self setBuyTitle:BCTr(@"Comprar mi licencia de por vida")];
     [self.window makeKeyAndOrderFront:nil];
     [self.window beginSheet:w completionHandler:nil];
 }
@@ -509,7 +510,7 @@ static NSString *BCNormalizeLicense(NSString *s)
     if (!self.window) return;
     if (c[@"prueba"] && [self certIsCurrent:c]) {
         NSInteger d = [self trialDaysLeft:c];
-        self.window.subtitle = [NSString stringWithFormat:@"Prueba gratis · %@ · menú %@ ▸ Mi licencia para comprar", d == 1 ? @"último día" : [NSString stringWithFormat:@"quedan %ld días", (long)d], kProduct];
+        self.window.subtitle = [NSString stringWithFormat:BCTr(@"Prueba gratis · %@ · menú %@ ▸ Mi licencia para comprar"), d == 1 ? BCTr(@"último día") : [NSString stringWithFormat:BCTr(@"quedan %ld días"), (long)d], kProduct];
     } else self.window.subtitle = @"";
 }
 
@@ -523,10 +524,10 @@ static NSString *BCNormalizeLicense(NSString *s)
     [NSUserDefaults.standardUserDefaults setObject:today forKey:BCKey(@"BCAvisoPrueba")];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         NSAlert *a = [NSAlert new];
-        a.messageText = d <= 1 ? @"Hoy es el último día de tu prueba gratis" : [NSString stringWithFormat:@"Te quedan %ld días de prueba gratis", (long)d];
-        a.informativeText = [NSString stringWithFormat:@"Si %@ te convence, compra tu licencia de por vida con este mismo correo (%@). La app se activa sola, sin reinstalar nada ni perder tu configuración.", kProduct, c[@"email"]];
-        [a addButtonWithTitle:@"Comprar ahora"];
-        [a addButtonWithTitle:@"Más tarde"];
+        a.messageText = d <= 1 ? BCTr(@"Hoy es el último día de tu prueba gratis") : [NSString stringWithFormat:BCTr(@"Te quedan %ld días de prueba gratis"), (long)d];
+        a.informativeText = [NSString stringWithFormat:BCTr(@"Si %@ te convence, compra tu licencia de por vida con este mismo correo (%@). La app se activa sola, sin reinstalar nada ni perder tu configuración."), kProduct, c[@"email"]];
+        [a addButtonWithTitle:BCTr(@"Comprar ahora")];
+        [a addButtonWithTitle:BCTr(@"Más tarde")];
         if ([a runModal] == NSAlertFirstButtonReturn) [self openBuy:nil];
     });
 }
@@ -546,14 +547,14 @@ static NSString *BCNormalizeLicense(NSString *s)
     self.machines = [machines isKindOfClass:NSArray.class] ? machines : nil;
     self.machinesStack.hidden = !self.machines.count;
     NSDateFormatter *df = [NSDateFormatter new];
-    df.locale = [NSLocale localeWithLocaleIdentifier:@"es_ES"];
+    df.locale = [NSLocale localeWithLocaleIdentifier:(BCUsesEnglish() ? @"en_US" : @"es_ES")];
     df.dateStyle = NSDateFormatterMediumStyle;
     [self.machines enumerateObjectsUsingBlock:^(NSDictionary *m, NSUInteger i, BOOL *stop) {
         if (![m isKindOfClass:NSDictionary.class]) return;
-        NSString *name = [m[@"nombre"] isKindOfClass:NSString.class] && [m[@"nombre"] length] ? m[@"nombre"] : @"Mac sin nombre";
+        NSString *name = [m[@"nombre"] isKindOfClass:NSString.class] && [m[@"nombre"] length] ? m[@"nombre"] : BCTr(@"Mac sin nombre");
         NSString *seen = [m[@"vista"] isKindOfClass:NSNumber.class] ? [df stringFromDate:[NSDate dateWithTimeIntervalSince1970:[m[@"vista"] doubleValue]]] : @"";
-        NSTextField *l = [self label:seen.length ? [NSString stringWithFormat:@"%@\nÚltimo uso: %@", name, seen] : name size:12.5 bold:NO];
-        NSButton *b = [NSButton buttonWithTitle:@"Liberar este Mac" target:self action:@selector(releaseListed:)];
+        NSTextField *l = [self label:seen.length ? [NSString stringWithFormat:BCTr(@"%@\nÚltimo uso: %@"), name, seen] : name size:12.5 bold:NO];
+        NSButton *b = [NSButton buttonWithTitle:BCTr(@"Liberar este Mac") target:self action:@selector(releaseListed:)];
         b.tag = (NSInteger)i;
         NSView *flex = [NSView new];
         [flex setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
@@ -584,7 +585,7 @@ static NSString *BCNormalizeLicense(NSString *s)
         [self setBusy:NO];
         if (cert) { NSLog(@"[licencia] activada a nombre de %@", cert[@"email"]); [self closeSheet]; return; }
         [self showError:BCLicenseErrorText(error, r) machines:[error isEqual:@"limite_equipos"] ? r[@"equipos"] : nil];
-        if ([@[@"prueba_terminada", @"prueba_usada"] containsObject:error]) [self setBuyTitle:@"Comprar mi licencia de por vida"];
+        if ([@[@"prueba_terminada", @"prueba_usada"] containsObject:error]) [self setBuyTitle:BCTr(@"Comprar mi licencia de por vida")];
     }];
 }
 
@@ -606,7 +607,7 @@ static NSString *BCNormalizeLicense(NSString *s)
 - (void)showLicenseInfo
 {
     NSAlert *a = [NSAlert new];
-    a.messageText = [@"Licencia de " stringByAppendingString:kProduct];
+    a.messageText = [BCTr(@"Licencia de ") stringByAppendingString:kProduct];
     if (self.skip) {
         a.informativeText = @"Modo de pruebas: la comprobación de licencia está desactivada (BC_SKIP_LICENSE=1).";
         [a runModal];
@@ -615,7 +616,7 @@ static NSString *BCNormalizeLicense(NSString *s)
     NSDictionary *c = [self storedCertificate];
     if (!c) { [self presentActivation]; return; }
     NSDateFormatter *df = [NSDateFormatter new];
-    df.locale = [NSLocale localeWithLocaleIdentifier:@"es_ES"];
+    df.locale = [NSLocale localeWithLocaleIdentifier:(BCUsesEnglish() ? @"en_US" : @"es_ES")];
     df.dateStyle = NSDateFormatterLongStyle;
     NSString *who = [c[@"nombre"] isKindOfClass:NSString.class] && [c[@"nombre"] length] ? c[@"nombre"] : c[@"email"];
     NSString *until = [df stringFromDate:[NSDate dateWithTimeIntervalSince1970:[c[@"caduca"] doubleValue]]];
@@ -623,20 +624,20 @@ static NSString *BCNormalizeLicense(NSString *s)
     NSString *state;
     if (trial) {
         NSInteger d = [self trialDaysLeft:c];
-        state = current ? [NSString stringWithFormat:@"Prueba gratis · %@ (hasta el %@).\nCompra con este mismo correo y se convierte en tu licencia de por vida, sin reinstalar nada.",
-                           d == 1 ? @"último día" : [NSString stringWithFormat:@"quedan %ld días", (long)d], until]
-                        : @"Tu prueba gratis ha terminado.";
-        a.messageText = [@"Tu prueba de " stringByAppendingString:kProduct];
+        state = current ? [NSString stringWithFormat:BCTr(@"Prueba gratis · %@ (hasta el %@).\nCompra con este mismo correo y se convierte en tu licencia de por vida, sin reinstalar nada."),
+                           d == 1 ? BCTr(@"último día") : [NSString stringWithFormat:BCTr(@"quedan %ld días"), (long)d], until]
+                        : BCTr(@"Tu prueba gratis ha terminado.");
+        a.messageText = [BCTr(@"Tu prueba de ") stringByAppendingString:kProduct];
     } else {
-        state = current ? @"Licencia de por vida · activada en este Mac."
-                        : @"Licencia de por vida. Conéctate a internet un momento para confirmarla.";
-        a.messageText = [@"Tu licencia de " stringByAppendingString:kProduct];
+        state = current ? BCTr(@"Licencia de por vida · activada en este Mac.")
+                        : BCTr(@"Licencia de por vida. Conéctate a internet un momento para confirmarla.");
+        a.messageText = [BCTr(@"Tu licencia de ") stringByAppendingString:kProduct];
     }
-    a.informativeText = [NSString stringWithFormat:@"%@\n\nA nombre de: %@\nCorreo: %@\nLicencia: %@\nEste Mac: %@",
+    a.informativeText = [NSString stringWithFormat:BCTr(@"%@\n\nA nombre de: %@\nCorreo: %@\nLicencia: %@\nEste Mac: %@"),
                          state, who, c[@"email"], c[@"lic"], BCLicense.machineName];
-    if (trial) [a addButtonWithTitle:@"Comprar licencia de por vida"];
-    [a addButtonWithTitle:@"Cerrar"];
-    [a addButtonWithTitle:@"Desactivar este Mac…"];
+    if (trial) [a addButtonWithTitle:BCTr(@"Comprar licencia de por vida")];
+    [a addButtonWithTitle:BCTr(@"Cerrar")];
+    [a addButtonWithTitle:BCTr(@"Desactivar este Mac…")];
     NSModalResponse resp = [a runModal];
     if (trial && resp == NSAlertFirstButtonReturn) { [self openBuy:nil]; return; }
     if (resp != (trial ? NSAlertThirdButtonReturn : NSAlertSecondButtonReturn)) return;
@@ -647,22 +648,22 @@ static NSString *BCNormalizeLicense(NSString *s)
 {
     if ([self busyOnAir]) {
         NSAlert *b = [NSAlert new];
-        b.messageText = @"Ahora no se puede desactivar";
-        b.informativeText = @"Termina la grabación o la emisión antes de desactivar este Mac.";
+        b.messageText = BCTr(@"Ahora no se puede desactivar");
+        b.informativeText = BCTr(@"Termina la grabación o la emisión antes de desactivar este Mac.");
         [b runModal];
         return;
     }
     NSAlert *q = [NSAlert new];
-    q.messageText = @"¿Desactivar este Mac?";
-    q.informativeText = [NSString stringWithFormat:@"Liberarás una de las activaciones de tu licencia para usarla en otro Mac. Para volver a usar %@ aquí tendrás que escribir de nuevo tu correo y tu licencia.", kProduct];
-    [q addButtonWithTitle:@"Desactivar"];
-    [q addButtonWithTitle:@"Cancelar"];
+    q.messageText = BCTr(@"¿Desactivar este Mac?");
+    q.informativeText = [NSString stringWithFormat:BCTr(@"Liberarás una de las activaciones de tu licencia para usarla en otro Mac. Para volver a usar %@ aquí tendrás que escribir de nuevo tu correo y tu licencia."), kProduct];
+    [q addButtonWithTitle:BCTr(@"Desactivar")];
+    [q addButtonWithTitle:BCTr(@"Cancelar")];
     q.buttons.firstObject.hasDestructiveAction = YES;
     if ([q runModal] != NSAlertFirstButtonReturn) return;
     [self releaseMachine:BCLicense.machineID license:c[@"lic"] email:c[@"email"] completion:^(BOOL ok, NSString *error) {
         if (!ok) {
             NSAlert *e = [NSAlert new];
-            e.messageText = @"No se ha podido desactivar";
+            e.messageText = BCTr(@"No se ha podido desactivar");
             e.informativeText = BCLicenseErrorText(error ?: @"sin_conexion", nil);
             [e runModal];
             return;
@@ -719,10 +720,10 @@ static id BCWait(void (^start)(void (^finish)(id)))
     check(![L certIsCurrent:[L storedCertificate]], @"sin certificado al principio");
     NSDictionary *r = act(lic, email, nil, YES);
     NSDictionary *c = [r[@"cert"] isKindOfClass:NSDictionary.class] ? r[@"cert"] : nil;
-    check(c != nil, [NSString stringWithFormat:@"activación en este Mac (%@)", r[@"error"]]);
+    check(c != nil, [NSString stringWithFormat:BCTr(@"activación en este Mac (%@)"), r[@"error"]]);
     check([[L storedCertificate][@"lic"] isEqual:lic] && L.valid, @"certificado guardado, firma Ed25519 correcta y vigente");
     double days = ([c[@"caduca"] doubleValue] - NSDate.date.timeIntervalSince1970) / 86400;
-    check(days > 29 && days <= 30.01, [NSString stringWithFormat:@"caduca en %.1f días a nombre de %@", days, c[@"nombre"]]);
+    check(days > 29 && days <= 30.01, [NSString stringWithFormat:BCTr(@"caduca en %.1f días a nombre de %@"), days, c[@"nombre"]]);
 
     // Manipulación: cambiar un byte de los datos o de la firma invalida el certificado.
     NSString *datos = r[@"r"][@"datos"], *firma = r[@"r"][@"firma"];

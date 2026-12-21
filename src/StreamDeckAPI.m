@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "StreamDeckAPI.h"
 #import "Engine.h"
 #import "Shortcuts.h"
@@ -69,7 +70,7 @@ static NSString *const kEnabled = @"BCDeckEnabled", *const kPort = @"BCDeckPort"
     nw_listener_set_state_changed_handler(l, ^(nw_listener_state_t st, nw_error_t err) {
         BCDeckAPI *me = ws; if (!me || me->_listener != wl) return;
         if (st == nw_listener_state_ready) { me->_status = [NSString stringWithFormat:@"Escuchando en %@", me.baseURL]; MRLog(@"API Stream Deck: %@", me.baseURL); }
-        if (st == nw_listener_state_failed) { me->_status = [NSString stringWithFormat:@"El puerto %ld está ocupado: elige otro", (long)me.port]; nw_listener_cancel(wl); me->_listener = nil; }
+        if (st == nw_listener_state_failed) { me->_status = [NSString stringWithFormat:BCTr(@"El puerto %ld está ocupado: elige otro"), (long)me.port]; nw_listener_cancel(wl); me->_listener = nil; }
         [me refreshPanel];
     });
     nw_listener_set_new_connection_handler(l, ^(nw_connection_t c) { BCDeckAPI *me = ws; if (!me || me->_clients.count > 32) { nw_connection_cancel(c); return; } [me accept:c]; });
@@ -134,7 +135,7 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
         NSString *name = q[@"nombre"] ?: q[@"name"];
         if (!name.length) return bad(@"Indica «nombre» (consulta /api/acciones).");
         NSString *match = nil; for (NSString *a in self.allActions) if ([a caseInsensitiveCompare:name] == NSOrderedSame) match = a;
-        if (!match) return bad([NSString stringWithFormat:@"Acción desconocida: %@", name]);
+        if (!match) return bad([NSString stringWithFormat:BCTr(@"Acción desconocida: %@"), name]);
         if (!self.perform) return bad(@"La mesa aún no está lista.");
         self.perform(match); return okMsg(match);
     }
@@ -189,28 +190,28 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
 }
 - (void)buildPanel {
     NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 820, 620) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
-    w.title = @"Stream Deck y Companion"; w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; w.minSize = NSMakeSize(700, 480); [w center];
+    w.title = BCTr(@"Stream Deck y Companion"); w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; w.minSize = NSMakeSize(700, 480); [w center];
     NSView *v = w.contentView;
-    _enabled = [NSButton checkboxWithTitle:@"Activar la API de control" target:self action:@selector(settingsChanged:)]; _enabled.frame = NSMakeRect(16, 584, 220, 22); [v addSubview:_enabled];
-    _lan = [NSButton checkboxWithTitle:@"Permitir desde la red local (Companion en otro equipo)" target:self action:@selector(settingsChanged:)]; _lan.frame = NSMakeRect(240, 584, 380, 22); [v addSubview:_lan];
-    NSTextField *l = [NSTextField labelWithString:@"Puerto"]; l.frame = NSMakeRect(640, 586, 50, 18); [v addSubview:l];
+    _enabled = [NSButton checkboxWithTitle:BCTr(@"Activar la API de control") target:self action:@selector(settingsChanged:)]; _enabled.frame = NSMakeRect(16, 584, 220, 22); [v addSubview:_enabled];
+    _lan = [NSButton checkboxWithTitle:BCTr(@"Permitir desde la red local (Companion en otro equipo)") target:self action:@selector(settingsChanged:)]; _lan.frame = NSMakeRect(240, 584, 380, 22); [v addSubview:_lan];
+    NSTextField *l = [NSTextField labelWithString:BCTr(@"Puerto")]; l.frame = NSMakeRect(640, 586, 50, 18); [v addSubview:l];
     _port = [NSTextField textFieldWithString:@""]; _port.frame = NSMakeRect(690, 582, 70, 24); _port.target = self; _port.action = @selector(settingsChanged:); [v addSubview:_port];
     for (NSView *x in @[_enabled, _lan, l, _port]) x.autoresizingMask = NSViewMinYMargin;
     _statusField = [NSTextField labelWithString:@""]; _statusField.frame = NSMakeRect(16, 556, 500, 20); _statusField.autoresizingMask = NSViewMinYMargin; [v addSubview:_statusField];
-    l = [NSTextField labelWithString:@"Clave"]; l.frame = NSMakeRect(530, 558, 40, 18); l.autoresizingMask = NSViewMinYMargin | NSViewMinXMargin; [v addSubview:l];
+    l = [NSTextField labelWithString:BCTr(@"Clave")]; l.frame = NSMakeRect(530, 558, 40, 18); l.autoresizingMask = NSViewMinYMargin | NSViewMinXMargin; [v addSubview:l];
     _keyField = [NSTextField labelWithString:@""]; _keyField.selectable = YES; _keyField.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
     _keyField.frame = NSMakeRect(572, 558, 150, 18); _keyField.autoresizingMask = NSViewMinYMargin | NSViewMinXMargin; [v addSubview:_keyField];
-    NSButton *nk = [NSButton buttonWithTitle:@"Nueva clave" target:self action:@selector(newKey:)]; nk.frame = NSMakeRect(722, 550, 90, 30); nk.autoresizingMask = NSViewMinYMargin | NSViewMinXMargin; [v addSubview:nk];
+    NSButton *nk = [NSButton buttonWithTitle:BCTr(@"Nueva clave") target:self action:@selector(newKey:)]; nk.frame = NSMakeRect(722, 550, 90, 30); nk.autoresizingMask = NSViewMinYMargin | NSViewMinXMargin; [v addSubview:nk];
     NSScrollView *sv = [[NSScrollView alloc] initWithFrame:NSMakeRect(16, 96, 788, 448)]; sv.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable; sv.hasVerticalScroller = YES; sv.borderType = NSBezelBorder;
     _table = [[NSTableView alloc] initWithFrame:sv.bounds]; _table.usesAlternatingRowBackgroundColors = YES; _table.rowHeight = 22; _table.dataSource = self; _table.delegate = self;
     _table.doubleAction = @selector(copyRow:); _table.target = self;
-    NSTableColumn *c1 = [[NSTableColumn alloc] initWithIdentifier:@"t"]; c1.title = @"Botón"; c1.width = 250;
-    NSTableColumn *c2 = [[NSTableColumn alloc] initWithIdentifier:@"u"]; c2.title = @"URL (doble clic para copiar)"; c2.width = 520;
+    NSTableColumn *c1 = [[NSTableColumn alloc] initWithIdentifier:@"t"]; c1.title = BCTr(@"Botón"); c1.width = 250;
+    NSTableColumn *c2 = [[NSTableColumn alloc] initWithIdentifier:@"u"]; c2.title = BCTr(@"URL (doble clic para copiar)"); c2.width = 520;
     [_table addTableColumn:c1]; [_table addTableColumn:c2]; sv.documentView = _table; [v addSubview:sv];
-    NSButton *cp = [NSButton buttonWithTitle:@"Copiar URL" target:self action:@selector(copyRow:)]; cp.frame = NSMakeRect(10, 56, 130, 32); [v addSubview:cp];
-    NSButton *test = [NSButton buttonWithTitle:@"Probar" target:self action:@selector(testRow:)]; test.frame = NSMakeRect(144, 56, 100, 32); test.toolTip = @"Ejecuta la URL seleccionada, como si la pulsaras en la Stream Deck"; [v addSubview:test];
-    NSButton *all = [NSButton buttonWithTitle:@"Copiar todas (texto)" target:self action:@selector(copyAll:)]; all.frame = NSMakeRect(248, 56, 170, 32); [v addSubview:all];
-    _hint = [NSTextField wrappingLabelWithString:@"Stream Deck: añade la acción «Sitio web» (Sistema), pega la URL y marca «Acceder en segundo plano» (GET). Companion: módulo «Generic HTTP», acción «GET», con la misma URL. Las URLs llevan tu clave: no las compartas."];
+    NSButton *cp = [NSButton buttonWithTitle:BCTr(@"Copiar URL") target:self action:@selector(copyRow:)]; cp.frame = NSMakeRect(10, 56, 130, 32); [v addSubview:cp];
+    NSButton *test = [NSButton buttonWithTitle:BCTr(@"Probar") target:self action:@selector(testRow:)]; test.frame = NSMakeRect(144, 56, 100, 32); test.toolTip = BCTr(@"Ejecuta la URL seleccionada, como si la pulsaras en la Stream Deck"); [v addSubview:test];
+    NSButton *all = [NSButton buttonWithTitle:BCTr(@"Copiar todas (texto)") target:self action:@selector(copyAll:)]; all.frame = NSMakeRect(248, 56, 170, 32); [v addSubview:all];
+    _hint = [NSTextField wrappingLabelWithString:BCTr(@"Stream Deck: añade la acción «Sitio web» (Sistema), pega la URL y marca «Acceder en segundo plano» (GET). Companion: módulo «Generic HTTP», acción «GET», con la misma URL. Las URLs llevan tu clave: no las compartas.")];
     _hint.frame = NSMakeRect(16, 8, 788, 44); _hint.textColor = NSColor.secondaryLabelColor; _hint.autoresizingMask = NSViewWidthSizable; [v addSubview:_hint];
     _panel = w;
 }
@@ -247,7 +248,7 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
 - (void)copyAll:(id)s {
     NSMutableString *o = [NSMutableString string]; for (NSArray *r in _rows) [o appendFormat:@"%@\t%@\n", r[0], [self urlFor:r[1]]];
     [NSPasteboard.generalPasteboard clearContents]; [NSPasteboard.generalPasteboard setString:o forType:NSPasteboardTypeString];
-    _statusField.stringValue = @"Copiadas todas las URLs (botón y URL separados por tabulador).";
+    _statusField.stringValue = BCTr(@"Copiadas todas las URLs (botón y URL separados por tabulador).");
 }
 - (void)testRow:(id)s {
     NSInteger r = _table.selectedRow; if (r < 0) return;
@@ -266,8 +267,8 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
     [self start];
 }
 - (void)newKey:(id)s {
-    NSAlert *a = [NSAlert new]; a.messageText = @"¿Crear una clave nueva?"; a.informativeText = @"Los botones que ya tengas configurados dejarán de funcionar hasta que pegues las URLs nuevas.";
-    [a addButtonWithTitle:@"Crear clave nueva"]; [a addButtonWithTitle:@"Cancelar"];
+    NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"¿Crear una clave nueva?"); a.informativeText = BCTr(@"Los botones que ya tengas configurados dejarán de funcionar hasta que pegues las URLs nuevas.");
+    [a addButtonWithTitle:BCTr(@"Crear clave nueva")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     [a beginSheetModalForWindow:_panel completionHandler:^(NSModalResponse r) {
         if (r != NSAlertFirstButtonReturn) return;
         [NSUserDefaults.standardUserDefaults removeObjectForKey:kKey]; [self refreshPanel];

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Motion.h"
 #import <CoreText/CoreText.h>
 #import <ImageIO/ImageIO.h>
@@ -130,7 +131,7 @@ typedef struct { double dx, dy, sx, sy, ax, ay, rot, alpha; CGRect clip; BOOL hi
         NSMutableArray *list = [NSMutableArray array];
         for (NSDictionary *a in model[phase]) {
             if (![@[@"fly", @"fade", @"reveal", @"expand", @"zoom", @"zoomFade", @"rotate", @"none", @"hidden", @"spin", @"slide", @"pulse"] containsObject:a[@"type"]]) {
-                NSString *u = [NSString stringWithFormat:@"animación %@", a[@"type"]]; if (![_unsupported containsObject:u]) [_unsupported addObject:u]; continue;
+                NSString *u = [NSString stringWithFormat:BCTr(@"animación %@"), a[@"type"]]; if (![_unsupported containsObject:u]) [_unsupported addObject:u]; continue;
             }
             if (_byName[a[@"target"]]) [list addObject:a];
         }
@@ -786,7 +787,7 @@ static NSDictionary *gtNode(NSXMLElement *e, BCMap map, NSMutableSet *unsupporte
         for (NSXMLNode *an in child(e, @"Storyboard.Animations").children) {
             if (![an isKindOfClass:NSXMLElement.class]) continue;
             NSXMLElement *a = (NSXMLElement *)an; NSString *type = animTypes[a.name];
-            if (!type) { [unsupported addObject:[NSString stringWithFormat:@"animación %@", a.name]]; continue; }
+            if (!type) { [unsupported addObject:[NSString stringWithFormat:BCTr(@"animación %@"), a.name]]; continue; }
             NSMutableDictionary *d = [@{@"type": type, @"target": attr(a, @"Object") ?: @""} mutableCopy];
             if (attr(a, @"Delay")) d[@"delay"] = @(attr(a, @"Delay").doubleValue);
             d[@"duration"] = @(attr(a, @"Duration") ? attr(a, @"Duration").doubleValue : .5);

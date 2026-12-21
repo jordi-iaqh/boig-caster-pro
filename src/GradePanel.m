@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Grade.h"
 
 @interface BCWheel : NSControl
@@ -61,15 +62,15 @@
     if(!(self=[super initWithFrame:NSMakeRect(10,48,523,460)]))return nil;
     _input=input;_controls=[NSMutableDictionary new];
     MRVideoView *preview=[[MRVideoView alloc] initWithFrame:NSMakeRect(4,4,201,113)];preview.mode=MRVideoViewInput;preview.input=input;[self addSubview:preview];
-    [self label:@"LUT de la entrada · orden de aplicación" frame:NSMakeRect(218,0,305,20)].font=[NSFont boldSystemFontOfSize:14];
+    [self label:BCTr(@"LUT de la entrada · orden de aplicación") frame:NSMakeRect(218,0,305,20)].font=[NSFont boldSystemFontOfSize:14];
     _stack=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(216,23,302,26) pullsDown:NO];
     _stack.target=self;_stack.action=@selector(syncCube);[self addSubview:_stack];
     [self button:@"Añadir .cube…" action:@selector(choose:) frame:NSMakeRect(215,51,133,28)];
     _remove=[self button:@"Quitar" action:@selector(remove:) frame:NSMakeRect(350,51,78,28)];
-    _earlier=[self button:@"↑" action:@selector(move:) frame:NSMakeRect(430,51,40,28)];_earlier.tag=-1;_earlier.toolTip=@"Aplicar antes";
-    _later=[self button:@"↓" action:@selector(move:) frame:NSMakeRect(472,51,40,28)];_later.tag=1;_later.toolTip=@"Aplicar después";
-    _enable=[NSButton checkboxWithTitle:@"Activar LUT seleccionada" target:self action:@selector(enable:)];_enable.frame=NSMakeRect(220,87,285,22);[self addSubview:_enable];
-    [self label:@"Intensidad" frame:NSMakeRect(6,132,90,20)];
+    _earlier=[self button:@"↑" action:@selector(move:) frame:NSMakeRect(430,51,40,28)];_earlier.tag=-1;_earlier.toolTip=BCTr(@"Aplicar antes");
+    _later=[self button:@"↓" action:@selector(move:) frame:NSMakeRect(472,51,40,28)];_later.tag=1;_later.toolTip=BCTr(@"Aplicar después");
+    _enable=[NSButton checkboxWithTitle:BCTr(@"Activar LUT seleccionada") target:self action:@selector(enable:)];_enable.frame=NSMakeRect(220,87,285,22);[self addSubview:_enable];
+    [self label:BCTr(@"Intensidad") frame:NSMakeRect(6,132,90,20)];
     _amount=[NSSlider sliderWithValue:1 minValue:0 maxValue:1 target:self action:@selector(amount:)];_amount.frame=NSMakeRect(96,131,348,23);[self addSubview:_amount];
     _percent=[self label:@"" frame:NSMakeRect(450,132,68,22)];
     obs_source_t *wheel=obs_source_get_filter_by_name(input.source,"BC boig_wheels");
@@ -80,11 +81,11 @@
         NSTextField *title=[self label:names[n] frame:NSMakeRect(x,173,165,22)];title.alignment=NSTextAlignmentCenter;title.font=[NSFont boldSystemFontOfSize:13];
         BCWheel *w=[[BCWheel alloc] initWithFrame:NSMakeRect(x+16,195,137,137)];w.target=self;w.action=@selector(bandChanged:);w.identifier=band;w.toolTip=names[n];[self addSubview:w];_controls[band]=w;
         NSString *l=[band stringByAppendingString:@"L"];NSSlider *level=[NSSlider sliderWithValue:s?obs_data_get_double(s,l.UTF8String):0 minValue:-1 maxValue:1 target:self action:@selector(bandChanged:)];
-        level.identifier=l;level.frame=NSMakeRect(x+12,337,145,22);level.toolTip=@"Luminancia";[self addSubview:level];_controls[l]=level;
+        level.identifier=l;level.frame=NSMakeRect(x+12,337,145,22);level.toolTip=BCTr(@"Luminancia");[self addSubview:level];_controls[l]=level;
         if(s)w.balance=NSMakePoint(obs_data_get_double(s,[band stringByAppendingString:@"X"].UTF8String),obs_data_get_double(s,[band stringByAppendingString:@"Y"].UTF8String));
     }
     obs_data_release(s);obs_source_release(wheel);
-    [self label:@"Arrastra el punto para ajustar el color. Los deslizadores cambian la luminancia." frame:NSMakeRect(6,372,515,20)].font=[NSFont systemFontOfSize:12];
+    [self label:BCTr(@"Arrastra el punto para ajustar el color. Los deslizadores cambian la luminancia.") frame:NSMakeRect(6,372,515,20)].font=[NSFont systemFontOfSize:12];
     [self button:@"Centrar las tres ruedas" action:@selector(reset:) frame:NSMakeRect(0,397,195,28)];
     _status=[self label:@"" frame:NSMakeRect(3,430,516,28)];[self syncCube];return self;
 }
@@ -103,7 +104,7 @@
         _stack.lastItem.representedObject=key;_stack.lastItem.toolTip=path;
         obs_data_release(s);obs_source_release(f);
     }
-    if(!keys.count)[_stack addItemWithTitle:@"Ninguna LUT"];
+    if(!keys.count)[_stack addItemWithTitle:BCTr(@"Ninguna LUT")];
     NSInteger index=selected?[keys indexOfObject:selected]:NSNotFound;
     [_stack selectItemAtIndex:index==NSNotFound?0:index];
     obs_source_t *f=[self selectedFilter];obs_data_t *s=f?obs_source_get_settings(f):NULL;

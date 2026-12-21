@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Updater.h"
 #import "License.h"
 
@@ -28,6 +29,7 @@
     NSString *s = lic.length ? [NSString stringWithFormat:@"%@/actualizar?l=%@", BCLicense.serverURL,
                                 [lic stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet]]
                              : BCLicense.buyURL;
+    if (lic.length && !BCLicense.isDJCaster) s = [s stringByAppendingString:BCUsesEnglish() ? @"&lang=en" : @"&lang=es"];
     return [NSURL URLWithString:s];
 }
 
@@ -42,7 +44,7 @@
         dispatch_async(dispatch_get_main_queue(), ^{
             if (v) {
                 self.available = [BCUpdater version:v isNewerThan:BCUpdater.current] ? v : nil;
-                self.menuItem.title = self.available ? [NSString stringWithFormat:@"⬆︎ Actualizar a la versión %@…", self.available] : @"Buscar actualizaciones…";
+                self.menuItem.title = self.available ? [NSString stringWithFormat:BCTr(@"⬆︎ Actualizar a la versión %@…"), self.available] : BCTr(@"Buscar actualizaciones…");
             }
             if (done) done(v);
         });
@@ -72,17 +74,17 @@
     [NSApp activateIgnoringOtherApps:YES];
     NSAlert *a = [NSAlert new];
     if (self.available) {
-        a.messageText = [NSString stringWithFormat:@"Hay una versión nueva de %@: %@", BCLicense.productName, self.available];
-        a.informativeText = [NSString stringWithFormat:@"Tienes la %@. Descárgala desde tu página personal, abre el archivo descargado y arrastra %@ a Aplicaciones (elige Reemplazar). Tu licencia y tus ajustes se conservan.", BCUpdater.current, BCLicense.productName];
-        [a addButtonWithTitle:@"Descargar"]; [a addButtonWithTitle:@"Más tarde"];
+        a.messageText = [NSString stringWithFormat:BCTr(@"Hay una versión nueva de %@: %@"), BCLicense.productName, self.available];
+        a.informativeText = [NSString stringWithFormat:BCTr(@"Tienes la %@. Descárgala desde tu página personal, abre el archivo descargado y arrastra %@ a Aplicaciones (elige Reemplazar). Tu licencia y tus ajustes se conservan."), BCUpdater.current, BCLicense.productName];
+        [a addButtonWithTitle:BCTr(@"Descargar")]; [a addButtonWithTitle:BCTr(@"Más tarde")];
         if ([a runModal] == NSAlertFirstButtonReturn) [NSWorkspace.sharedWorkspace openURL:self.downloadURL];
     } else if (latest) {
-        a.messageText = @"Tienes la última versión";
-        a.informativeText = [NSString stringWithFormat:@"%@ %@ está al día.", BCLicense.productName, BCUpdater.current];
+        a.messageText = BCTr(@"Tienes la última versión");
+        a.informativeText = [NSString stringWithFormat:BCTr(@"%@ %@ está al día."), BCLicense.productName, BCUpdater.current];
         [a runModal];
     } else {
-        a.messageText = @"No se pudo comprobar";
-        a.informativeText = @"Revisa tu conexión a internet y vuelve a intentarlo.";
+        a.messageText = BCTr(@"No se pudo comprobar");
+        a.informativeText = BCTr(@"Revisa tu conexión a internet y vuelve a intentarlo.");
         [a runModal];
     }
 }

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "MCPRelay.h"
 #import "MCPServer.h"
 #import "Engine.h"
@@ -193,7 +194,7 @@ static NSString *randomToken(NSUInteger bytes) {
 + (void)showConnectDialog {
     BCMCPRelay *r = self.shared;
     NSAlert *al = [NSAlert new];
-    al.messageText = @"Conectar con ChatGPT";
+    al.messageText = BCTr(@"Conectar con ChatGPT");
     NSString *state = r.enabled ? [NSString stringWithFormat:@"Estado: %@", r.status] : @"Estado: desactivado";
     al.informativeText = [NSString stringWithFormat:@"%@\n\n"
         @"ChatGPT podrá ver y manejar la mesa a través de un puente seguro en internet. Tu Mac no abre ningún puerto: es la app la que se conecta al puente.\n\n"
@@ -205,19 +206,19 @@ static NSString *randomToken(NSUInteger bytes) {
     al.accessoryView = field;
     [al addButtonWithTitle:r.enabled ? @"Copiar enlace" : @"Activar y copiar enlace"];
     [al addButtonWithTitle:r.enabled ? @"Desactivar" : @"Cerrar"];
-    if (r.enabled) [al addButtonWithTitle:@"Nuevo enlace"];
-    [al addButtonWithTitle:@"Cerrar"];
+    if (r.enabled) [al addButtonWithTitle:BCTr(@"Nuevo enlace")];
+    [al addButtonWithTitle:BCTr(@"Cerrar")];
     NSModalResponse res = [al runModal];
     if (res == NSAlertFirstButtonReturn) {
         if (!r.enabled) [r setEnabled:YES];
         NSString *u = r.chatGPTURL; if (!u) return;
         [NSPasteboard.generalPasteboard clearContents]; [NSPasteboard.generalPasteboard setString:u forType:NSPasteboardTypeString];
-        NSAlert *ok = [NSAlert new]; ok.messageText = @"Enlace copiado";
-        ok.informativeText = @"Pégalo en ChatGPT como «URL del servidor MCP» del conector (Modo de desarrollador). Deja Boig Caster Pro abierto mientras lo uses."; [ok runModal];
+        NSAlert *ok = [NSAlert new]; ok.messageText = BCTr(@"Enlace copiado");
+        ok.informativeText = BCTr(@"Pégalo en ChatGPT como «URL del servidor MCP» del conector (Modo de desarrollador). Deja Boig Caster Pro abierto mientras lo uses."); [ok runModal];
     } else if (res == NSAlertSecondButtonReturn && r.enabled) [r setEnabled:NO];
     else if (res == NSAlertThirdButtonReturn && r.enabled) {
-        NSAlert *sure = [NSAlert new]; sure.messageText = @"¿Crear un enlace nuevo?";
-        sure.informativeText = @"El enlace actual dejará de funcionar y tendrás que pegar el nuevo en ChatGPT."; [sure addButtonWithTitle:@"Crear enlace nuevo"]; [sure addButtonWithTitle:@"Cancelar"];
+        NSAlert *sure = [NSAlert new]; sure.messageText = BCTr(@"¿Crear un enlace nuevo?");
+        sure.informativeText = BCTr(@"El enlace actual dejará de funcionar y tendrás que pegar el nuevo en ChatGPT."); [sure addButtonWithTitle:BCTr(@"Crear enlace nuevo")]; [sure addButtonWithTitle:BCTr(@"Cancelar")];
         if ([sure runModal] == NSAlertFirstButtonReturn) { [r newLink]; [self showConnectDialog]; }
     }
 }

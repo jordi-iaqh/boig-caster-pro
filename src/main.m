@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "BrandKitWindow.h"
 #import "CameraExtension.h"
 #import "License.h"
@@ -2104,6 +2105,17 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
 int main(int argc, const char *argv[])
 {
     @autoreleasepool {
+#ifndef BC_RELEASE
+        if (argc > 2 && !strcmp(argv[1], "--selftest-language")) {
+            BOOL en = !strcmp(argv[2], "en");
+            if (BCUsesEnglish() != en) return 1;
+            if (![BCTr(@"Archivo") isEqual:(en ? @"File" : @"Archivo")]) return 2;
+            if (![BCTr(@"Mezclar canales a mono") isEqual:(en ? @"Mix channels to mono" : @"Mezclar canales a mono")]) return 3;
+            if (![BCTr(@"¿Desactivar este Mac?") isEqual:(en ? @"Deactivate this Mac?" : @"¿Desactivar este Mac?")]) return 4;
+            puts(en ? "OK EN" : "OK ES");
+            return 0;
+        }
+#endif
         NSApplication *app = [NSApplication sharedApplication];
         BCThemeInstall();   // apariencia oscura y tema de DJ Caster en todas las ventanas y menús
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];

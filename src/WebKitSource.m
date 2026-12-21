@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Navegador completo con el motor de Safari: cada fuente "bc_webkit" tiene sus pestañas (WKWebView)
 // en una ventana fuera de la pantalla; un temporizador copia la imagen de la pestaña activa a una textura.
 // La sesión (cookies, inicios de sesión) queda en el almacén persistente de WebKit de la app.
@@ -371,12 +372,12 @@ static WKWebViewConfiguration *baseConfig(void) {
     NSAlert *a = [NSAlert new]; a.messageText = v.title ?: @"Página web"; a.informativeText = m; [a runModal]; h();
 }
 - (void)webView:(WKWebView *)v runJavaScriptConfirmPanelWithMessage:(NSString *)m initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(BOOL))h {
-    NSAlert *a = [NSAlert new]; a.messageText = v.title ?: @"Página web"; a.informativeText = m; [a addButtonWithTitle:@"Aceptar"]; [a addButtonWithTitle:@"Cancelar"];
+    NSAlert *a = [NSAlert new]; a.messageText = v.title ?: @"Página web"; a.informativeText = m; [a addButtonWithTitle:BCTr(@"Aceptar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     h([a runModal] == NSAlertFirstButtonReturn);
 }
 - (void)webView:(WKWebView *)v runJavaScriptTextInputPanelWithPrompt:(NSString *)p defaultText:(NSString *)t initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(NSString *))h {
     NSAlert *a = [NSAlert new]; a.messageText = p; NSTextField *tf = [NSTextField textFieldWithString:t ?: @""]; tf.frame = NSMakeRect(0, 0, 280, 24); a.accessoryView = tf;
-    [a addButtonWithTitle:@"Aceptar"]; [a addButtonWithTitle:@"Cancelar"];
+    [a addButtonWithTitle:BCTr(@"Aceptar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     h([a runModal] == NSAlertFirstButtonReturn ? tf.stringValue : nil);
 }
 - (void)webView:(WKWebView *)v runOpenPanelWithParameters:(WKOpenPanelParameters *)p initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(NSArray<NSURL *> *))h {

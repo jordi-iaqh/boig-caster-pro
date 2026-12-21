@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Slides.h"
 #import <PDFKit/PDFKit.h>
 #import <ImageIO/ImageIO.h>
@@ -100,7 +101,7 @@ static NSString *exportWithKeynote(NSString *src, NSString *pdf, NSString **err)
     if (t.terminationStatus != 0 || ![NSFileManager.defaultManager fileExistsAtPath:pdf]) {
         NSString *m = [[NSString alloc] initWithData:[ep.fileHandleForReading readDataToEndOfFile] encoding:NSUTF8StringEncoding];
         *err = [m containsString:@"-1743"] ? @"macOS no deja a Boig Caster Pro usar Keynote: actívalo en Ajustes del Sistema → Privacidad y seguridad → Automatización."
-                                           : [NSString stringWithFormat:@"Keynote no pudo convertir «%@». Expórtala a PDF y cárgala de nuevo.", src.lastPathComponent];
+                                           : [NSString stringWithFormat:BCTr(@"Keynote no pudo convertir «%@». Expórtala a PDF y cárgala de nuevo."), src.lastPathComponent];
         return nil;
     }
     return pdf;
@@ -134,7 +135,7 @@ void BCSlidesImport(NSArray<NSString *> *paths, NSString *name, void (^progress)
             }
             if (pdf) {
                 PDFDocument *doc = [[PDFDocument alloc] initWithURL:[NSURL fileURLWithPath:pdf]];
-                if (!doc.pageCount) { err = [NSString stringWithFormat:@"No se pudo leer «%@» (¿PDF protegido?).", p.lastPathComponent]; break; }
+                if (!doc.pageCount) { err = [NSString stringWithFormat:BCTr(@"No se pudo leer «%@» (¿PDF protegido?)."), p.lastPathComponent]; break; }
                 for (NSUInteger i = 0; i < doc.pageCount; i++) {
                     say([NSString stringWithFormat:@"Preparando diapositiva %lu de %lu…", (unsigned long)i + 1, (unsigned long)doc.pageCount]);
                     NSString *dst = next(); if (renderPage([doc pageAtIndex:i], dst)) [out addObject:dst];

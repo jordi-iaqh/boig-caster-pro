@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "AudioMatrix.h"
 #import "BusOutputs.h"
 
@@ -21,7 +22,7 @@
         styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable|NSWindowStyleMaskMiniaturizable
         backing:NSBackingStoreBuffered defer:NO];
     if (!(self=[super initWithWindow:w])) return nil;
-    w.title=@"Gestor de buses y canales de audio";w.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    w.title=BCTr(@"Gestor de buses y canales de audio");w.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     w.releasedWhenClosed=NO;w.contentMinSize=NSMakeSize(1000,240);
     // Ventana de herramienta: siempre delante de la mesa y del panel de la entrada (también flotante).
     w.level=NSFloatingWindowLevel; w.hidesOnDeactivate=YES; w.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
@@ -76,7 +77,7 @@
     BOOL on=b.state==NSControlStateValueOn;
     if(b.tag<5) {
         NSUInteger bit=1u<<(b.tag-1),mask=BCChannelMask(i.audioSource);
-        if(!BCSetChannelMask(i.audioSource,on?(mask|bit):(mask&~bit))) { _state=nil; [self refresh]; _note.stringValue=@"No se pudo aplicar el mapeo de canales.";return; }
+        if(!BCSetChannelMask(i.audioSource,on?(mask|bit):(mask&~bit))) { _state=nil; [self refresh]; _note.stringValue=BCTr(@"No se pudo aplicar el mapeo de canales.");return; }
     } else if(b.tag==11) {
         i.monitorWhenIdle=on; [MREngine.shared refreshMonitoring];
     } else {

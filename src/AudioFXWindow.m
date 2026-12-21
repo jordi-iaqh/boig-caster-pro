@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Ventana del procesador de audio de una entrada.
 #import "AudioFX.h"
 #import "VoiceClean.h"
@@ -207,17 +208,17 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
 - (void)build {
     _content=self.window.contentView; CGFloat W=980;
     // ── Ecualizador
-    [self card:NSMakeRect(14,346,W-28,340) title:@"Ecualizador paramétrico · 16 bandas"];
+    [self card:NSMakeRect(14,346,W-28,340) title:BCTr(@"Ecualizador paramétrico · 16 bandas")];
     [self check:@"Activo" key:@"eq_on" at:NSMakePoint(300,662)];
     NSPopUpButton *presets=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(W-330,657,170,26) pullsDown:YES];
     [presets addItemsWithTitles:@[@"Presets de EQ",@"Plano",@"Voz · podcast",@"Voz cálida",@"Voz clara (presencia)",@"Quitar graves y ruido",@"Música de fondo bajo voz"]];
     presets.target=self; presets.action=@selector(preset:); presets.controlSize=NSControlSizeSmall; [_content addSubview:presets];
-    NSButton *bypass=[NSButton buttonWithTitle:@"Comparar (A/B)" target:self action:@selector(compare:)]; bypass.frame=NSMakeRect(W-155,657,130,26); bypass.controlSize=NSControlSizeSmall;
-    bypass.toolTip=@"Mantén pulsado para escuchar sin el procesador"; [bypass sendActionOn:NSEventMaskLeftMouseDown|NSEventMaskLeftMouseUp]; [_content addSubview:bypass];
+    NSButton *bypass=[NSButton buttonWithTitle:BCTr(@"Comparar (A/B)") target:self action:@selector(compare:)]; bypass.frame=NSMakeRect(W-155,657,130,26); bypass.controlSize=NSControlSizeSmall;
+    bypass.toolTip=BCTr(@"Mantén pulsado para escuchar sin el procesador"); [bypass sendActionOn:NSEventMaskLeftMouseDown|NSEventMaskLeftMouseUp]; [_content addSubview:bypass];
     _graph=[[BCEQGraph alloc] initWithFrame:NSMakeRect(28,438,W-56,212)]; _graph.filter=_filter; _graph.selected=0;
     __weak BCAudioFXWindow *ws=self; _graph.changed=^(int b){ BCAudioFXWindow *me=ws; [me selectBand:b]; if(me && me->_changed) me->_changed(); };
     [_content addSubview:_graph];
-    [self label:@"Arrastra los puntos para mover frecuencia y ganancia · rueda del ratón: anchura (Q) · doble clic: activar/desactivar banda" at:NSMakeRect(28,420,W-56,15) size:10.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.45]];
+    [self label:BCTr(@"Arrastra los puntos para mover frecuencia y ganancia · rueda del ratón: anchura (Q) · doble clic: activar/desactivar banda") at:NSMakeRect(28,420,W-56,15) size:10.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.45]];
     for(int b=0;b<BC_EQ_BANDS;b++){
         NSButton *btn=[NSButton buttonWithTitle:@(b+1).stringValue target:self action:@selector(bandButton:)]; btn.tag=b;
         btn.frame=NSMakeRect(28+b*36,390,33,24); btn.bezelStyle=NSBezelStyleRecessed; btn.showsBorderOnlyWhileMouseInside=NO; btn.font=[NSFont systemFontOfSize:11 weight:NSFontWeightSemibold];
@@ -232,7 +233,7 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     [self slider:@"Anchura (Q)" key:@"band_q" min:0 max:1 at:NSMakeRect(786,356,170,34)];
 
     // ── Compresor multibanda
-    [self card:NSMakeRect(14,96,620,238) title:@"Compresor multibanda · 3 bandas"];
+    [self card:NSMakeRect(14,96,620,238) title:BCTr(@"Compresor multibanda · 3 bandas")];
     [self check:@"Activo" key:@"mbc_on" at:NSMakePoint(260,310)];
     [self slider:@"Cruce graves / medios" key:@"x1" min:60 max:600 at:NSMakeRect(28,270,280,34)];
     [self slider:@"Cruce medios / agudos" key:@"x2" min:1000 max:10000 at:NSMakeRect(330,270,290,34)];
@@ -240,7 +241,7 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     for(int b=0;b<3;b++){
         CGFloat x=28+b*202;
         [self label:names[b] at:NSMakeRect(x,244,90,16) size:11.5 bold:YES color:fxBand(b*6)];
-        _gr[b]=[[BCGRBar alloc] initWithFrame:NSMakeRect(x+90,246,96,10)]; _gr[b].color=NSColor.orangeColor; _gr[b].max=12; _gr[b].toolTip=@"Reducción de ganancia"; [_content addSubview:_gr[b]];
+        _gr[b]=[[BCGRBar alloc] initWithFrame:NSMakeRect(x+90,246,96,10)]; _gr[b].color=NSColor.orangeColor; _gr[b].max=12; _gr[b].toolTip=BCTr(@"Reducción de ganancia"); [_content addSubview:_gr[b]];
         NSString *c=[NSString stringWithFormat:@"c%d_",b];
         [self slider:@"Umbral" key:[c stringByAppendingString:@"thr"] min:-60 max:0 at:NSMakeRect(x,206,186,34)];
         [self slider:@"Relación" key:[c stringByAppendingString:@"ratio"] min:1 max:20 at:NSMakeRect(x,172,186,34)];
@@ -250,7 +251,7 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     }
 
     // ── Autoganancia y salida
-    [self card:NSMakeRect(646,96,W-660,238) title:@"Autoganancia y salida"];
+    [self card:NSMakeRect(646,96,W-660,238) title:BCTr(@"Autoganancia y salida")];
     [self check:@"Activa" key:@"agc_on" at:NSMakePoint(840,310)];
     [self slider:@"Nivel objetivo (dBFS RMS)" key:@"agc_target" min:-30 max:-8 at:NSMakeRect(660,270,300,34)];
     [self slider:@"Ganancia máxima ±dB" key:@"agc_max" min:3 max:24 at:NSMakeRect(660,236,145,34)];
@@ -259,15 +260,15 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     _agcBar=[[BCGRBar alloc] initWithFrame:NSMakeRect(660,184,220,10)]; _agcBar.bipolar=YES; _agcBar.color=[NSColor colorWithSRGBRed:.35 green:.85 blue:.5 alpha:1]; [_content addSubview:_agcBar];
     _agcText=[self label:@"" at:NSMakeRect(886,180,80,16) size:11 bold:NO color:NSColor.whiteColor]; _agcText.font=[NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
     [self check:@"Limitador −1 dBFS" key:@"lim_on" at:NSMakePoint(660,150)];
-    _limBar=[[BCGRBar alloc] initWithFrame:NSMakeRect(810,155,150,8)]; _limBar.max=12; _limBar.color=NSColor.systemRedColor; _limBar.toolTip=@"Reducción del limitador"; [_content addSubview:_limBar];
+    _limBar=[[BCGRBar alloc] initWithFrame:NSMakeRect(810,155,150,8)]; _limBar.max=12; _limBar.color=NSColor.systemRedColor; _limBar.toolTip=BCTr(@"Reducción del limitador"); [_content addSubview:_limBar];
     [self slider:@"Ganancia de salida" key:@"out_gain" min:-24 max:24 at:NSMakeRect(660,104,300,34)];
 
     // ── Pie: medidores y acciones
     _meterText=[self label:@"" at:NSMakeRect(28,68,640,18) size:11.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.7]];
     _meterText.font=[NSFont monospacedDigitSystemFontOfSize:11.5 weight:NSFontWeightRegular];
-    [self label:@"Cadena: entrada → limpieza de voz IA → EQ → compresor multibanda → autoganancia → ganancia de salida → limitador → fader y buses. Se guarda con la sesión." at:NSMakeRect(28,50,W-56,16) size:10.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.45]];
-    NSButton *reset=[NSButton buttonWithTitle:@"Restablecer todo" target:self action:@selector(resetAll:)]; reset.frame=NSMakeRect(W-330,10,150,30); [_content addSubview:reset];
-    NSButton *done=[NSButton buttonWithTitle:@"Listo" target:self.window action:@selector(performClose:)]; done.frame=NSMakeRect(W-170,10,150,30); done.keyEquivalent=@"\r"; [_content addSubview:done];
+    [self label:BCTr(@"Cadena: entrada → limpieza de voz IA → EQ → compresor multibanda → autoganancia → ganancia de salida → limitador → fader y buses. Se guarda con la sesión.") at:NSMakeRect(28,50,W-56,16) size:10.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.45]];
+    NSButton *reset=[NSButton buttonWithTitle:BCTr(@"Restablecer todo") target:self action:@selector(resetAll:)]; reset.frame=NSMakeRect(W-330,10,150,30); [_content addSubview:reset];
+    NSButton *done=[NSButton buttonWithTitle:BCTr(@"Listo") target:self.window action:@selector(performClose:)]; done.frame=NSMakeRect(W-170,10,150,30); done.keyEquivalent=@"\r"; [_content addSubview:done];
     [self sync];
 }
 
@@ -277,11 +278,11 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     obs_source_t *f=BCVoiceCleanFor(a,NO);
     BOOL on=f && obs_source_enabled(f); double atten=100;
     if(f){ obs_data_t *s=obs_source_get_settings(f); atten=obs_data_get_double(s,"atten"); obs_data_release(s); obs_source_release(f); }
-    _vcCheck=[NSButton checkboxWithTitle:@"Limpieza de voz IA" target:self action:@selector(voiceToggle:)];
+    _vcCheck=[NSButton checkboxWithTitle:BCTr(@"Limpieza de voz IA") target:self action:@selector(voiceToggle:)];
     _vcCheck.frame=NSMakeRect(28,15,170,20); _vcCheck.state=on; _vcCheck.font=[NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
-    _vcCheck.toolTip=@"DeepFilterNet: quita ruido de fondo y eco de sala de la voz. Va antes del ecualizador. Solo para voz: no la actives en música.";
+    _vcCheck.toolTip=BCTr(@"DeepFilterNet: quita ruido de fondo y eco de sala de la voz. Va antes del ecualizador. Solo para voz: no la actives en música.");
     [_content addSubview:_vcCheck];
-    [self label:@"Intensidad" at:NSMakeRect(200,17,70,16) size:11 bold:NO color:[NSColor colorWithWhite:1 alpha:.6]];
+    [self label:BCTr(@"Intensidad") at:NSMakeRect(200,17,70,16) size:11 bold:NO color:[NSColor colorWithWhite:1 alpha:.6]];
     _vcSlider=[NSSlider sliderWithValue:atten minValue:6 maxValue:100 target:self action:@selector(voiceAtten:)];
     _vcSlider.frame=NSMakeRect(268,16,220,18); _vcSlider.controlSize=NSControlSizeSmall; _vcSlider.continuous=YES; _vcSlider.enabled=on;
     [_content addSubview:_vcSlider];

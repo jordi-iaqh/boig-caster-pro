@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "VirtualOutput.h"
 #import <CoreMediaIO/CMIOHardware.h>
 #import <AudioToolbox/AudioToolbox.h>
@@ -157,7 +158,7 @@ static void queueChanged(CMIOStreamID stream,void *token,void *ref) {}
     if(!status && !_queue)status=-1;
     if(!status)status=CMIODeviceStartStream(_camera,_sink);
     if(status){
-        if(error)*error=[NSString stringWithFormat:@"La cámara no admite la salida o está ocupada (%d).",(int)status];
+        if(error)*error=[NSString stringWithFormat:BCTr(@"La cámara no admite la salida o está ocupada (%d)."),(int)status];
         [self stopCamera];return NO;
     }
     struct video_scale_info conversion={.format=VIDEO_FORMAT_NV12,.width=_video.output_width,.height=_video.output_height,.colorspace=VIDEO_CS_709,.range=VIDEO_RANGE_PARTIAL};
@@ -255,7 +256,7 @@ static void micPCM(void *opaque,size_t mix,struct audio_data *data){
         struct audio_convert_info conv={.samples_per_sec=48000,.speakers=SPEAKERS_STEREO,.format=AUDIO_FORMAT_FLOAT};
         if(!status)owner->_micConnected=audio_output_connect(obs_get_audio(),0,&conv,micPCM,(__bridge void *)owner);
         if(!owner->_micConnected){
-            [owner stopAudio];completion([NSString stringWithFormat:@"No se pudo publicar el micrófono (%d). Comprueba el permiso de audio de macOS o si otra sesión lo está usando.",(int)status]);return;
+            [owner stopAudio];completion([NSString stringWithFormat:BCTr(@"No se pudo publicar el micrófono (%d). Comprueba el permiso de audio de macOS o si otra sesión lo está usando."),(int)status]);return;
         }
         owner->_audioName=@"Boig Caster Pro Master";completion(nil);
     });

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Pizarra y control directo de una entrada. Ver Whiteboard.h.
 #import "Whiteboard.h"
 #import "ColorWell.h"
@@ -711,9 +712,9 @@ static BOOL interactive(MRInput *i) { return i.kind == MRInputKindBrowser && i.s
         if ([tool isEqual:@"mover"]) return;
     }
     if ([tool isEqual:@"texto"]) {
-        NSAlert *a = [NSAlert new]; a.messageText = @"Texto en la pizarra";
+        NSAlert *a = [NSAlert new]; a.messageText = BCTr(@"Texto en la pizarra");
         NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 320, 24)]; a.accessoryView = f;
-        [a addButtonWithTitle:@"Poner"]; [a addButtonWithTitle:@"Cancelar"]; a.window.initialFirstResponder = f;
+        [a addButtonWithTitle:BCTr(@"Poner")]; [a addButtonWithTitle:BCTr(@"Cancelar")]; a.window.initialFirstResponder = f;
         if ([a runModal] != NSAlertFirstButtonReturn || !f.stringValue.length) return;
         [b.strokes addObject:@{@"tool": tool, @"color": o.color, @"width": @(o.width), @"points": @[[NSValue valueWithPoint:u]], @"text": f.stringValue}];
         [b.redo removeAllObjects]; [BCWhiteboard render:b]; return;
@@ -834,27 +835,27 @@ static NSArray<NSString *> *emojis(void) {
     _tools.selectedSegment = 0; _tools.frame = NSMakeRect(x, y + 4, 31 * tools().count + 12, 28); [bar addSubview:_tools]; x += 31 * tools().count + 18;
     _emoji = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(x, y + 4, 64, 28) pullsDown:NO];
     for (NSString *e in emojis()) [_emoji addItemWithTitle:e];
-    _emoji.target = self; _emoji.action = @selector(emojiChanged:); _emoji.toolTip = @"Emoji o símbolo que pone la herramienta ☺"; [bar addSubview:_emoji]; x += 70;
+    _emoji.target = self; _emoji.action = @selector(emojiChanged:); _emoji.toolTip = BCTr(@"Emoji o símbolo que pone la herramienta ☺"); [bar addSubview:_emoji]; x += 70;
     for (NSColor *c in swatches()) {
         NSButton *s = [NSButton buttonWithTitle:@"" target:self action:@selector(swatch:)]; s.bordered = NO; s.wantsLayer = YES;
         s.layer.backgroundColor = c.CGColor; s.layer.cornerRadius = 11; s.layer.borderColor = NSColor.whiteColor.CGColor;
         s.frame = NSMakeRect(x, y + 7, 22, 22); s.tag = (NSInteger)_swatches.count; [bar addSubview:s]; [_swatches addObject:s]; x += 23;
     }
     _well = [[BCColorWell alloc] initWithFrame:NSMakeRect(x + 2, y + 6, 40, 24)]; _well.color = _color; _well.target = self; _well.action = @selector(wellChanged:);
-    _well.toolTip = @"Cualquier otro color"; [bar addSubview:_well]; x += 46;
-    _size = [NSSlider sliderWithValue:6 minValue:1 maxValue:30 target:nil action:nil]; _size.toolTip = @"Grosor del trazo"; _size.frame = NSMakeRect(x, y + 8, 64, 22); [bar addSubview:_size]; x += 70;
+    _well.toolTip = BCTr(@"Cualquier otro color"); [bar addSubview:_well]; x += 46;
+    _size = [NSSlider sliderWithValue:6 minValue:1 maxValue:30 target:nil action:nil]; _size.toolTip = BCTr(@"Grosor del trazo"); _size.frame = NSMakeRect(x, y + 8, 64, 22); [bar addSubview:_size]; x += 70;
     NSButton *(^btn)(NSString *, NSString *, SEL) = ^NSButton *(NSString *sym, NSString *tip, SEL sel) {
         NSButton *b = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:sym accessibilityDescription:tip] target:self action:sel];
         b.toolTip = tip; b.bezelStyle = NSBezelStyleTexturedRounded; b.frame = NSMakeRect(x, y + 4, 34, 28); [bar addSubview:b]; return b; };
     btn(@"arrow.uturn.backward", @"Deshacer el último trazo (⌘Z)", @selector(undo:)); x += 35;
     btn(@"arrow.uturn.forward", @"Rehacer (⇧⌘Z)", @selector(redo:)); x += 35;
     _hide = btn(@"eye", @"Ocultar o mostrar lo dibujado (en la imagen y en directo)", @selector(toggleHidden:)); x += 38;
-    NSButton *clr = [NSButton buttonWithTitle:@"Borrar todo" image:[NSImage imageWithSystemSymbolName:@"trash" accessibilityDescription:@"Borrar"] target:self action:@selector(clearAll:)];
+    NSButton *clr = [NSButton buttonWithTitle:BCTr(@"Borrar todo") image:[NSImage imageWithSystemSymbolName:@"trash" accessibilityDescription:@"Borrar"] target:self action:@selector(clearAll:)];
     clr.imagePosition = NSImageLeading; clr.bezelStyle = NSBezelStyleTexturedRounded; clr.contentTintColor = NSColor.systemRedColor;
-    clr.toolTip = @"Borra de una vez todo lo dibujado (se puede rehacer con ⇧⌘Z)"; clr.frame = NSMakeRect(x, y + 4, 96, 28); [bar addSubview:clr]; x += 99;
+    clr.toolTip = BCTr(@"Borra de una vez todo lo dibujado (se puede rehacer con ⇧⌘Z)"); clr.frame = NSMakeRect(x, y + 4, 96, 28); [bar addSubview:clr]; x += 99;
     btn(@"arrow.up.left.and.arrow.down.right", @"Pantalla completa sin barras (Esc para salir; lleva el ratón arriba para ver las herramientas)", @selector(toggleFull:)); x += 36;
     _lensButton = btn(@"magnifyingglass", @"Lupa redonda que ve el público, alrededor del ratón: activar / desactivar", @selector(toggleLens:)); _lensButton.buttonType = NSButtonTypePushOnPushOff; x += 36;
-    _more = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(x, y + 4, 44, 28) pullsDown:YES]; _more.bezelStyle = NSBezelStyleTexturedRounded; _more.toolTip = @"Puntero y lupa";
+    _more = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(x, y + 4, 44, 28) pullsDown:YES]; _more.bezelStyle = NSBezelStyleTexturedRounded; _more.toolTip = BCTr(@"Puntero y lupa");
     [_more addItemWithTitle:@""]; _more.itemArray.firstObject.image = [NSImage imageWithSystemSymbolName:@"ellipsis.circle" accessibilityDescription:@"Más"];
     for (NSString *t in @[@"Puntero para el público", @"🔴 Punto rojo", @"⚪️ Punto blanco", @"🟡 Aro amarillo", @"Sin puntero", @"-", @"Aumento de la lupa", @"× 1,5", @"× 2", @"× 3"]) {
         if ([t isEqual:@"-"]) { [_more.menu addItem:NSMenuItem.separatorItem]; continue; }
@@ -879,7 +880,7 @@ static NSArray<NSString *> *emojis(void) {
         _fwd = small(bar, @"chevron.right", @"Adelante (⌘])", @selector(webForward:), 46, y2);
         small(bar, @"arrow.clockwise", @"Recargar (⌘R)", @selector(reloadPage:), 82, y2);
         _url = [NSTextField textFieldWithString:@""]; _url.frame = NSMakeRect(122, y2 + 2, B.size.width - 122 - 300, 24);
-        _url.placeholderString = @"Dirección web o búsqueda"; _url.target = self; _url.action = @selector(go:); _url.autoresizingMask = NSViewWidthSizable; [bar addSubview:_url];
+        _url.placeholderString = BCTr(@"Dirección web o búsqueda"); _url.target = self; _url.action = @selector(go:); _url.autoresizingMask = NSViewWidthSizable; [bar addSubview:_url];
         _mute = small(bar, @"speaker.wave.2", @"Silenciar el sonido de las páginas (sale por los altavoces, no por el mezclador)", @selector(toggleMute:), B.size.width - 172, y2);
         _mute.autoresizingMask = NSViewMinXMargin;
         _hint = [NSTextField labelWithString:@""]; _hint.font = [NSFont systemFontOfSize:11]; _hint.textColor = NSColor.secondaryLabelColor;
@@ -893,9 +894,9 @@ static NSArray<NSString *> *emojis(void) {
     } else if (web) {
         CGFloat y2 = 6;
         NSButton *rl = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:@"arrow.clockwise" accessibilityDescription:@"Recargar"] target:self action:@selector(reloadPage:)];
-        rl.bezelStyle = NSBezelStyleTexturedRounded; rl.toolTip = @"Recargar la página"; rl.frame = NSMakeRect(10, y2, 34, 28); [bar addSubview:rl];
+        rl.bezelStyle = NSBezelStyleTexturedRounded; rl.toolTip = BCTr(@"Recargar la página"); rl.frame = NSMakeRect(10, y2, 34, 28); [bar addSubview:rl];
         _url = [NSTextField textFieldWithString:[input.settingsSnapshot[@"url"] description] ?: @""]; _url.frame = NSMakeRect(50, y2 + 2, 560, 24);
-        _url.placeholderString = @"Dirección web"; _url.target = self; _url.action = @selector(go:); _url.autoresizingMask = NSViewWidthSizable; [bar addSubview:_url];
+        _url.placeholderString = BCTr(@"Dirección web"); _url.target = self; _url.action = @selector(go:); _url.autoresizingMask = NSViewWidthSizable; [bar addSubview:_url];
         _hint = [NSTextField labelWithString:@""]; _hint.font = [NSFont systemFontOfSize:11]; _hint.textColor = NSColor.secondaryLabelColor;
         _hint.frame = NSMakeRect(620, y2 + 6, B.size.width - 630, 16); _hint.autoresizingMask = NSViewMinXMargin; [bar addSubview:_hint];
     }
@@ -969,11 +970,11 @@ static NSArray<NSString *> *emojis(void) {
             BCBoardWindow *s = weak; if (s && s->_full) [s toggleFull:nil];
         }];
         // Botón de salida siempre visible en la esquina.
-        NSButton *ex = [NSButton buttonWithTitle:@"Salir de pantalla completa (Esc)" image:[NSImage imageWithSystemSymbolName:@"arrow.down.right.and.arrow.up.left" accessibilityDescription:@"Salir"] target:self action:@selector(toggleFull:)];
+        NSButton *ex = [NSButton buttonWithTitle:BCTr(@"Salir de pantalla completa (Esc)") image:[NSImage imageWithSystemSymbolName:@"arrow.down.right.and.arrow.up.left" accessibilityDescription:@"Salir"] target:self action:@selector(toggleFull:)];
         ex.imagePosition = NSImageLeading; ex.bezelStyle = NSBezelStyleTexturedRounded; ex.alphaValue = 0.55;
         NSRect CB = w.contentView.bounds; ex.frame = NSMakeRect(CB.size.width - 250, CB.size.height - 40, 236, 28); ex.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
         [w.contentView addSubview:ex positioned:NSWindowAbove relativeTo:nil]; _exitButton = ex;
-        NSTextField *tip = [NSTextField labelWithString:@"Pantalla completa · Esc para salir · lleva el ratón arriba para ver las herramientas"];
+        NSTextField *tip = [NSTextField labelWithString:BCTr(@"Pantalla completa · Esc para salir · lleva el ratón arriba para ver las herramientas")];
         tip.font = [NSFont systemFontOfSize:15 weight:NSFontWeightMedium]; tip.textColor = NSColor.whiteColor; tip.alignment = NSTextAlignmentCenter;
         tip.wantsLayer = YES; tip.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:.65].CGColor; tip.layer.cornerRadius = 10;
         NSRect B = w.contentView.bounds; tip.frame = NSMakeRect(B.size.width / 2 - 330, B.size.height / 2 - 18, 660, 36);

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "OutputEditor.h"
 #import "Engine.h"
 #import "RecordingSequence.h"
@@ -71,7 +72,7 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
 - (NSSecureTextField *)secretAt:(CGFloat)y
 {
     NSSecureTextField *f=[[NSSecureTextField alloc] initWithFrame:NSMakeRect(163,y,316,24)];
-    f.placeholderString=@"Vacío conserva el valor del Llavero";
+    f.placeholderString=BCTr(@"Vacío conserva el valor del Llavero");
     [_body addSubview:f]; return f;
 }
 - (instancetype)initWithIndex:(NSInteger)index
@@ -84,7 +85,7 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
     panel.level=NSFloatingWindowLevel; panel.hidesOnDeactivate=YES; panel.collectionBehavior=NSWindowCollectionBehaviorFullScreenAuxiliary;
     if (!(self=[super initWithWindow:panel])) return nil;
     _index=index; _body=panel.contentView;
-    panel.title=rec ? @"Configuración de grabación" : [NSString stringWithFormat:@"Configuración de STREAM %ld",(long)index+1];
+    panel.title=rec ? @"Configuración de grabación" : [NSString stringWithFormat:BCTr(@"Configuración de STREAM %ld"),(long)index+1];
     panel.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     NSTextField *header=[self label:rec?@"Grabación de programa":@"Destino de emisión" x:24 y:h-41 w:440];
     header.font=[NSFont boldSystemFontOfSize:17];header.frameSize=NSMakeSize(440,24);
@@ -95,7 +96,7 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
         if([format isEqual:@"MOV"]) format=[s[@"quality"] isEqual:@"Alta"]?@"ProRes 422 HQ":@"ProRes 422";
         if([format isEqual:@"MP4"]) format=@"H.264 / MP4";
         _recSize=[self menu:@"Resolución" values:@[@"Programa · 1920 × 1080",@"4K UHD · 3840 × 2160"] selection:[s[@"resolution"] intValue]==2160?@"4K UHD · 3840 × 2160":@"Programa · 1920 × 1080" y:314];
-        _recSize.toolTip=@"4K: el Programa se escala a 3840 × 2160 con Lanczos en la GPU y se graba con más bitrate.";
+        _recSize.toolTip=BCTr(@"4K: el Programa se escala a 3840 × 2160 con Lanczos en la GPU y se graba con más bitrate.");
         _recBus=[self menu:@"Audio grabado" values:@[@"Master",@"A",@"B",@"C",@"D",@"E"] selection:s[@"audioBus"] ?: @"Master" y:279];
         _format=[self menu:@"Formato" values:MREngine.fileFormats selection:format y:244];
         _format.target=self;_format.action=@selector(changed);
@@ -105,23 +106,23 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
         _sequence=[self menu:@"Secuencia" values:titles selection:titles[0] y:175];
         NSUInteger selected=[BCBlockMinutes() indexOfObject:s[@"segmentMinutes"]];
         if(selected!=NSNotFound) [_sequence selectItemAtIndex:selected];
-        [self label:@"Carpeta" x:24 y:142 w:130];
+        [self label:BCTr(@"Carpeta") x:24 y:142 w:130];
         _folder=[NSTextField textFieldWithString:s[@"folder"]];
-        _folder.placeholderString=@"Películas / Boig Caster Pro";
+        _folder.placeholderString=BCTr(@"Películas / Boig Caster Pro");
         _folder.frame=NSMakeRect(163,138,237,24);[_body addSubview:_folder];
-        NSButton *choose=[NSButton buttonWithTitle:@"Elegir…" target:self action:@selector(chooseFolder)];
+        NSButton *choose=[NSButton buttonWithTitle:BCTr(@"Elegir…") target:self action:@selector(chooseFolder)];
         choose.frame=NSMakeRect(402,136,82,28);[_body addSubview:choose];
-        [self label:@"La secuencia se aplica a Programa, ISO y pistas WAV." x:24 y:97 w:469];
+        [self label:BCTr(@"La secuencia se aplica a Programa, ISO y pistas WAV.") x:24 y:97 w:469];
     } else {
         NSDictionary *s=e.streams[index].settings;
         _provider=[self menu:@"Servicio" values:@[@"YouTube",@"Facebook",@"RTMP personalizado",@"SRT"] selection:s[@"provider"] y:354];
         _provider.target=self;_provider.action=@selector(providerChanged);
-        [self label:@"Servidor" x:24 y:323 w:130];_server=[self secretAt:320];
-        _keyCaption=[self label:@"Clave de emisión" x:24 y:289 w:136];_key=[self secretAt:286];
-        _noStreamID=[NSButton checkboxWithTitle:@"Enviar sin Stream ID" target:self action:@selector(toggleID)];
+        [self label:BCTr(@"Servidor") x:24 y:323 w:130];_server=[self secretAt:320];
+        _keyCaption=[self label:BCTr(@"Clave de emisión") x:24 y:289 w:136];_key=[self secretAt:286];
+        _noStreamID=[NSButton checkboxWithTitle:BCTr(@"Enviar sin Stream ID") target:self action:@selector(toggleID)];
         _noStreamID.frame=NSMakeRect(160,258,245,21);[_body addSubview:_noStreamID];
         _resolution=[self menu:@"Resolución" values:@[@"1920 × 1080",@"1280 × 720",@"854 × 480"] selection:@{@1080:@"1920 × 1080",@720:@"1280 × 720",@480:@"854 × 480"}[s[@"height"]] y:228];
-        [self label:@"Bitrate de vídeo" x:24 y:197 w:135];_rate=[NSTextField textFieldWithString:[s[@"bitrate"] stringValue]];
+        [self label:BCTr(@"Bitrate de vídeo") x:24 y:197 w:135];_rate=[NSTextField textFieldWithString:[s[@"bitrate"] stringValue]];
         _rate.frame=NSMakeRect(163,194,100,24);[_body addSubview:_rate];[self label:@"kb/s" x:271 y:196 w:70];
         _encoder=[self menu:@"Codificador H.264" values:@[@"Apple VT",@"x264"] selection:s[@"encoder"] y:158];
         _quality=[self menu:@"Calidad" values:@[@"Estándar",@"Alta"] selection:s[@"quality"] y:124];
@@ -137,9 +138,9 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
     _message=[self label:@"" x:24 y:52 w:457];_message.frameSize=NSMakeSize(457,37);
     _message.lineBreakMode=NSLineBreakByWordWrapping;_message.maximumNumberOfLines=2;
     _message.textColor=NSColor.secondaryLabelColor;
-    NSButton *cancel=[NSButton buttonWithTitle:@"Cancelar" target:self action:@selector(close)];
+    NSButton *cancel=[NSButton buttonWithTitle:BCTr(@"Cancelar") target:self action:@selector(close)];
     cancel.frame=NSMakeRect(282,16,96,30);[_body addSubview:cancel];
-    NSButton *save=[NSButton buttonWithTitle:@"Guardar" target:self action:@selector(save)];
+    NSButton *save=[NSButton buttonWithTitle:BCTr(@"Guardar") target:self action:@selector(save)];
     save.frame=NSMakeRect(385,16,99,30);[_body addSubview:save];save.keyEquivalent=@"\r";
     if(rec) [self changed]; else [self providerChanged];
     [panel center];return self;
@@ -165,8 +166,8 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
     if (_index==3) {
         BOOL compressed=[_format.titleOfSelectedItem hasSuffix:@"/ MP4"];
         _quality.enabled=compressed;
-        _message.stringValue=compressed?[NSString stringWithFormat:@"%@ a %d Mb/s · AAC estéreo",_format.titleOfSelectedItem,high?20:10]:
-            [NSString stringWithFormat:@"%@ · MOV · PCM estéreo de 24 bits",_format.titleOfSelectedItem];
+        _message.stringValue=compressed?[NSString stringWithFormat:BCTr(@"%@ a %d Mb/s · AAC estéreo"),_format.titleOfSelectedItem,high?20:10]:
+            [NSString stringWithFormat:BCTr(@"%@ · MOV · PCM estéreo de 24 bits"),_format.titleOfSelectedItem];
     } else _message.stringValue=high?@"Perfil H.264 High":@"Perfil H.264 Main";
 }
 - (void)chooseFolder
@@ -180,14 +181,14 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
     if(_index==3) {
         NSString *folder=_folder.stringValue.stringByExpandingTildeInPath;
         BOOL dir=NO;
-        if(e.recording || e.multicorderActive) { _message.stringValue=@"Detén la grabación antes de guardar."; return; }
+        if(e.recording || e.multicorderActive) { _message.stringValue=BCTr(@"Detén la grabación antes de guardar."); return; }
         if(folder.length && (!folder.isAbsolutePath || ![NSFileManager.defaultManager fileExistsAtPath:folder isDirectory:&dir] || !dir || ![NSFileManager.defaultManager isWritableFileAtPath:folder])) {
-            _message.stringValue=@"Elige una carpeta existente con permiso de escritura.";return;
+            _message.stringValue=BCTr(@"Elige una carpeta existente con permiso de escritura.");return;
         }
-        if (![e saveRecordSettings:@{@"format":_format.titleOfSelectedItem,@"quality":_quality.titleOfSelectedItem,@"folder":folder,@"segmentMinutes":BCBlockMinutes()[_sequence.indexOfSelectedItem],@"audioBus":_recBus.titleOfSelectedItem ?: @"Master",@"resolution":@(_recSize.indexOfSelectedItem==1?2160:1080)}]) { _message.stringValue=@"No se pudo guardar la configuración.";return; }
+        if (![e saveRecordSettings:@{@"format":_format.titleOfSelectedItem,@"quality":_quality.titleOfSelectedItem,@"folder":folder,@"segmentMinutes":BCBlockMinutes()[_sequence.indexOfSelectedItem],@"audioBus":_recBus.titleOfSelectedItem ?: @"Master",@"resolution":@(_recSize.indexOfSelectedItem==1?2160:1080)}]) { _message.stringValue=BCTr(@"No se pudo guardar la configuración.");return; }
     } else {
         MRStreamOutput *out=e.streams[_index];
-        if(out.busy) { _message.stringValue=@"Detén esta salida antes de guardar."; return; }
+        if(out.busy) { _message.stringValue=BCTr(@"Detén esta salida antes de guardar."); return; }
         NSInteger rate=0;NSScanner *scan=[NSScanner scannerWithString:_rate.stringValue];
         if(![scan scanInteger:&rate] || !scan.isAtEnd || rate<250 || rate>50000) { _message.stringValue=@"Indica un bitrate entre 250 y 50.000 kb/s.";return; }
         NSString *p=_provider.titleOfSelectedItem;
@@ -198,15 +199,15 @@ static BOOL store(NSInteger index, NSString *provider, NSDictionary *value)
             if (_server.enabled) {
                 NSURLComponents *u=[NSURLComponents componentsWithString:server];
                 BOOL ok=[p isEqual:@"SRT"] ? [u.scheme isEqual:@"srt"] && u.port.integerValue>0 : [@[@"rtmp",@"rtmps"] containsObject:u.scheme];
-                if (!u.host.length || !ok) { _message.stringValue=@"El servidor no es válido para este protocolo.";return; }
+                if (!u.host.length || !ok) { _message.stringValue=BCTr(@"El servidor no es válido para este protocolo.");return; }
             }
             if (!store(_index,p,@{@"server":server,@"key":clearID ? @"" : (_key.stringValue.length?_key.stringValue:(old[@"key"] ?: @""))})) {
-                _message.stringValue=@"El Llavero no ha guardado las credenciales.";return;
+                _message.stringValue=BCTr(@"El Llavero no ha guardado las credenciales.");return;
             }
         }
         NSMutableDictionary *values=[@{@"provider":p,@"height":@[@1080,@720,@480][_resolution.indexOfSelectedItem],@"bitrate":@(rate),@"encoder":_encoder.titleOfSelectedItem,@"quality":_quality.titleOfSelectedItem} mutableCopy];
         for(NSString *key in _advanced) values[key]=[key isEqual:@"audioBus"]?_advanced[key].titleOfSelectedItem:@(_advanced[key].titleOfSelectedItem.integerValue);
-        if(![out saveSettings:values]) { _message.stringValue=@"No se pudo guardar la configuración.";return; }
+        if(![out saveSettings:values]) { _message.stringValue=BCTr(@"No se pudo guardar la configuración.");return; }
     }
     [self close];
 }

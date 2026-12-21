@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "ColorWell.h"
 #import "Theme.h"
 #import "Compositions.h"
@@ -178,7 +179,7 @@ static NSString *pageDescription(NSString *p, BOOL input){
         if(e.programInput==input) [bits addObject:@"● En Programa"]; else if(e.previewInput==input) [bits addObject:@"● En Preview"];
         if(input.volmeter) [bits addObject:[e isMuted:input]?@"Audio apagado":@"Audio encendido"];
         _headSub.stringValue=[bits componentsJoinedByString:@"   ·   "];
-    } else _headSub.stringValue=@"Boig Caster Pro · ajustes de la mesa para todas las sesiones";
+    } else _headSub.stringValue=BCTr(@"Boig Caster Pro · ajustes de la mesa para todas las sesiones");
 
     // Barra lateral agrupada.
     NSArray *groups=input ? @[@[@"IMAGEN",@[@"Fuente",@"Color / LUT",@"Posición",@"Capas",@"Color y efectos"]],@[@"SONIDO",@[@"Audio",@"Ecualizador"]],@[@"FLUJO",@[@"Grabación",@"Automatización",@"Copiar ajustes"]]] :
@@ -196,7 +197,7 @@ static NSString *pageDescription(NSString *p, BOOL input){
         if(input && BCCompositionInfo(input) && [g[0] isEqual:@"IMAGEN"]) [names insertObject:@"Composición" atIndex:0];
         if(input && !input.volmeter) [names removeObject:@"Ecualizador"];
         if(!names.count) continue;
-        NSTextField *h=[NSTextField labelWithString:g[0]]; h.font=[NSFont systemFontOfSize:10.5 weight:NSFontWeightSemibold]; h.textColor=[NSColor colorWithWhite:1 alpha:.38];
+        NSTextField *h=[NSTextField labelWithString:BCTr(g[0])]; h.font=[NSFont systemFontOfSize:10.5 weight:NSFontWeightSemibold]; h.textColor=[NSColor colorWithWhite:1 alpha:.38];
         h.frame=NSMakeRect(18,ny,200,15); [navBody addSubview:h]; ny+=19;
         for(NSString *name in names){
             BCNavRow *b=[BCNavRow buttonWithTitle:[self titleForPage:name] target:self action:@selector(navigate:)];
@@ -213,9 +214,9 @@ static NSString *pageDescription(NSString *p, BOOL input){
     [bg addSubview:_scroll];
     _message=[NSTextField wrappingLabelWithString:@""]; _message.frame=NSMakeRect(252,8,440,44);
     _message.textColor=[NSColor colorWithWhite:1 alpha:.6]; [bg addSubview:_message];
-    NSButton *apply=[NSButton buttonWithTitle:@"Aplicar" target:self action:@selector(applyAndReload)];
+    NSButton *apply=[NSButton buttonWithTitle:BCTr(@"Aplicar") target:self action:@selector(applyAndReload)];
     apply.frame=NSMakeRect(W-290,14,110,30); [bg addSubview:apply];
-    NSButton *done=[NSButton buttonWithTitle:@"Guardar y cerrar" target:self action:@selector(done)];
+    NSButton *done=[NSButton buttonWithTitle:BCTr(@"Guardar y cerrar") target:self action:@selector(done)];
     done.frame=NSMakeRect(W-172,14,156,30); done.keyEquivalent=@"\r"; [bg addSubview:done];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refreshWeb:) name:@"BCWebRemoteChanged" object:nil];
     [self reload]; return self;
@@ -249,10 +250,10 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     if ([self applyPage]) [self.window close];
     if (!_rangeBusy) _acceptRange=NO;
 }
-- (void)applyAndReload { if ([self applyPage]) { [self reload]; _message.stringValue=@"Ajustes aplicados."; } }
+- (void)applyAndReload { if ([self applyPage]) { [self reload]; _message.stringValue=BCTr(@"Ajustes aplicados."); } }
 - (NSString *)titleForPage:(NSString *)page {
-    if(!_input && [page isEqual:@"Producción"])return @"Pantalla y vídeo";
-    if([page isEqual:@"Atajos"])return @"Atajos de teclado";return page;
+    if(!_input && [page isEqual:@"Producción"])return BCTr(@"Pantalla y vídeo");
+    if([page isEqual:@"Atajos"])return BCTr(@"Atajos de teclado");return BCTr(page);
 }
 - (void)navigate:(NSButton *)button {
     if([button.identifier isEqual:@"Ecualizador"]){ [BCAudioFXWindow showForInput:_input]; return; }
@@ -284,7 +285,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     f.frame=NSMakeRect(kLabelX,_y,kFormW-70,ceil(size.height)); [_form addSubview:f]; _y+=ceil(size.height)+10;
 }
 - (void)row:(NSControl *)control key:(NSString *)key label:(NSString *)label value:(id)value {
-    NSTextField *f=[NSTextField labelWithString:label]; f.lineBreakMode=NSLineBreakByTruncatingTail; f.toolTip=label;
+    NSTextField *f=[NSTextField labelWithString:BCTr(label)]; f.lineBreakMode=NSLineBreakByTruncatingTail; f.toolTip=BCTr(label);
     f.textColor=[NSColor colorWithWhite:1 alpha:.82]; f.frame=NSMakeRect(kLabelX,_y+4,kLabelW,20); [_form addSubview:f];
     control.frame=NSMakeRect(kCtlX,_y,kCtlW,25); control.identifier=key; [_form addSubview:control];
     _fields[key]=control; _initial[key]=value ?: @""; _y+=33;
@@ -346,7 +347,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     NSTextField *t=[NSTextField labelWithString:[self titleForPage:_page]]; t.font=BCLitFont(26); t.textColor=NSColor.whiteColor;
     t.frame=NSMakeRect(16,_y,kFormW-40,28); [_form addSubview:t]; _y+=32;
     NSString *d=pageDescription(_page,_input!=nil);
-    if(d.length){ NSTextField *n=[NSTextField wrappingLabelWithString:d]; n.font=[NSFont systemFontOfSize:12.5]; n.textColor=[NSColor colorWithWhite:1 alpha:.55];
+    if(d.length){ NSTextField *n=[NSTextField wrappingLabelWithString:BCTr(d)]; n.font=[NSFont systemFontOfSize:12.5]; n.textColor=[NSColor colorWithWhite:1 alpha:.55];
         n.preferredMaxLayoutWidth=kFormW-40; NSSize sz=n.fittingSize; n.frame=NSMakeRect(16,_y,kFormW-40,ceil(sz.height)); [_form addSubview:n]; _y+=ceil(sz.height)+8; }
     [self openCard];
     if (_input) [self inputPage]; else [self generalPage];
@@ -360,59 +361,59 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 - (void)inputPage {
     MREngine *e=MREngine.shared;
     if ([_page isEqual:@"Recorte"]) {
-        [self number:@"clipIn" label:@"Entrada (segundos)" value:@(_input.markIn/1000.0) min:0 max:604800];
-        [self number:@"clipOut" label:@"Salida (0 = fin del archivo)" value:@(_input.markOut/1000.0) min:0 max:604800];
-        [self action:@"Marcar entrada en la posición actual" selector:@selector(markClip:) tag:1];
-        [self action:@"Marcar salida en la posición actual" selector:@selector(markClip:) tag:2];
-        [self action:@"Restablecer entrada y salida" selector:@selector(markClip:) tag:0];
+        [self number:@"clipIn" label:BCTr(@"Entrada (segundos)") value:@(_input.markIn/1000.0) min:0 max:604800];
+        [self number:@"clipOut" label:BCTr(@"Salida (0 = fin del archivo)") value:@(_input.markOut/1000.0) min:0 max:604800];
+        [self action:BCTr(@"Marcar entrada en la posición actual") selector:@selector(markClip:) tag:1];
+        [self action:BCTr(@"Marcar salida en la posición actual") selector:@selector(markClip:) tag:2];
+        [self action:BCTr(@"Restablecer entrada y salida") selector:@selector(markClip:) tag:0];
     } else if ([_page isEqual:@"Fuente"]) {
         if (self.changeSource && !BCCompositionInfo(_input)) {
             NSString *what = _input.kind==MRInputKindCamera ? @"Cambiar… (otra cámara, resolución, fps, audio)" :
                 [_input.settingsSnapshot[@"mesaVideoCall"] boolValue] ? @"Cambiar… (calidad 720/1080, sala, retorno del invitado)" : @"Cambiar… (otra fuente, archivo o dispositivo)";
             [self action:what selector:@selector(changeSourceClicked:) tag:0];
         }
-        [self text:@"title" label:@"Nombre de la entrada" value:_input.title];
-        [self text:@"group" label:@"Categoría" value:_input.groupName ?: @""];
+        [self text:@"title" label:BCTr(@"Nombre de la entrada") value:_input.title];
+        [self text:@"group" label:BCTr(@"Categoría") value:_input.groupName ?: @""];
         [(NSTextField *)_fields[@"group"] setPlaceholderString:[_input categoryName]];
         if (_input.kind==MRInputKindTitle && [_input.settingsSnapshot[@"bcMotion"] length])
-            [self action:@"Abrir en el diseñador de rótulos…" selector:@selector(openTitleDesigner:) tag:0];
+            [self action:BCTr(@"Abrir en el diseñador de rótulos…") selector:@selector(openTitleDesigner:) tag:0];
         if (_input.kind==MRInputKindCamera) {
-            [self action:@"Color de cámara · LUT y ruedas…" selector:@selector(openCameraGrade:) tag:0];
+            [self action:BCTr(@"Color de cámara · LUT y ruedas…") selector:@selector(openCameraGrade:) tag:0];
             NSDictionary *snapshot=_input.settingsSnapshot;
             NSString *choice=snapshot[@"mesaAudioDevice"];
             if(!choice.length) choice=[snapshot[@"enable_audio"] isEqual:@NO]?@"silencio":@"integrado";
             NSMutableArray *names=[@[@"Audio de la cámara",@"Sin audio"] mutableCopy], *ids=[@[@"integrado",@"silencio"] mutableCopy];
             for(NSDictionary *d in [e availableDevicesForKind:MRInputKindAudio]) { [names addObject:d[@"name"]]; [ids addObject:d[@"id"]]; }
             if(![ids containsObject:choice]) { [names addObject:@"Dispositivo desconectado"]; [ids addObject:choice]; }
-            [self menu:@"cameraAudio" label:@"Origen del audio" names:names values:ids value:choice];
+            [self menu:@"cameraAudio" label:BCTr(@"Origen del audio") names:names values:ids value:choice];
         }
         if (_input.kind == MRInputKindVideoFile) {
             NSDictionary *media=_input.settingsSnapshot;
-            [self caption:@"Reproducción en Programa y overlays"];
-            [self check:@"bcPlayOnTake" label:@"Reproducir al activar" value:[media[@"bcPlayOnTake"] boolValue]];
-            [self check:@"bcRestartOnTake" label:@"Reiniciar al activar" value:[media[@"bcRestartOnTake"] boolValue]];
-            [self check:@"holdFinal" label:@"Mantener fotograma al final" value:![media[@"clear_on_media_end"] ?: @YES boolValue]];
-            [self menu:@"pauseAfterTransition" label:@"Pausa tras la transición" names:@[@"Usar ajuste general", @"Sí", @"No"]
+            [self caption:BCTr(@"Reproducción en Programa y overlays")];
+            [self check:@"bcPlayOnTake" label:BCTr(@"Reproducir al activar") value:[media[@"bcPlayOnTake"] boolValue]];
+            [self check:@"bcRestartOnTake" label:BCTr(@"Reiniciar al activar") value:[media[@"bcRestartOnTake"] boolValue]];
+            [self check:@"holdFinal" label:BCTr(@"Mantener fotograma al final") value:![media[@"clear_on_media_end"] ?: @YES boolValue]];
+            [self menu:@"pauseAfterTransition" label:BCTr(@"Pausa tras la transición") names:@[@"Usar ajuste general", @"Sí", @"No"]
                 values:@[@(-1), @YES, @NO] value:_input.pauseOverride ?: @(-1)];
         }
         if(_input.listFiles.count) {
-            [self caption:@"Archivos en orden de reproducción · una ruta por línea"];
+            [self caption:BCTr(@"Archivos en orden de reproducción · una ruta por línea")];
             NSScrollView *list=[[NSScrollView alloc] initWithFrame:NSMakeRect(kLabelX,_y,kFormW-70,90)];
             list.hasVerticalScroller=YES; _listEditor=[[NSTextView alloc] initWithFrame:list.contentView.bounds];
             _listEditor.richText=NO; _listEditor.automaticQuoteSubstitutionEnabled=NO;
             _listEditor.string=[_input.listFiles componentsJoinedByString:@"\n"]; list.documentView=_listEditor;
             [_form addSubview:list]; _y+=96;
-            [self action:@"Añadir archivos a la lista…" selector:@selector(addFiles:) tag:0];
-            [self check:@"repeat" label:@"Repetir la lista" value:[e isLoop:_input]];
+            [self action:BCTr(@"Añadir archivos a la lista…") selector:@selector(addFiles:) tag:0];
+            [self check:@"repeat" label:BCTr(@"Repetir la lista") value:[e isLoop:_input]];
         }
         {
             [self sourceProperties:_input.source];
             if(_input.kind==MRInputKindCamera) [self cameraFormatSection];
             NSDictionary *o=_input.settingsSnapshot;
             if([o[@"mesaVideoCall"] boolValue]) {
-                [self caption:@"Boig Call · retorno al invitado"];
-                [self check:@"p.mesaReturnFeed" label:@"Enviar retorno (Master menos su voz)" value:[o[@"mesaReturnFeed"] ?: @YES boolValue]];
-                [self check:@"p.mesaReturnVideo" label:@"Incluir la imagen del Programa" value:[o[@"mesaReturnVideo"] ?: @YES boolValue]];
+                [self caption:BCTr(@"Boig Call · retorno al invitado")];
+                [self check:@"p.mesaReturnFeed" label:BCTr(@"Enviar retorno (Master menos su voz)") value:[o[@"mesaReturnFeed"] ?: @YES boolValue]];
+                [self check:@"p.mesaReturnVideo" label:BCTr(@"Incluir la imagen del Programa") value:[o[@"mesaReturnVideo"] ?: @YES boolValue]];
             }
         }
     } else if ([_page isEqual:@"Color / LUT"]) {
@@ -428,19 +429,19 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
             NSColorWell *w=[BCColorWell new]; w.color=[NSColor colorWithSRGBRed:(c&255)/255.0 green:((c>>8)&255)/255.0 blue:((c>>16)&255)/255.0 alpha:1];
             [self row:w key:key label:label value:@(c|0xFF000000u)]; return w; };
         well(@"comp.borderColor",@"Color del borde y del filo",look[@"borderColor"]?[look[@"borderColor"] unsignedIntValue]:0xFFFFFFFFu);
-        [self number:@"comp.borderWidth" label:@"Grosor del borde (px) · 0 solo el filo" value:look[@"borderWidth"] min:0 max:60];
-        [self check:@"comp.rounded" label:@"Esquinas redondeadas" value:[look[@"rounded"] boolValue]];
-        [self number:@"comp.radius" label:@"Radio de las esquinas (px)" value:look[@"radius"] min:0 max:300];
-        [self check:@"comp.cards" label:@"Tarjetas bajo las cámaras" value:[look[@"cards"] boolValue]];
-        [self menu:@"comp.style" label:@"Fondo" names:BCCompositionStyles() values:BCCompositionStyles() value:look[@"style"]];
+        [self number:@"comp.borderWidth" label:BCTr(@"Grosor del borde (px) · 0 solo el filo") value:look[@"borderWidth"] min:0 max:60];
+        [self check:@"comp.rounded" label:BCTr(@"Esquinas redondeadas") value:[look[@"rounded"] boolValue]];
+        [self number:@"comp.radius" label:BCTr(@"Radio de las esquinas (px)") value:look[@"radius"] min:0 max:300];
+        [self check:@"comp.cards" label:BCTr(@"Tarjetas bajo las cámaras") value:[look[@"cards"] boolValue]];
+        [self menu:@"comp.style" label:BCTr(@"Fondo") names:BCCompositionStyles() values:BCCompositionStyles() value:look[@"style"]];
         well(@"comp.bgColor",@"Color del fondo (liso o degradado)",[look[@"bgColor"] unsignedIntValue]);
         well(@"comp.bgColor2",@"Segundo color del degradado",[look[@"bgColor2"] unsignedIntValue]);
-        [self text:@"comp.bgImage" label:@"Imagen de fondo" value:look[@"bgImage"]];
-        [self action:@"Elegir imagen de fondo…" selector:@selector(chooseCompositionImage:) tag:0];
+        [self text:@"comp.bgImage" label:BCTr(@"Imagen de fondo") value:look[@"bgImage"]];
+        [self action:BCTr(@"Elegir imagen de fondo…") selector:@selector(chooseCompositionImage:) tag:0];
         for(NSString *k in @[@"comp.style",@"comp.bgColor",@"comp.bgColor2",@"comp.bgImage",@"comp.cards",@"comp.radius",@"comp.rounded",@"comp.borderWidth",@"comp.borderColor"])
             { _fields[k].target=self; _fields[k].action=@selector(compositionLive:); }
-        [self note:@"El color pinta el filo de las tarjetas y el borde de las cámaras. Con grosor 0 solo se ve el filo; súbelo para un marco de color alrededor de cada cámara."];
-        [self caption:@"Quién va en cada hueco"];
+        [self note:BCTr(@"El color pinta el filo de las tarjetas y el borde de las cámaras. Con grosor 0 solo se ve el filo; súbelo para un marco de color alrededor de cada cámara.")];
+        [self caption:BCTr(@"Quién va en cada hueco")];
         [self note:[NSString stringWithFormat:@"%@ Lo que hayas movido con el editor de capas se conserva.",t[@"about"]]];
         NSMutableArray *names=[@[@"Sin asignar"] mutableCopy], *nums=[@[@0] mutableCopy];
         for(MRInput *i in e.inputs) if(i.kind!=MRInputKindAudio && !BCCompositionInfo(i)){ [names addObject:[NSString stringWithFormat:@"%ld · %@",(long)i.number,i.title]]; [nums addObject:@(i.number)]; }
@@ -453,14 +454,14 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
         }
         [self caption:@"Tomas"];
         for(MRInput *m in members) [self note:[NSString stringWithFormat:@"%ld · %@",(long)m.number,m.title]];
-        [self action:@"Recolocar esta toma como la plantilla" selector:@selector(resetCompositionShot:) tag:0];
+        [self action:BCTr(@"Recolocar esta toma como la plantilla") selector:@selector(resetCompositionShot:) tag:0];
     } else if ([_page isEqual:@"Posición"]) {
-        [self caption:@"Editor visual"];
+        [self caption:BCTr(@"Editor visual")];
         [self positionDesigner];
-        [self caption:@"Valores exactos"];
+        [self caption:BCTr(@"Valores exactos")];
         NSDictionary *s=_input.position;
         NSArray *names=@[@"Tamaño original",@"Estirar",@"Encajar",@"Rellenar",@"Ajustar ancho",@"Ajustar alto",@"Solo reducir"];
-        [self menu:@"aspect" label:@"Aspecto" names:names values:numbers(names.count) value:s[@"aspect"]];
+        [self menu:@"aspect" label:BCTr(@"Aspecto") names:names values:numbers(names.count) value:s[@"aspect"]];
         [self numericSettings:s rows:@[@[@"x",@"Posición X (px)",@-16384,@16384],@[@"y",@"Posición Y (px)",@-16384,@16384],
           @[@"width",@"Ancho del marco (px)",@0,@16384],@[@"height",@"Alto del marco (px)",@0,@16384],
           @[@"scaleX",@"Escala X · negativo en espejo",@-16,@16],@[@"scaleY",@"Escala Y · negativo en espejo",@-16,@16],
@@ -468,7 +469,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
           @[@"top",@"Recorte superior (px)",@0,@16384],@[@"right",@"Recorte derecho (px)",@0,@16384],
           @[@"bottom",@"Recorte inferior (px)",@0,@16384]]];
         NSArray *modes=@[@"Desactivado",@"Descartar",@"Retro",@"Mezclar",@"Mezclar ×2",@"Lineal",@"Lineal ×2",@"Yadif",@"Yadif ×2"];
-        [self menu:@"deinterlace" label:@"Desentrelazado" names:modes values:numbers(modes.count) value:@(obs_source_get_deinterlace_mode(_input.source))];
+        [self menu:@"deinterlace" label:BCTr(@"Desentrelazado") names:modes values:numbers(modes.count) value:@(obs_source_get_deinterlace_mode(_input.source))];
     } else if ([_page isEqual:@"Capas"]) {
         NSMutableArray *names=[@[@"Ninguna"] mutableCopy], *nums=[@[@0] mutableCopy];
         for(MRInput *other in e.inputs) if(other!=_input && other.kind!=MRInputKindAudio) { [names addObject:other.title]; [nums addObject:@(other.number)]; }
@@ -476,37 +477,37 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
         NSPopUpButton *slot=[self menu:@"slot" label:@"Capa" names:slots values:slots value:@(_layerSlot)];
         slot.target=self; slot.action=@selector(layerChanged:);
         NSDictionary *s=[_input layerAtSlot:_layerSlot];
-        [self menu:@"input" label:@"Entrada superpuesta" names:names values:nums value:s[@"input"]];
+        [self menu:@"input" label:BCTr(@"Entrada superpuesta") names:names values:nums value:s[@"input"]];
         [self check:@"visible" label:@"Visible" value:[s[@"visible"] boolValue]];
-        [self caption:@"Marco y esquinas"];
-        [self check:@"border" label:@"Marco exterior" value:[s[@"border"] boolValue]];
-        [self number:@"borderWidth" label:@"Grosor del marco (px)" value:s[@"borderWidth"] ?: @6 min:0 max:200];
+        [self caption:BCTr(@"Marco y esquinas")];
+        [self check:@"border" label:BCTr(@"Marco exterior") value:[s[@"border"] boolValue]];
+        [self number:@"borderWidth" label:BCTr(@"Grosor del marco (px)") value:s[@"borderWidth"] ?: @6 min:0 max:200];
         uint32_t bc=s[@"borderColor"]?[s[@"borderColor"] unsignedIntValue]:0xFF00F0F6u; NSColorWell *well=[BCColorWell new];
         well.color=[NSColor colorWithSRGBRed:(bc&255)/255.0 green:((bc>>8)&255)/255.0 blue:((bc>>16)&255)/255.0 alpha:1];
-        [self row:well key:@"borderColor" label:@"Color del marco" value:@(bc|0xFF000000u)];
-        [self number:@"radius" label:@"Esquinas redondeadas (px)" value:s[@"radius"] ?: @0 min:0 max:540];
+        [self row:well key:@"borderColor" label:BCTr(@"Color del marco") value:@(bc|0xFF000000u)];
+        [self number:@"radius" label:BCTr(@"Esquinas redondeadas (px)") value:s[@"radius"] ?: @0 min:0 max:540];
         for(NSString *k in @[@"border",@"borderWidth",@"borderColor",@"radius"]) { _fields[k].target=self; _fields[k].action=@selector(borderLive:); }
         [self caption:@"Editor"];
         [self layerDesigner];
-        [self caption:@"Varios invitados"];
+        [self caption:BCTr(@"Varios invitados")];
         [self buttonRow:@[@[@"Duplicar en otra capa",NSStringFromSelector(@selector(duplicateLayer:))],@[@"Copiar tamaño, recorte y marco a todas",NSStringFromSelector(@selector(copyLayerStyle:))]]];
-        [self note:@"Duplicar crea otra capa igual al lado, con la siguiente entrada libre. Copiar a todas iguala tamaño, giro, recorte, marco y esquinas en el resto de capas, sin moverlas."];
+        [self note:BCTr(@"Duplicar crea otra capa igual al lado, con la siguiente entrada libre. Copiar a todas iguala tamaño, giro, recorte, marco y esquinas en el resto de capas, sin moverlas.")];
         NSArray *presetNames=[[MRReadOutputSettings(@"pip.presets") ?: @{} allKeys] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
-        [self caption:@"Presets de PiP"];
+        [self caption:BCTr(@"Presets de PiP")];
         if(presetNames.count) [self menu:@"pipPreset" label:@"Preset" names:presetNames values:presetNames value:presetNames.firstObject];
-        else [self note:@"Todavía no hay presets. Monta las capas y pulsa Guardar como preset."];
+        else [self note:BCTr(@"Todavía no hay presets. Monta las capas y pulsa Guardar como preset.")];
         [self buttonRow:presetNames.count ? @[@[@"Aplicar preset",NSStringFromSelector(@selector(applyPipPreset:))],@[@"Guardar como preset…",NSStringFromSelector(@selector(savePipPreset:))],@[@"Borrar preset",NSStringFromSelector(@selector(deletePipPreset:))]] :
             @[@[@"Guardar como preset…",NSStringFromSelector(@selector(savePipPreset:))]]];
-        [self caption:@"Valores exactos"];
+        [self caption:BCTr(@"Valores exactos")];
         [self numericSettings:s rows:@[@[@"x",@"Posición X (px)",@-16384,@16384],@[@"y",@"Posición Y (px)",@-16384,@16384],
            @[@"width",@"Ancho (px)",@1,@16384],@[@"height",@"Alto (px)",@1,@16384],@[@"rotation",@"Rotación (°)",@-360,@360]]];
         for(NSString *edge in @[@"left",@"top",@"right",@"bottom"]) {
             NSString *label=@{@"left":@"Recorte izquierdo",@"top":@"Recorte superior",@"right":@"Recorte derecho",@"bottom":@"Recorte inferior"}[edge];
             [self number:edge label:label value:s[edge] ?: @0 min:0 max:16384];
         }
-        [self action:@"Ajustar al lienzo · 1920 × 1080" selector:@selector(fitLayer:) tag:0];
-        [self action:@"Intercambiar con la capa superior" selector:@selector(swapLayer:) tag:1];
-        [self action:@"Intercambiar con la capa inferior" selector:@selector(swapLayer:) tag:-1];
+        [self action:BCTr(@"Ajustar al lienzo · 1920 × 1080") selector:@selector(fitLayer:) tag:0];
+        [self action:BCTr(@"Intercambiar con la capa superior") selector:@selector(swapLayer:) tag:1];
+        [self action:BCTr(@"Intercambiar con la capa inferior") selector:@selector(swapLayer:) tag:-1];
     } else if ([_page isEqual:@"Automatización"]) {
         NSArray *actions=@[@"Ninguna",@"Reproducir",@"Pausar",@"Reiniciar",@"Stop",@"Activar audio",@"Silenciar"];
         for (NSString *key in @[@"in",@"out"])
@@ -514,29 +515,29 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     } else if ([_page isEqual:@"Copiar ajustes"]) {
         NSMutableArray *names=[NSMutableArray array],*ids=[NSMutableArray array];
         for(MRInput *other in e.inputs) if(other!=_input) { [names addObject:other.title]; [ids addObject:@(other.number)]; }
-        [self menu:@"from" label:@"Copiar desde" names:names values:ids value:ids.firstObject];
-        [self action:@"Copiar posición, recorte y filtros visuales" selector:@selector(copyFrom:) tag:0];
+        [self menu:@"from" label:BCTr(@"Copiar desde") names:names values:ids value:ids.firstObject];
+        [self action:BCTr(@"Copiar posición, recorte y filtros visuales") selector:@selector(copyFrom:) tag:0];
     } else if ([_page isEqual:@"Audio"]) {
-        if (!_input.volmeter) { [self caption:@"La entrada no aporta audio."]; return; }
-        [self action:@"Ecualizador 16 bandas, compresor multibanda y autoganancia…" selector:@selector(audioFXButton:) tag:0];
-        [self action:@"Abrir gestor de buses y canales…" selector:@selector(matrixButton:) tag:0];
+        if (!_input.volmeter) { [self caption:BCTr(@"La entrada no aporta audio.")]; return; }
+        [self action:BCTr(@"Ecualizador 16 bandas, compresor multibanda y autoganancia…") selector:@selector(audioFXButton:) tag:0];
+        [self action:BCTr(@"Abrir gestor de buses y canales…") selector:@selector(matrixButton:) tag:0];
         float gain=[e volumeOf:_input];
         [self number:@"db" label:@"Fader (dB)" value:@(gain>0?20*log10(gain):-96) min:-96 max:0];
-        [self number:@"bal" label:@"Balance (0 izq. · 1 der.)" value:@(obs_source_get_balance_value(_input.audioSource)) min:0 max:1];
-        [self number:@"delay" label:@"Retardo (ms)" value:@(obs_source_get_sync_offset(_input.audioSource)/1e6) min:-2000 max:2000];
-        [self check:@"mute" label:@"Silenciar en mezcla" value:[e isMuted:_input]];
-        [self check:@"mono" label:@"Mezclar canales a mono" value:(obs_source_get_flags(_input.audioSource)&OBS_SOURCE_FLAG_FORCE_MONO)!=0];
-        [self caption:@"Envíos a buses"];
+        [self number:@"bal" label:BCTr(@"Balance (0 izq. · 1 der.)") value:@(obs_source_get_balance_value(_input.audioSource)) min:0 max:1];
+        [self number:@"delay" label:BCTr(@"Retardo (ms)") value:@(obs_source_get_sync_offset(_input.audioSource)/1e6) min:-2000 max:2000];
+        [self check:@"mute" label:BCTr(@"Silenciar en mezcla") value:[e isMuted:_input]];
+        [self check:@"mono" label:BCTr(@"Mezclar canales a mono") value:(obs_source_get_flags(_input.audioSource)&OBS_SOURCE_FLAG_FORCE_MONO)!=0];
+        [self caption:BCTr(@"Envíos a buses")];
         for(NSUInteger bus=0;bus<BCBusCount;bus++)
             [self check:[@"bus." stringByAppendingString:BCBusOutputs.busLetters[bus]] label:bus?[@"Bus " stringByAppendingString:BCBusOutputs.busNames[bus]]:@"Master (programa)" value:[_input onBus:bus]];
-        [self caption:@"Auriculares"];
-        [self check:@"monitor" label:@"Escuchar en auriculares" value:_input.monitorWhenIdle];
-        [self number:@"hpdb" label:@"Volumen en auriculares (dB)" value:@(_input.headphonesVolume>0?round(20*log10(_input.headphonesVolume)*10)/10:-96) min:-96 max:12];
-        [self check:@"pfl" label:@"Solo PFL · escuchar antes del fader" value:_input.soloPFL];
-        [self note:@"Sin Solo, los auriculares reciben las entradas marcadas con su fader y este volumen propio. Con Solo activo solo se oyen las entradas en Solo."];
+        [self caption:BCTr(@"Auriculares")];
+        [self check:@"monitor" label:BCTr(@"Escuchar en auriculares") value:_input.monitorWhenIdle];
+        [self number:@"hpdb" label:BCTr(@"Volumen en auriculares (dB)") value:@(_input.headphonesVolume>0?round(20*log10(_input.headphonesVolume)*10)/10:-96) min:-96 max:12];
+        [self check:@"pfl" label:BCTr(@"Solo PFL · escuchar antes del fader") value:_input.soloPFL];
+        [self note:BCTr(@"Sin Solo, los auriculares reciben las entradas marcadas con su fader y este volumen propio. Con Solo activo solo se oyen las entradas en Solo.")];
     } else if ([_page isEqual:@"Grabación"]) {
-        [self check:@"armed" label:@"Grabar esta entrada (ISO)" value:[e.multicorderInputs containsObject:@(_input.number)]];
-        [self menu:@"format" label:@"Formato ISO" names:MREngine.isoFormats values:MREngine.isoFormats value:_input.isoFormat];
+        [self check:@"armed" label:BCTr(@"Grabar esta entrada (ISO)") value:[e.multicorderInputs containsObject:@(_input.number)]];
+        [self menu:@"format" label:BCTr(@"Formato ISO") names:MREngine.isoFormats values:MREngine.isoFormats value:_input.isoFormat];
     } else [self effectsPage];
 }
 - (void)markClip:(NSButton *)button {
@@ -585,7 +586,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 // Editor visual de la imagen propia de la entrada: la misma herramienta que las capas, con una sola caja.
 - (void)positionDesigner {
     NSDictionary *v=_input.visualPosition; NSSize z=_input.sourceSize;
-    if(!v || z.width<=0 || z.height<=0) { [self note:@"La imagen está en espejo o no tiene tamaño todavía: usa los valores exactos de abajo."]; return; }
+    if(!v || z.width<=0 || z.height<=0) { [self note:BCTr(@"La imagen está en espejo o no tiene tamaño todavía: usa los valores exactos de abajo.")]; return; }
     NSSegmentedControl *tools=[NSSegmentedControl segmentedControlWithLabels:@[@"Mover",@"Recortar"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(layerToolChanged:)];
     tools.selectedSegment=_layerTool; tools.frame=NSMakeRect(kLabelX,_y,170,26); [_form addSubview:tools];
     CGFloat bx=kLabelX+180;
@@ -620,7 +621,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     NSPopUpButton *style=(NSPopUpButton *)_fields[@"comp.style"]; [style selectItemWithTitle:@"Imagen"];
     [self compositionLive:nil];
 }
-- (void)resetCompositionShot:(id)sender { BCCompositionResetShot(_input); [self reload]; _message.stringValue=@"Toma recolocada como en la plantilla."; }
+- (void)resetCompositionShot:(id)sender { BCCompositionResetShot(_input); [self reload]; _message.stringValue=BCTr(@"Toma recolocada como en la plantilla."); }
 - (void)positionChanged:(NSDictionary *)settings final:(BOOL)final {
     if(!_posDragBefore) _posDragBefore=_input.position;
     [_input applyVisualPosition:settings];
@@ -663,32 +664,32 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 - (void)cameraFormatSection {
     NSDictionary *o=_input.settingsSnapshot; AVCaptureDevice *dev=[self cameraDevice];
     NSString *stored=[o[@"use_preset"] ?: @YES boolValue]?@"preset":@"manual", *mode=_camMode ?: stored;
-    [self caption:@"Formato de la cámara"];
-    NSPopUpButton *m=[self menu:@"cam.mode" label:@"Configuración" names:@[@"Manual · resolución, formato y fps",@"Preajuste automático"] values:@[@"manual",@"preset"] value:mode];
+    [self caption:BCTr(@"Formato de la cámara")];
+    NSPopUpButton *m=[self menu:@"cam.mode" label:BCTr(@"Configuración") names:@[@"Manual · resolución, formato y fps",@"Preajuste automático"] values:@[@"manual",@"preset"] value:mode];
     _initial[@"cam.mode"]=stored; m.target=self; m.action=@selector(cameraModeChanged:);
-    if(!dev){ [self note:@"La cámara no está conectada. Conéctala para ver sus formatos."]; return; }
+    if(!dev){ [self note:BCTr(@"La cámara no está conectada. Conéctala para ver sus formatos.")]; return; }
     if([mode isEqual:@"preset"]) {
         NSArray *all=@[@[AVCaptureSessionPreset3840x2160,@"3840 × 2160"],@[AVCaptureSessionPreset1920x1080,@"1920 × 1080"],@[AVCaptureSessionPreset1280x720,@"1280 × 720"],
                        @[AVCaptureSessionPreset960x540,@"960 × 540"],@[AVCaptureSessionPreset640x480,@"640 × 480"],@[AVCaptureSessionPresetHigh,@"Alta (la cámara decide)"],@[AVCaptureSessionPresetMedium,@"Media"],@[AVCaptureSessionPresetLow,@"Baja"]];
         NSMutableArray *names=[NSMutableArray array], *ids=[NSMutableArray array];
         for(NSArray *p in all) if([dev supportsAVCaptureSessionPreset:p[0]]) { [names addObject:p[1]]; [ids addObject:p[0]]; }
         NSString *cur=o[@"preset"] ?: AVCaptureSessionPresetHigh; if(![ids containsObject:cur]) cur=ids.firstObject;
-        [self menu:@"cam.preset" label:@"Preajuste" names:names values:ids value:cur]; _initial[@"cam.preset"]=o[@"preset"] ?: @"";
-        [self note:@"Con preajuste, macOS elige el formato y los fotogramas. Para fijar MJPEG, YUY2 o NV12 y los fps exactos, usa el modo Manual."];
+        [self menu:@"cam.preset" label:BCTr(@"Preajuste") names:names values:ids value:cur]; _initial[@"cam.preset"]=o[@"preset"] ?: @"";
+        [self note:BCTr(@"Con preajuste, macOS elige el formato y los fotogramas. Para fijar MJPEG, YUY2 o NV12 y los fps exactos, usa el modo Manual.")];
         return;
     }
     NSArray *formats=camFormats(dev); NSString *curKey=o[@"supported_format"];
     AVCaptureDeviceFormat *cur=nil; for(AVCaptureDeviceFormat *f in formats) if([f.obsPropertyListInternalRepresentation isEqual:curKey]) cur=f;
     NSMutableArray *sizes=[NSMutableArray array]; for(AVCaptureDeviceFormat *f in formats) if(![sizes containsObject:camSize(f)]) [sizes addObject:camSize(f)];
     NSString *size=cur?camSize(cur):([sizes containsObject:@"1920 × 1080"]?@"1920 × 1080":sizes.firstObject);
-    NSPopUpButton *res=[self menu:@"cam.res" label:@"Resolución" names:sizes values:sizes value:size]; res.target=self; res.action=@selector(cameraResolutionChanged:);
+    NSPopUpButton *res=[self menu:@"cam.res" label:BCTr(@"Resolución") names:sizes values:sizes value:size]; res.target=self; res.action=@selector(cameraResolutionChanged:);
     _initial[@"cam.res"]=cur?camSize(cur):@"";
-    NSPopUpButton *fmt=[self menu:@"cam.format" label:@"Formato de vídeo" names:@[] values:@[] value:nil]; fmt.target=self; fmt.action=@selector(cameraPixelChanged:);
+    NSPopUpButton *fmt=[self menu:@"cam.format" label:BCTr(@"Formato de vídeo") names:@[] values:@[] value:nil]; fmt.target=self; fmt.action=@selector(cameraPixelChanged:);
     _initial[@"cam.format"]=curKey ?: @"";
-    [self menu:@"cam.fps" label:@"Fotogramas por segundo" names:@[] values:@[] value:nil];
+    [self menu:@"cam.fps" label:BCTr(@"Fotogramas por segundo") names:@[] values:@[] value:nil];
     _initial[@"cam.fps"]=o[@"frame_rate"] ?: @{};
     [self fillCameraFormats:curKey fps:o[@"frame_rate"]];
-    [self note:@"La lista muestra lo que macOS publica de esta cámara. Si la cámara envía MJPEG, macOS lo descomprime y lo ofrece como YUY2, UYVY o NV12, con los fps que admita cada resolución. Los cambios se aplican al pulsar Aplicar."];
+    [self note:BCTr(@"La lista muestra lo que macOS publica de esta cámara. Si la cámara envía MJPEG, macOS lo descomprime y lo ofrece como YUY2, UYVY o NV12, con los fps que admita cada resolución. Los cambios se aplican al pulsar Aplicar.")];
 }
 - (void)fillCameraFormats:(NSString *)key fps:(NSDictionary *)rate {
     NSPopUpButton *res=(NSPopUpButton *)_fields[@"cam.res"], *fmt=(NSPopUpButton *)_fields[@"cam.format"];
@@ -750,11 +751,11 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 - (void)duplicateLayer:(id)sender {
     if(![self applyPage]) return;
     MREngine *e=MREngine.shared; NSDictionary *src=[_input layerAtSlot:_layerSlot];
-    if(![src[@"input"] integerValue]) { _message.stringValue=@"Elige primero una entrada para esta capa."; return; }
+    if(![src[@"input"] integerValue]) { _message.stringValue=BCTr(@"Elige primero una entrada para esta capa."); return; }
     NSInteger target=0; NSMutableSet *used=[NSMutableSet setWithObject:@(_input.number)];
     for(NSInteger n=1;n<=10;n++) { NSInteger used1=[[_input layerAtSlot:n][@"input"] integerValue]; if(used1) [used addObject:@(used1)]; }
     for(NSInteger n=1;n<10 && !target;n++) { NSInteger m=(_layerSlot-1+n)%10+1; if(![[_input layerAtSlot:m][@"input"] integerValue]) target=m; }
-    if(!target) { _message.stringValue=@"Las 10 capas están ocupadas."; return; }
+    if(!target) { _message.stringValue=BCTr(@"Las 10 capas están ocupadas."); return; }
     NSNumber *number=src[@"input"]; NSString *title=nil;
     for(MRInput *i in e.inputs) if(i.kind!=MRInputKindAudio && ![used containsObject:@(i.number)]) { number=@(i.number); title=i.title; break; }
     NSMutableDictionary *d=[src mutableCopy]; d[@"input"]=number; d[@"visible"]=@YES;
@@ -762,7 +763,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     if(x+2*w+gap<=1920) d[@"x"]=@(x+w+gap); else if(x-w-gap>=0) d[@"x"]=@(x-w-gap);
     else if(y+2*h+gap<=1080) d[@"y"]=@(y+h+gap); else d[@"y"]=@(MAX(0,y-h-gap));
     NSMutableArray *group=[NSMutableArray array];
-    if(![self setLayer:target settings:d group:group]) { _message.stringValue=@"No se pudo duplicar la capa."; return; }
+    if(![self setLayer:target settings:d group:group]) { _message.stringValue=BCTr(@"No se pudo duplicar la capa."); return; }
     [self pushLayerUndo:group.firstObject]; _layerSlot=target; [self reload];
     _message.stringValue=title ? [NSString stringWithFormat:@"Capa %ld creada con «%@». Cambia la entrada si hace falta.",(long)target,title]
                                : [NSString stringWithFormat:@"Capa %ld creada con la misma entrada; elige otra arriba.",(long)target];
@@ -770,7 +771,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 - (void)copyLayerStyle:(id)sender {
     if(![self applyPage]) return;
     NSDictionary *src=[_input layerAtSlot:_layerSlot];
-    if(![src[@"input"] integerValue]) { _message.stringValue=@"Elige primero una entrada para esta capa."; return; }
+    if(![src[@"input"] integerValue]) { _message.stringValue=BCTr(@"Elige primero una entrada para esta capa."); return; }
     NSMutableArray *group=[NSMutableArray array];
     for(NSInteger n=1;n<=10;n++) {
         NSDictionary *l=[_input layerAtSlot:n]; if(n==_layerSlot || ![l[@"input"] integerValue]) continue;
@@ -778,7 +779,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
         for(NSString *k in @[@"width",@"height",@"rotation",@"left",@"top",@"right",@"bottom",@"border",@"borderWidth",@"borderColor",@"radius"]) if(src[k]) d[k]=src[k];
         [self setLayer:n settings:d group:group];
     }
-    if(!group.count) { _message.stringValue=@"No hay otras capas con entrada."; return; }
+    if(!group.count) { _message.stringValue=BCTr(@"No hay otras capas con entrada."); return; }
     [self pushLayerUndo:@{@"group":group}]; [self reload];
     _message.stringValue=[NSString stringWithFormat:@"Copiado a %lu capa(s). Deshacer lo revierte.",(unsigned long)group.count];
 }
@@ -786,15 +787,15 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     if(![self applyPage]) return;
     NSMutableArray *slots=[NSMutableArray array];
     for(NSInteger n=1;n<=10;n++) { NSDictionary *l=[_input layerAtSlot:n]; if([l[@"input"] integerValue]) [slots addObject:@{@"slot":@(n),@"settings":l}]; }
-    if(!slots.count) { _message.stringValue=@"No hay capas que guardar."; return; }
-    NSAlert *a=[NSAlert new]; a.messageText=@"Guardar preset de PiP"; a.informativeText=[NSString stringWithFormat:@"Guarda las %lu capas de esta entrada: posición, tamaño, giro, recorte, marco y esquinas.",(unsigned long)slots.count];
-    [a addButtonWithTitle:@"Guardar"]; [a addButtonWithTitle:@"Cancelar"];
+    if(!slots.count) { _message.stringValue=BCTr(@"No hay capas que guardar."); return; }
+    NSAlert *a=[NSAlert new]; a.messageText=BCTr(@"Guardar preset de PiP"); a.informativeText=[NSString stringWithFormat:BCTr(@"Guarda las %lu capas de esta entrada: posición, tamaño, giro, recorte, marco y esquinas."),(unsigned long)slots.count];
+    [a addButtonWithTitle:BCTr(@"Guardar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     NSTextField *name=[NSTextField textFieldWithString:[NSString stringWithFormat:@"%lu invitados",(unsigned long)slots.count]]; name.frame=NSMakeRect(0,0,260,24); a.accessoryView=name;
     [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r){
         NSString *n=[name.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if(r!=NSAlertFirstButtonReturn || !n.length) return;
         NSMutableDictionary *all=[MRReadOutputSettings(@"pip.presets") ?: @{} mutableCopy]; all[n]=slots;
-        if(!MRWriteOutputSettings(@"pip.presets",all)) { self->_message.stringValue=@"No se pudo guardar el preset."; return; }
+        if(!MRWriteOutputSettings(@"pip.presets",all)) { self->_message.stringValue=BCTr(@"No se pudo guardar el preset."); return; }
         [self reload]; [(NSPopUpButton *)self->_fields[@"pipPreset"] selectItemWithTitle:n];
         self->_message.stringValue=[NSString stringWithFormat:@"Preset «%@» guardado.",n];
     }];
@@ -817,8 +818,8 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 }
 - (void)deletePipPreset:(id)sender {
     NSString *n=[self value:@"pipPreset"]; if(!n.length) return;
-    NSAlert *a=[NSAlert new]; a.messageText=[NSString stringWithFormat:@"¿Borrar el preset «%@»?",n]; a.informativeText=@"Las capas actuales no cambian.";
-    [a addButtonWithTitle:@"Borrar"]; [a addButtonWithTitle:@"Cancelar"];
+    NSAlert *a=[NSAlert new]; a.messageText=[NSString stringWithFormat:BCTr(@"¿Borrar el preset «%@»?"),n]; a.informativeText=BCTr(@"Las capas actuales no cambian.");
+    [a addButtonWithTitle:BCTr(@"Borrar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r){
         if(r!=NSAlertFirstButtonReturn) return;
         NSMutableDictionary *all=[MRReadOutputSettings(@"pip.presets") ?: @{} mutableCopy]; [all removeObjectForKey:n];
@@ -857,7 +858,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 - (void)applyLayerTransform:(NSDictionary *(^)(NSDictionary *s, NSSize size))transform {
     if(![self applyPage]) return;
     MREngine *e=MREngine.shared; NSDictionary *before=[_input layerAtSlot:_layerSlot];
-    if(![before[@"input"] integerValue]) { _message.stringValue=@"Elige primero una entrada para esta capa."; return; }
+    if(![before[@"input"] integerValue]) { _message.stringValue=BCTr(@"Elige primero una entrada para esta capa."); return; }
     NSDictionary *after=transform(before,[e layerSourceSize:_layerSlot onInput:_input]);
     if([e configureLayer:_layerSlot onInput:_input settings:after]) [self pushLayerUndo:@{@"slot":@(_layerSlot),@"settings":before}];
     [self reload];
@@ -877,7 +878,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 }
 - (void)copyFrom:(id)sender {
     for(MRInput *i in MREngine.shared.inputs) if(i.number==[[self value:@"from"] integerValue]) {
-        [MREngine.shared copyAppearance:i to:_input]; _message.stringValue=@"Ajustes visuales copiados."; return;
+        [MREngine.shared copyAppearance:i to:_input]; _message.stringValue=BCTr(@"Ajustes visuales copiados."); return;
     }
 }
 - (void)addFiles:(id)sender {
@@ -913,13 +914,13 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     }
     if(!ids.count) return;
     if(![ids containsObject:_effect]) _effect=ids.firstObject;
-    NSPopUpButton *effects=[self menu:@"effect" label:@"Filtro" names:names values:ids value:_effect];
+    NSPopUpButton *effects=[self menu:@"effect" label:BCTr(@"Filtro") names:names values:ids value:_effect];
     effects.target=self; effects.action=@selector(effectChanged:);
     obs_source_t *f=obs_source_get_filter_by_name([self filterParent],self.filterName.UTF8String);
-    [self check:@"enabled" label:@"Activado" value:f && obs_source_enabled(f)];
+    [self check:@"enabled" label:BCTr(@"Activado") value:f && obs_source_enabled(f)];
     if(f) {
-        [self action:@"Adelantar filtro en la cadena" selector:@selector(moveFilter:) tag:OBS_ORDER_MOVE_UP];
-        [self action:@"Retrasar filtro en la cadena" selector:@selector(moveFilter:) tag:OBS_ORDER_MOVE_DOWN];
+        [self action:BCTr(@"Adelantar filtro en la cadena") selector:@selector(moveFilter:) tag:OBS_ORDER_MOVE_UP];
+        [self action:BCTr(@"Retrasar filtro en la cadena") selector:@selector(moveFilter:) tag:OBS_ORDER_MOVE_DOWN];
         [self sourceProperties:f]; obs_source_release(f); }
     else {
         const char *id=obs_get_latest_input_type_id(_effect.UTF8String);
@@ -1023,8 +1024,8 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
             obs_data_release(actual); [self menu:key label:label names:names values:values value:current];
         } else if(t==OBS_PROPERTY_FONT) {
             obs_data_t *font=obs_data_get_obj(s,name);
-            [self text:[key stringByAppendingString:@".face"] label:@"Tipografía" value:string(obs_data_get_string(font,"face"))];
-            [self number:[key stringByAppendingString:@".size"] label:@"Tamaño de letra" value:@(MAX(1,obs_data_get_int(font,"size"))) min:1 max:4096];
+            [self text:[key stringByAppendingString:@".face"] label:BCTr(@"Tipografía") value:string(obs_data_get_string(font,"face"))];
+            [self number:[key stringByAppendingString:@".size"] label:BCTr(@"Tamaño de letra") value:@(MAX(1,obs_data_get_int(font,"size"))) min:1 max:4096];
             obs_data_release(font);
         }
         _fields[key].enabled=obs_property_enabled(p);
@@ -1033,47 +1034,52 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 static bool monitorDevice(void *data,const char *name,const char *id) {
     [(__bridge NSMutableArray *)data addObject:@[string(name),string(id)]]; return true;
 }
+- (void)chooseInterfaceLanguage:(NSButton *)sender {
+    NSMenuItem *root = BCLanguageMenu();
+    [root.submenu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSHeight(sender.bounds)) inView:sender];
+}
 - (void)generalPage {
     MREngine *e=MREngine.shared; NSDictionary *s=MREngine.generalSettings;
     if ([_page isEqual:@"Producción"]) {
-        [self menu:@"height" label:@"Formato de salida" names:@[@"HD · 1280 × 720",@"Full HD · 1920 × 1080",@"4K UHD · 3840 × 2160"] values:@[@720,@1080,@2160] value:s[@"height"]];
+        [self action:@"Idioma / Language…" selector:@selector(chooseInterfaceLanguage:) tag:0];
+        [self menu:@"height" label:BCTr(@"Formato de salida") names:@[@"HD · 1280 × 720",@"Full HD · 1920 × 1080",@"4K UHD · 3840 × 2160"] values:@[@720,@1080,@2160] value:s[@"height"]];
         NSArray *rates=@[@"23,98",@"24",@"25",@"29,97",@"30",@"50",@"59,94",@"60"];
-        [self menu:@"fps" label:@"Fotogramas por segundo" names:rates values:rates value:s[@"fps"]];
+        [self menu:@"fps" label:BCTr(@"Fotogramas por segundo") names:rates values:rates value:s[@"fps"]];
         NSArray *filters=@[@"Bilineal",@"Bicúbico",@"Lanczos",@"Área"];
-        [self menu:@"scaling" label:@"Filtro de reescalado" names:filters values:filters value:s[@"scaling"]];
-        [self menu:@"videoRange" label:@"Rango de vídeo Rec. 709" names:@[@"Limitado · 16–235",@"Completo · 0–255"] values:@[@"Limitado",@"Completo"] value:s[@"videoRange"]];
-        [self caption:@"Al cambiar la salida de vídeo, la mesa se reinicia para aplicarla (te lo pregunta antes y guarda la sesión)."];
-        [self caption:@"4K UHD: el Programa, las capas, los sets y las ISO se realizan a 3840 × 2160 (las posiciones se siguen indicando en 1920 × 1080). Los streams se escalan a su resolución. Pide más GPU y disco: vigila la barra de rendimiento."];
-        [self caption:@"Transiciones de vídeo"];
-        [self check:@"pauseAfterTransition" label:@"Pausa tras la transición" value:[s[@"pauseAfterTransition"] boolValue]];
-        [self menu:@"tileSize" label:@"Miniaturas de entradas" names:@[@"Pequeñas",@"Medianas",@"Grandes"] values:@[@148,@196,@244] value:s[@"tileSize"]];
-        [self menu:@"monitorSize" label:@"Altura de los monitores" names:@[@"Compactos",@"Medios",@"Grandes"] values:@[@42,@52,@62] value:s[@"monitorSize"]];
+        [self menu:@"scaling" label:BCTr(@"Filtro de reescalado") names:filters values:filters value:s[@"scaling"]];
+        [self menu:@"videoRange" label:BCTr(@"Rango de vídeo Rec. 709") names:@[@"Limitado · 16–235",@"Completo · 0–255"] values:@[@"Limitado",@"Completo"] value:s[@"videoRange"]];
+        [self caption:BCTr(@"Al cambiar la salida de vídeo, la mesa se reinicia para aplicarla (te lo pregunta antes y guarda la sesión).")];
+        [self caption:BCTr(@"4K UHD: el Programa, las capas, los sets y las ISO se realizan a 3840 × 2160 (las posiciones se siguen indicando en 1920 × 1080). Los streams se escalan a su resolución. Pide más GPU y disco: vigila la barra de rendimiento.")];
+        [self caption:BCTr(@"Transiciones de vídeo")];
+        [self check:@"pauseAfterTransition" label:BCTr(@"Pausa tras la transición") value:[s[@"pauseAfterTransition"] boolValue]];
+        [self menu:@"tileSize" label:BCTr(@"Miniaturas de entradas") names:@[@"Pequeñas",@"Medianas",@"Grandes"] values:@[@148,@196,@244] value:s[@"tileSize"]];
+        [self menu:@"monitorSize" label:BCTr(@"Altura de los monitores") names:@[@"Compactos",@"Medios",@"Grandes"] values:@[@42,@52,@62] value:s[@"monitorSize"]];
         for(NSString *key in @[@"previewColor",@"programColor"]) {
             uint32_t v=[s[key] unsignedIntValue]; NSColorWell *well=[BCColorWell new];
             well.color=[NSColor colorWithSRGBRed:(v&255)/255.0 green:((v>>8)&255)/255.0 blue:((v>>16)&255)/255.0 alpha:1];
             [self row:well key:key label:[key isEqual:@"previewColor"]?@"Cabecera de Preview":@"Cabecera de Programa" value:@(v)];
         }
     } else if([_page isEqual:@"Rendimiento"]) {
-        [self check:@"decoder" label:@"Decodificar con hardware" value:[s[@"decoder"] boolValue]];
-        [self menu:@"uiHz" label:@"Refresco de indicadores" names:@[@"10 Hz",@"15 Hz",@"30 Hz"] values:@[@10,@15,@30] value:s[@"uiHz"]];
-        [self menu:@"autosave" label:@"Autoguardado del preset" names:@[@"5 segundos",@"15 segundos",@"30 segundos",@"1 minuto",@"2 minutos"] values:@[@5,@15,@30,@60,@120] value:s[@"autosave"]];
-        [self menu:@"audioTiming" label:@"Búfer de la mezcla" names:@[@"Fijo",@"Adaptativo"] values:@[@"Fijo",@"Adaptativo"] value:s[@"audioTiming"]];
-        [self menu:@"audioBuffer" label:@"Duración máxima" names:@[@"Predeterminada",@"50 ms",@"100 ms",@"250 ms",@"500 ms",@"1.000 ms"] values:@[@0,@50,@100,@250,@500,@1000] value:s[@"audioBuffer"]];
-        [self caption:@"El búfer fijo predeterminado solicita 100 ms. El intervalo de autoguardado se aplica al momento. El refresco y el búfer cambian al volver a abrir. El decodificador se usa en los archivos nuevos."];
+        [self check:@"decoder" label:BCTr(@"Decodificar con hardware") value:[s[@"decoder"] boolValue]];
+        [self menu:@"uiHz" label:BCTr(@"Refresco de indicadores") names:@[@"10 Hz",@"15 Hz",@"30 Hz"] values:@[@10,@15,@30] value:s[@"uiHz"]];
+        [self menu:@"autosave" label:BCTr(@"Autoguardado del preset") names:@[@"5 segundos",@"15 segundos",@"30 segundos",@"1 minuto",@"2 minutos"] values:@[@5,@15,@30,@60,@120] value:s[@"autosave"]];
+        [self menu:@"audioTiming" label:BCTr(@"Búfer de la mezcla") names:@[@"Fijo",@"Adaptativo"] values:@[@"Fijo",@"Adaptativo"] value:s[@"audioTiming"]];
+        [self menu:@"audioBuffer" label:BCTr(@"Duración máxima") names:@[@"Predeterminada",@"50 ms",@"100 ms",@"250 ms",@"500 ms",@"1.000 ms"] values:@[@0,@50,@100,@250,@500,@1000] value:s[@"audioBuffer"]];
+        [self caption:BCTr(@"El búfer fijo predeterminado solicita 100 ms. El intervalo de autoguardado se aplica al momento. El refresco y el búfer cambian al volver a abrir. El decodificador se usa en los archivos nuevos.")];
     } else if([_page isEqual:@"Salidas de audio"]) {
-        [self action:@"Abrir gestor de buses y canales…" selector:@selector(matrixButton:) tag:0];
+        [self action:BCTr(@"Abrir gestor de buses y canales…") selector:@selector(matrixButton:) tag:0];
         NSArray *devices=BCBusOutputs.devices;
         NSUInteger maxChannels=2; for(NSDictionary *d in devices) maxChannels=MAX(maxChannels,[d[@"channels"] unsignedIntegerValue]);
         NSMutableArray *pairNames=[NSMutableArray array],*pairs=[NSMutableArray array];
         for(NSUInteger k=0;k<MIN(16,maxChannels/2);k++){[pairNames addObject:[NSString stringWithFormat:@"Canales %lu + %lu",(unsigned long)k*2+1,(unsigned long)k*2+2]];[pairs addObject:@(k)];}
-        [self caption:@"Auriculares"];
+        [self caption:BCTr(@"Auriculares")];
         NSMutableArray *hpNames=[@[@"Salida predeterminada del Mac"] mutableCopy],*hpIds=[@[@"default"] mutableCopy];
         for(NSDictionary *d in devices){[hpNames addObject:d[@"name"]];[hpIds addObject:d[@"uid"]];}
         NSString *hp=s[@"monitorDevice"] ?: @"default";
         if(![hpIds containsObject:hp]){[hpIds addObject:hp];[hpNames addObject:[NSString stringWithFormat:@"%@ (desconectado)",s[@"monitorName"] ?: hp]];}
-        [self menu:@"monitorDevice" label:@"Dispositivo de auriculares" names:hpNames values:hpIds value:hp];
+        [self menu:@"monitorDevice" label:BCTr(@"Dispositivo de auriculares") names:hpNames values:hpIds value:hp];
         float hv=MREngine.shared.headphonesVolume;
-        [self number:@"headphonesDb" label:@"Volumen de auriculares (dB)" value:@(hv>0?round(20*log10(hv)*10)/10:-96) min:-96 max:3];
+        [self number:@"headphonesDb" label:BCTr(@"Volumen de auriculares (dB)") value:@(hv>0?round(20*log10(hv)*10)/10:-96) min:-96 max:3];
         NSDictionary *outs=[s[@"busOutputs"] isKindOfClass:NSDictionary.class]?s[@"busOutputs"]:@{};
         for(NSUInteger bus=0;bus<BCBusCount;bus++) {
             NSString *b=BCBusOutputs.busNames[bus]; NSDictionary *o=outs[b] ?: @{};
@@ -1082,22 +1088,22 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
             for(NSDictionary *d in devices){[names addObject:[NSString stringWithFormat:@"%@ · %@ canales",d[@"name"],d[@"channels"]]];[ids addObject:d[@"uid"]];}
             NSString *uid=o[@"uid"] ?: @"";
             if(uid.length && ![ids containsObject:uid]){[ids addObject:uid];[names addObject:[NSString stringWithFormat:@"%@ (desconectado)",o[@"name"] ?: uid]];}
-            [self menu:[@"out." stringByAppendingString:b] label:@"Dispositivo" names:names values:ids value:uid];
-            [self menu:[@"pair." stringByAppendingString:b] label:@"Canales de salida" names:pairNames values:pairs value:o[@"pair"] ?: @0];
-            [self number:[@"db." stringByAppendingString:b] label:@"Nivel de salida (dB)" value:o[@"db"] ?: @0 min:-60 max:12];
+            [self menu:[@"out." stringByAppendingString:b] label:BCTr(@"Dispositivo") names:names values:ids value:uid];
+            [self menu:[@"pair." stringByAppendingString:b] label:BCTr(@"Canales de salida") names:pairNames values:pairs value:o[@"pair"] ?: @0];
+            [self number:[@"db." stringByAppendingString:b] label:BCTr(@"Nivel de salida (dB)") value:o[@"db"] ?: @0 min:-60 max:12];
             NSString *state=[BCBusOutputs.shared errorForBus:bus] ?: [BCBusOutputs.shared deviceNameForBus:bus];
             if(state) [self note:[@"Estado: " stringByAppendingString:state]];
         }
-        [self caption:@"Buses para entradas nuevas"];
+        [self caption:BCTr(@"Buses para entradas nuevas")];
         uint32_t def=[s[@"defaultBuses"] unsignedIntValue];
         for(NSUInteger bus=0;bus<BCBusCount;bus++)
             [self check:[@"def." stringByAppendingString:BCBusOutputs.busLetters[bus]] label:bus?[@"Bus " stringByAppendingString:BCBusOutputs.busNames[bus]]:@"Master" value:(def>>bus)&1];
-        [self check:@"defaultHeadphones" label:@"Auriculares" value:[s[@"defaultHeadphones"] boolValue]];
-        [self note:@"El nivel de salida solo cambia lo que suena por el dispositivo. Programa, emisión e ISO graban el bus sin ese ajuste. La mezcla es estéreo a 48 kHz."];
+        [self check:@"defaultHeadphones" label:BCTr(@"Auriculares") value:[s[@"defaultHeadphones"] boolValue]];
+        [self note:BCTr(@"El nivel de salida solo cambia lo que suena por el dispositivo. Programa, emisión e ISO graban el bus sin ese ajuste. La mezcla es estéreo a 48 kHz.")];
     } else if ([_page isEqual:@"MultiCorder"]) {
-        [self action:@"Configurar duración de los bloques…" selector:@selector(openOutputButton:) tag:3];
+        [self action:BCTr(@"Configurar duración de los bloques…") selector:@selector(openOutputButton:) tag:3];
         NSArray *pgm=[MREngine.fileFormats arrayByAddingObject:@"Desactivado"];
-        [self menu:@"pgmFormat" label:@"Programa · mezcla Master" names:pgm values:pgm value:s[@"pgmFormat"]];
+        [self menu:@"pgmFormat" label:BCTr(@"Programa · mezcla Master") names:pgm values:pgm value:s[@"pgmFormat"]];
         for(NSString *bus in BCBusOutputs.busNames) {
             NSString *key=[@"wave" stringByAppendingString:bus];
             [self check:key label:[NSString stringWithFormat:@"WAV separado · %@",bus] value:[s[key] boolValue]];
@@ -1105,64 +1111,64 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
         for(MRInput *i in e.inputs) {
             NSString *n=[NSString stringWithFormat:@"%ld",(long)i.number];
             [self caption:[NSString stringWithFormat:@"%@ · %@",n,i.title]];
-            [self check:[@"arm" stringByAppendingString:n] label:@"Grabar ISO" value:[e.multicorderInputs containsObject:@(i.number)]];
-            [self menu:[@"fmt" stringByAppendingString:n] label:@"Formato de archivo" names:MREngine.isoFormats values:MREngine.isoFormats value:i.isoFormat];
+            [self check:[@"arm" stringByAppendingString:n] label:BCTr(@"Grabar ISO") value:[e.multicorderInputs containsObject:@(i.number)]];
+            [self menu:[@"fmt" stringByAppendingString:n] label:BCTr(@"Formato de archivo") names:MREngine.isoFormats values:MREngine.isoFormats value:i.isoFormat];
         }
     } else if([_page isEqual:@"Salidas"]) {
         NSArray *modes=@[@"Programa",@"Preview",@"Multiview 4",@"Multiview 9"];
-        [self menu:@"external" label:@"Fuente del monitor EXT" names:modes values:modes value:s[@"external"]];
+        [self menu:@"external" label:BCTr(@"Fuente del monitor EXT") names:modes values:modes value:s[@"external"]];
         for(int i=0;i<4;i++) [self action:i==3?@"Grabación de programa · carpeta, formato y calidad":[NSString stringWithFormat:@"Configurar STREAM %d",i+1] selector:@selector(openOutputButton:) tag:i];
     } else if([_page isEqual:@"Overlays"]) {
         NSArray *effects=@[@"Cut",@"Fade",@"Swipe",@"Slide"];
         for(NSInteger i=1;i<=8;i++) {
             NSString *key=[NSString stringWithFormat:@"overlay%ld",(long)i]; NSDictionary *o=s[key];
             [self menu:[key stringByAppendingString:@"Effect"] label:[NSString stringWithFormat:@"Overlay %ld · efecto",(long)i] names:effects values:effects value:o[@"effect"] ?: @"Fade"];
-            [self number:[key stringByAppendingString:@"Ms"] label:@"Duración (ms)" value:o[@"duration"] ?: @300 min:1 max:10000];
+            [self number:[key stringByAppendingString:@"Ms"] label:BCTr(@"Duración (ms)") value:o[@"duration"] ?: @300 min:1 max:10000];
         }
     } else if([_page isEqual:@"Grabación"]) {
-        [self caption:@"Graba la salida de Programa con la mezcla Master."];
-        [self action:@"Configurar carpeta, formato y secuencia…" selector:@selector(openOutputButton:) tag:3];
+        [self caption:BCTr(@"Graba la salida de Programa con la mezcla Master.")];
+        [self action:BCTr(@"Configurar carpeta, formato y secuencia…") selector:@selector(openOutputButton:) tag:3];
     } else if([_page isEqual:@"Control remoto web"]) {
-        [self check:@"webEnabled" label:@"Activar servidor web" value:[s[@"webEnabled"] boolValue]];
+        [self check:@"webEnabled" label:BCTr(@"Activar servidor web") value:[s[@"webEnabled"] boolValue]];
         NSArray *devices=BCWebRemote.interfaces;NSMutableArray *names=[[devices valueForKey:@"name"] mutableCopy],*ids=[[devices valueForKey:@"id"] mutableCopy];
         if(![ids containsObject:s[@"webInterface"]]){[ids addObject:s[@"webInterface"]];[names addObject:@"Interfaz desconectada"];}
-        [self menu:@"webInterface" label:@"Escuchar en" names:names values:ids value:s[@"webInterface"]];
-        [self number:@"webPort" label:@"Puerto TCP" value:s[@"webPort"] min:1024 max:65535];
-        [self check:@"webRecording" label:@"Permitir REC y MultiCorder" value:[s[@"webRecording"] boolValue]];
-        [self caption:@"Para usar un móvil, elige la red local del Mac, pulsa Aplicar y abre el enlace desde la misma red de confianza."];
+        [self menu:@"webInterface" label:BCTr(@"Escuchar en") names:names values:ids value:s[@"webInterface"]];
+        [self number:@"webPort" label:BCTr(@"Puerto TCP") value:s[@"webPort"] min:1024 max:65535];
+        [self check:@"webRecording" label:BCTr(@"Permitir REC y MultiCorder") value:[s[@"webRecording"] boolValue]];
+        [self caption:BCTr(@"Para usar un móvil, elige la red local del Mac, pulsa Aplicar y abre el enlace desde la misma red de confianza.")];
         _webStatus=[NSTextField labelWithString:@""];_webStatus.frame=NSMakeRect(kLabelX,_y,kFormW-70,23);[_form addSubview:_webStatus];_y+=29;
         [self refreshWeb:nil];
-        [self action:@"Copiar enlace de acceso" selector:@selector(webCopy:) tag:0];
-        [self action:@"Renovar enlace e invalidar el anterior" selector:@selector(webRotate:) tag:0];
-        [self action:@"Reintentar conexión" selector:@selector(webRetry:) tag:0];
+        [self action:BCTr(@"Copiar enlace de acceso") selector:@selector(webCopy:) tag:0];
+        [self action:BCTr(@"Renovar enlace e invalidar el anterior") selector:@selector(webRotate:) tag:0];
+        [self action:BCTr(@"Reintentar conexión") selector:@selector(webRetry:) tag:0];
     } else if([_page isEqual:@"Control MIDI"]) {
-        [self check:@"midiEnabled" label:@"Activar control y tally MIDI" value:[s[@"midiEnabled"] boolValue]];
-        [self number:@"midiChannel" label:@"Canal MIDI" value:s[@"midiChannel"] min:1 max:16];
+        [self check:@"midiEnabled" label:BCTr(@"Activar control y tally MIDI") value:[s[@"midiEnabled"] boolValue]];
+        [self number:@"midiChannel" label:BCTr(@"Canal MIDI") value:s[@"midiChannel"] min:1 max:16];
         NSMutableArray *names=[@[@"Sólo puerto virtual"] mutableCopy],*ids=[@[@0] mutableCopy];
         for(NSDictionary *d in BCControlSurface.sources) { [names addObject:d[@"name"]]; [ids addObject:d[@"id"]]; }
         if(![ids containsObject:s[@"midiDevice"]]) { [names addObject:@"Dispositivo desconectado"]; [ids addObject:s[@"midiDevice"]]; }
-        [self menu:@"midiDevice" label:@"Dispositivo de entrada" names:names values:ids value:s[@"midiDevice"]];
-        [self caption:@"El puerto Control recibe notas. Tally devuelve velocidad 127 al activar y 0 al desactivar REC, MultiCorder, FTB y overlays."];
+        [self menu:@"midiDevice" label:BCTr(@"Dispositivo de entrada") names:names values:ids value:s[@"midiDevice"]];
+        [self caption:BCTr(@"El puerto Control recibe notas. Tally devuelve velocidad 127 al activar y 0 al desactivar REC, MultiCorder, FTB y overlays.")];
         for(NSString *action in BCControlSurface.actions) [self number:[@"note." stringByAppendingString:action] label:action value:s[@"midiNotes"][action] ?: @-1 min:-1 max:127];
     } else if([_page isEqual:@"Alertas"]) {
-        [self menu:@"diskAlert" label:@"Aviso de espacio disponible" names:@[@"Desactivado",@"1 GB",@"5 GB",@"10 GB",@"25 GB"] values:@[@0,@1,@5,@10,@25] value:s[@"diskAlert"]];
-        [self check:@"renderAlert" label:@"Avisar si el render tarda un fotograma" value:[s[@"renderAlert"] boolValue]];
-        [self caption:@"Los avisos aparecen en la barra inferior de la mesa."];
+        [self menu:@"diskAlert" label:BCTr(@"Aviso de espacio disponible") names:@[@"Desactivado",@"1 GB",@"5 GB",@"10 GB",@"25 GB"] values:@[@0,@1,@5,@10,@25] value:s[@"diskAlert"]];
+        [self check:@"renderAlert" label:BCTr(@"Avisar si el render tarda un fotograma") value:[s[@"renderAlert"] boolValue]];
+        [self caption:BCTr(@"Los avisos aparecen en la barra inferior de la mesa.")];
     } else if([_page isEqual:@"Perfil portable"]) {
-        [self caption:@"Configuración de producción, MultiCorder, overlays, avisos, atajos y formatos de REC y STREAM."];
-        [self action:@"Exportar perfil…" selector:@selector(exportProfile:) tag:0];
-        [self action:@"Importar perfil…" selector:@selector(importProfile:) tag:0];
-        [self action:@"Restablecer ajustes de producción…" selector:@selector(defaultProfile:) tag:0];
-        [self caption:@"La carpeta de grabación, el dispositivo de escucha y las credenciales se eligen en cada Mac. Las entradas y sus ajustes se guardan en el preset."];
+        [self caption:BCTr(@"Configuración de producción, MultiCorder, overlays, avisos, atajos y formatos de REC y STREAM.")];
+        [self action:BCTr(@"Exportar perfil…") selector:@selector(exportProfile:) tag:0];
+        [self action:BCTr(@"Importar perfil…") selector:@selector(importProfile:) tag:0];
+        [self action:BCTr(@"Restablecer ajustes de producción…") selector:@selector(defaultProfile:) tag:0];
+        [self caption:BCTr(@"La carpeta de grabación, el dispositivo de escucha y las credenciales se eligen en cada Mac. Las entradas y sus ajustes se guardan en el preset.")];
     } else {
         NSDictionary *keys=s[@"shortcuts"] ?: @{};
-        [self caption:@"Pulsa Asignar junto a una acción y después la tecla que quieres usar."];
-        [self caption:@"Escribe una tecla o combinación (p. ej. shift+r, alt+1, F5). Borra el campo para liberar la tecla."];
-        [self action:@"Recuperar los atajos predeterminados" selector:@selector(defaultKeys:) tag:0];
+        [self caption:BCTr(@"Pulsa Asignar junto a una acción y después la tecla que quieres usar.")];
+        [self caption:BCTr(@"Escribe una tecla o combinación (p. ej. shift+r, alt+1, F5). Borra el campo para liberar la tecla.")];
+        [self action:BCTr(@"Recuperar los atajos predeterminados") selector:@selector(defaultKeys:) tag:0];
         for(NSString *action in BCKeyboardActions()) {
             [self text:action label:action value:keys[action] ?: @""];
             NSControl *field=_fields[action];NSRect rect=field.frame;rect.size.width=kCtlW-132;field.frame=rect;
-            NSButton *capture=[NSButton buttonWithTitle:@"Asignar tecla…" target:self action:@selector(captureKey:)];
+            NSButton *capture=[NSButton buttonWithTitle:BCTr(@"Asignar tecla…") target:self action:@selector(captureKey:)];
             capture.identifier=action;capture.frame=NSMakeRect(kCtlX+kCtlW-124,rect.origin.y-1,124,27);[_form addSubview:capture];
         }
 
@@ -1183,39 +1189,39 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
         for(NSString *line in [_listEditor.string componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet])
             if(line.length) [paths addObject:line];
         if(![paths isEqual:_input.listFiles]) {
-            if(!paths.count) { _message.stringValue=@"Incluye al menos un archivo."; return NO; }
-            for(NSString *path in paths) if(![NSFileManager.defaultManager isReadableFileAtPath:path]) { _message.stringValue=@"La lista contiene un archivo inaccesible."; return NO; }
+            if(!paths.count) { _message.stringValue=BCTr(@"Incluye al menos un archivo."); return NO; }
+            for(NSString *path in paths) if(![NSFileManager.defaultManager isReadableFileAtPath:path]) { _message.stringValue=BCTr(@"La lista contiene un archivo inaccesible."); return NO; }
             changes[@"files"]=paths;
         }
     }
     if(!changes.count) return YES;
     if((_input && ![e.inputs containsObject:_input]) || (([_page isEqual:@"MultiCorder"] || [_page isEqual:@"Grabación"]) && e.multicorderActive)) {
-        _message.stringValue=@"La selección de grabación se cambia entre tomas."; return NO;
+        _message.stringValue=BCTr(@"La selección de grabación se cambia entre tomas."); return NO;
     }
     if(_input) {
         if ([_page isEqual:@"Recorte"]) {
             int64_t a=llround([[self value:@"clipIn"] doubleValue]*1000),b=llround([[self value:@"clipOut"] doubleValue]*1000);
-            if(b && b<=a){_message.stringValue=@"La salida debe ser posterior a la entrada.";return NO;}
+            if(b && b<=a){_message.stringValue=BCTr(@"La salida debe ser posterior a la entrada.");return NO;}
             if (_rangeBusy) return NO;
-            _rangeBusy=YES;_message.stringValue=@"Preparando el tramo…";
+            _rangeBusy=YES;_message.stringValue=BCTr(@"Preparando el tramo…");
             [e setRangeFor:_input start:a end:b completion:^(NSString *error){
                 self->_rangeBusy=NO;
                 if(error){self->_message.stringValue=error;}
                 else if(self->_acceptRange){[self.window close];}
-                else {if(self->_nextPage) self->_page=self->_nextPage;[self reload];self->_message.stringValue=@"Puntos aplicados.";}
+                else {if(self->_nextPage) self->_page=self->_nextPage;[self reload];self->_message.stringValue=BCTr(@"Puntos aplicados.");}
                 self->_acceptRange=NO;self->_nextPage=nil;
             }];
             return NO;
         } else if ([_page isEqual:@"Fuente"] || [_page isEqual:@"Color y efectos"]) {
             NSString *title=changes[@"title"];
-            if(title && ![title stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length) { _message.stringValue=@"Introduce un nombre."; return NO; }
+            if(title && ![title stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length) { _message.stringValue=BCTr(@"Introduce un nombre."); return NO; }
             if(changes[@"p.url"] && [_input.settingsSnapshot[@"mesaVideoCall"] boolValue]) {
                 NSString *receiver=MRGuestReceiverFromInvite(changes[@"p.url"]) ?: changes[@"p.url"];
-                if(!MRIsGuestReceiverURL(receiver)) { _message.stringValue=@"Pega el enlace del invitado (push) o el de recepción (view)."; return NO; }
+                if(!MRIsGuestReceiverURL(receiver)) { _message.stringValue=BCTr(@"Pega el enlace del invitado (push) o el de recepción (view)."); return NO; }
                 changes[@"p.url"]=receiver;
             }
             if(changes[@"cameraAudio"] && ![e setCameraAudio:changes[@"cameraAudio"] input:_input]) {
-                _message.stringValue=@"El audio de cámara requiere un dispositivo disponible y MultiCorder detenido."; return NO;
+                _message.stringValue=BCTr(@"El audio de cámara requiere un dispositivo disponible y MultiCorder detenido."); return NO;
             }
             if(changes[@"files"] || changes[@"repeat"]) [e changeList:changes[@"files"] ?: _input.listFiles repeat:[[self value:@"repeat"] boolValue] input:_input];
             if (changes[@"pauseAfterTransition"]) {
@@ -1247,7 +1253,7 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
                 if([[self value:@"cam.mode"] isEqual:@"preset"]) { values[@"use_preset"]=@YES; NSString *p=[self value:@"cam.preset"]; if(p.length) values[@"preset"]=p; }
                 else {
                     NSString *f=[self value:@"cam.format"]; NSDictionary *r=[self value:@"cam.fps"];
-                    if(!f.length || ![r isKindOfClass:NSDictionary.class] || !r[@"numerator"]) { _message.stringValue=@"Elige formato y fotogramas de la cámara."; return NO; }
+                    if(!f.length || ![r isKindOfClass:NSDictionary.class] || !r[@"numerator"]) { _message.stringValue=BCTr(@"Elige formato y fotogramas de la cámara."); return NO; }
                     values[@"use_preset"]=@NO; values[@"supported_format"]=f; values[@"frame_rate"]=r;
                 }
                 _camMode=nil;
@@ -1266,7 +1272,7 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
                     if(f) obs_source_filter_add(parent,f);
                 } else if(values.count) obs_source_update(f,settings);
                 obs_data_release(settings);
-                if(!f) { _message.stringValue=@"El motor no pudo cargar el filtro."; return NO; }
+                if(!f) { _message.stringValue=BCTr(@"El motor no pudo cargar el filtro."); return NO; }
                 obs_source_set_enabled(f,[[self value:@"enabled"] boolValue]); obs_source_release(f);
             }
         } else if([_page isEqual:@"Composición"]) {
@@ -1280,19 +1286,19 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
             for(NSArray *k in @[@[@"comp.style",@"style"],@[@"comp.bgColor",@"bgColor"],@[@"comp.bgColor2",@"bgColor2"],@[@"comp.bgImage",@"bgImage"],
                                 @[@"comp.cards",@"cards"],@[@"comp.radius",@"radius"],@[@"comp.rounded",@"rounded"],@[@"comp.borderWidth",@"borderWidth"]]) { id v=[self value:k[0]]; if(v) ch[k[1]]=v; }
             if(changes[@"comp.borderColor"]) ch[@"borderColor"]=changes[@"comp.borderColor"];
-            if([ch[@"style"] isEqual:@"Imagen"] && ![NSFileManager.defaultManager isReadableFileAtPath:ch[@"bgImage"] ?: @""]) { _message.stringValue=@"Elige una imagen de fondo que se pueda leer."; return NO; }
-            if(!BCCompositionApply(_input,ch)) { _message.stringValue=@"No se pudo actualizar la composición."; return NO; }
+            if([ch[@"style"] isEqual:@"Imagen"] && ![NSFileManager.defaultManager isReadableFileAtPath:ch[@"bgImage"] ?: @""]) { _message.stringValue=BCTr(@"Elige una imagen de fondo que se pueda leer."); return NO; }
+            if(!BCCompositionApply(_input,ch)) { _message.stringValue=BCTr(@"No se pudo actualizar la composición."); return NO; }
         } else if([_page isEqual:@"Posición"]) {
             NSMutableDictionary *p=[_input.position mutableCopy]; [p addEntriesFromDictionary:changes];
             int sw=(int)obs_source_get_width(_input.source),sh=(int)obs_source_get_height(_input.source);
             if ((sw>0 && [p[@"left"] intValue]+[p[@"right"] intValue]>=sw) ||
                 (sh>0 && [p[@"top"] intValue]+[p[@"bottom"] intValue]>=sh) ||
-                ![p[@"scaleX"] doubleValue] || ![p[@"scaleY"] doubleValue]) { _message.stringValue=@"El recorte o la escala ocultan toda la imagen."; return NO; }
+                ![p[@"scaleX"] doubleValue] || ![p[@"scaleY"] doubleValue]) { _message.stringValue=BCTr(@"El recorte o la escala ocultan toda la imagen."); return NO; }
             [_input applyPosition:p];
             if(changes[@"deinterlace"]) obs_source_set_deinterlace_mode(_input.source,[changes[@"deinterlace"] intValue]);
         } else if([_page isEqual:@"Capas"]) {
             NSMutableDictionary *s=[[_input layerAtSlot:_layerSlot] mutableCopy]; [s addEntriesFromDictionary:changes];
-            if(![e configureLayer:_layerSlot onInput:_input settings:s]) { _message.stringValue=@"Revisa la entrada y el tamaño de la capa."; return NO; }
+            if(![e configureLayer:_layerSlot onInput:_input settings:s]) { _message.stringValue=BCTr(@"Revisa la entrada y el tamaño de la capa."); return NO; }
         } else if([_page isEqual:@"Automatización"]) {
             NSMutableDictionary *triggers=[_input.triggers mutableCopy]; [triggers addEntriesFromDictionary:changes]; _input.triggers=triggers;
         } else if([_page isEqual:@"Audio"]) {
@@ -1342,13 +1348,13 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
                 outs[b]=o;
                 if([[self value:[@"def." stringByAppendingString:BCBusOutputs.busLetters[bus]]] boolValue]) def|=1u<<bus;
             }
-            NSNumber *hdb=[self value:@"headphonesDb"]; if(!hdb){_message.stringValue=@"Revisa el volumen de auriculares (−96 a 3 dB).";return NO;}
+            NSNumber *hdb=[self value:@"headphonesDb"]; if(!hdb){_message.stringValue=BCTr(@"Revisa el volumen de auriculares (−96 a 3 dB).");return NO;}
             s[@"busOutputs"]=outs; s[@"defaultBuses"]=@(def); s[@"defaultHeadphones"]=[self value:@"defaultHeadphones"];
             s[@"headphonesVolume"]=@(hdb.doubleValue<=-96?0:pow(10,hdb.doubleValue/20));
             if(changes[@"monitorDevice"]) {
                 NSPopUpButton *p=(id)_fields[@"monitorDevice"];
                 NSString *name=[changes[@"monitorDevice"] isEqual:@"default"]?@"Salida predeterminada del Mac":(devices[changes[@"monitorDevice"]][@"name"] ?: p.titleOfSelectedItem);
-                if(!obs_set_audio_monitoring_device(name.UTF8String,[changes[@"monitorDevice"] UTF8String])) { _message.stringValue=@"No se pudo abrir la salida de auriculares."; return NO; }
+                if(!obs_set_audio_monitoring_device(name.UTF8String,[changes[@"monitorDevice"] UTF8String])) { _message.stringValue=BCTr(@"No se pudo abrir la salida de auriculares."); return NO; }
                 s[@"monitorDevice"]=changes[@"monitorDevice"]; s[@"monitorName"]=name;
             }
             if(![MREngine saveGeneralSettings:s]) return [self writeError];
@@ -1360,10 +1366,10 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
                 NSMutableDictionary *notes=[NSMutableDictionary dictionary]; NSMutableSet *used=[NSMutableSet set];
                 for(NSString *action in BCControlSurface.actions) {
                     NSNumber *n=[self value:[@"note." stringByAppendingString:action]];
-                    if(n.doubleValue!=n.integerValue || (n.intValue>=0 && [used containsObject:n])) { _message.stringValue=@"Asigna notas enteras distintas. Usa −1 para desactivar una acción."; return NO; }
+                    if(n.doubleValue!=n.integerValue || (n.intValue>=0 && [used containsObject:n])) { _message.stringValue=BCTr(@"Asigna notas enteras distintas. Usa −1 para desactivar una acción."); return NO; }
                     notes[action]=n; [used addObject:n];
                 }
-                NSNumber *ch=[self value:@"midiChannel"]; if(ch.doubleValue!=ch.integerValue) { _message.stringValue=@"El canal debe ser entero."; return NO; }
+                NSNumber *ch=[self value:@"midiChannel"]; if(ch.doubleValue!=ch.integerValue) { _message.stringValue=BCTr(@"El canal debe ser entero."); return NO; }
                 s[@"midiNotes"]=notes; for(NSString *k in @[@"midiChannel",@"midiDevice",@"midiEnabled"]) s[k]=[self value:k];
             } else if([_page isEqual:@"Overlays"]) {
                 for(NSInteger i=1;i<=8;i++) {
@@ -1375,19 +1381,19 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
                 for(NSString *action in _fields) {
                     NSString *k=[[self value:action] lowercaseString]; if(!k.length){keys[action]=@"";continue;}
                     k=BCShortcut(k); if(!k || [used containsObject:k]) {
-                        _message.stringValue=@"Atajo no válido o repetido. Usa letras, flechas, F1–F19 o combinaciones con ctrl, alt y shift."; return NO;
+                        _message.stringValue=BCTr(@"Atajo no válido o repetido. Usa letras, flechas, F1–F19 o combinaciones con ctrl, alt y shift."); return NO;
                     }
                     keys[action]=k; [used addObject:k];
                 }
                 s[@"shortcuts"]=keys;
             } else {
-                if(changes[@"webPort"] && [changes[@"webPort"] doubleValue]!=[changes[@"webPort"] integerValue]){_message.stringValue=@"El puerto debe ser entero.";return NO;}
+                if(changes[@"webPort"] && [changes[@"webPort"] doubleValue]!=[changes[@"webPort"] integerValue]){_message.stringValue=BCTr(@"El puerto debe ser entero.");return NO;}
                 [s addEntriesFromDictionary:changes];
             }
             if(changes[@"monitorDevice"]) {
                 NSPopUpButton *p=(id)_fields[@"monitorDevice"];
                 if(!obs_set_audio_monitoring_device(p.titleOfSelectedItem.UTF8String,[changes[@"monitorDevice"] UTF8String])) {
-                    _message.stringValue=@"No se pudo abrir la salida de audio."; return NO;
+                    _message.stringValue=BCTr(@"No se pudo abrir la salida de audio."); return NO;
                 }
                 s[@"monitorName"]=p.titleOfSelectedItem;
             }
@@ -1405,13 +1411,13 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
 }
 - (void)captureKey:(NSButton *)button {
     [self stopKeyCapture];[self.window makeFirstResponder:button];NSString *action=button.identifier;
-    _message.stringValue=[NSString stringWithFormat:@"%@ · Pulsa la combinación. Esc cancela y Borrar libera la tecla.",action];
+    _message.stringValue=[NSString stringWithFormat:BCTr(@"%@ · Pulsa la combinación. Esc cancela y Borrar libera la tecla."),action];
     __weak MRStudioSettings *weakSelf=self;
     _keyCapture=[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent *(NSEvent *event){
         MRStudioSettings *me=weakSelf;if(!me || event.window!=me.window || !me.window.isVisible)return event;
-        if(event.keyCode==53){[me stopKeyCapture];me->_message.stringValue=@"Captura cancelada.";return nil;}
+        if(event.keyCode==53){[me stopKeyCapture];me->_message.stringValue=BCTr(@"Captura cancelada.");return nil;}
         NSString *key=event.keyCode==51 || event.keyCode==117?@"":BCEventShortcut(event);
-        if(!key){me->_message.stringValue=@"Esa tecla está reservada. Prueba otra combinación o pulsa Esc.";return nil;}
+        if(!key){me->_message.stringValue=BCTr(@"Esa tecla está reservada. Prueba otra combinación o pulsa Esc.");return nil;}
         NSString *old=nil;
         if(key.length) for(NSString *other in me->_fields){
             if(![other isEqual:action] && [key isEqual:BCShortcut(me->_fields[other].stringValue)]){
@@ -1425,12 +1431,12 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
 }
 - (void)defaultKeys:(id)sender {NSDictionary *d=BCDefaultKeys();for(NSString *key in _fields)_fields[key].stringValue=d[key] ?: @"";}
 - (void)refreshWeb:(id)sender {BCWebRemote *r=BCWebRemote.shared;_webStatus.stringValue=[NSString stringWithFormat:@"%@   %@",r.status,r.address];}
-- (void)webCopy:(id)sender {NSString *link=BCWebRemote.shared.invitation;if(!link){_message.stringValue=@"Activa el servidor y pulsa Aplicar.";return;}[NSPasteboard.generalPasteboard clearContents];[NSPasteboard.generalPasteboard setString:link forType:NSPasteboardTypeString];_message.stringValue=@"Enlace de acceso copiado."; }
-- (void)webRotate:(id)sender {if(BCWebRemote.shared.invitation){[BCWebRemote.shared rotateKey];_message.stringValue=@"Enlace anterior revocado. Copia el enlace nuevo.";}}
+- (void)webCopy:(id)sender {NSString *link=BCWebRemote.shared.invitation;if(!link){_message.stringValue=BCTr(@"Activa el servidor y pulsa Aplicar.");return;}[NSPasteboard.generalPasteboard clearContents];[NSPasteboard.generalPasteboard setString:link forType:NSPasteboardTypeString];_message.stringValue=BCTr(@"Enlace de acceso copiado."); }
+- (void)webRotate:(id)sender {if(BCWebRemote.shared.invitation){[BCWebRemote.shared rotateKey];_message.stringValue=BCTr(@"Enlace anterior revocado. Copia el enlace nuevo.");}}
 - (void)webRetry:(id)sender {if([self applyPage]){[BCWebRemote.shared configure:MREngine.generalSettings];[self refreshWeb:nil];}}
 - (void)useProfile:(NSDictionary *)profile {
     NSString *error=nil;
-    if([BCProductionProfile apply:profile engine:MREngine.shared error:&error]) { [self reload]; _message.stringValue=@"Perfil aplicado. El formato de vídeo se activa al volver a abrir."; }
+    if([BCProductionProfile apply:profile engine:MREngine.shared error:&error]) { [self reload]; _message.stringValue=BCTr(@"Perfil aplicado. El formato de vídeo se activa al volver a abrir."); }
     else _message.stringValue=error;
 }
 - (void)importProfile:(id)sender {
@@ -1446,10 +1452,10 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
     }];
 }
 - (void)defaultProfile:(id)sender {
-    NSAlert *a=[NSAlert new]; a.messageText=@"¿Restablecer el perfil de producción?";
-    a.informativeText=@"Se reemplazarán los ajustes generales y los formatos de salida.";
-    [a addButtonWithTitle:@"Cancelar"]; [a addButtonWithTitle:@"Restablecer"];
+    NSAlert *a=[NSAlert new]; a.messageText=BCTr(@"¿Restablecer el perfil de producción?");
+    a.informativeText=BCTr(@"Se reemplazarán los ajustes generales y los formatos de salida.");
+    [a addButtonWithTitle:BCTr(@"Cancelar")]; [a addButtonWithTitle:BCTr(@"Restablecer")];
     [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r){if(r==NSAlertSecondButtonReturn) [self useProfile:BCProductionProfile.defaults];}];
 }
-- (BOOL)writeError { _message.stringValue=@"No se pudieron guardar los ajustes."; return NO; }
+- (BOOL)writeError { _message.stringValue=BCTr(@"No se pudieron guardar los ajustes."); return NO; }
 @end

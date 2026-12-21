@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Modelos de la IA local. Ver AIModels.h.
 #import "AIModels.h"
 
@@ -129,7 +130,7 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
     if (code == 200 && _have > 0) { [_out truncateFileAtOffset:0]; _have = 0; }   // el servidor no reanuda: empieza de cero
     if (code != 200 && code != 206) {
         done(NSURLSessionResponseCancel);
-        dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:@"El servidor de descarga respondió %ld.", (long)code]]; });
+        dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:BCTr(@"El servidor de descarga respondió %ld."), (long)code]]; });
         return;
     }
     done(NSURLSessionResponseAllow);
@@ -156,7 +157,7 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
     NSDictionary *f = _current; long long have = _have;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!self->_downloading) return;
-        if (error) { [self fail:[NSString stringWithFormat:@"Se cortó la descarga (%@). Pulsa Descargar para continuar.", error.localizedDescription]]; return; }
+        if (error) { [self fail:[NSString stringWithFormat:BCTr(@"Se cortó la descarga (%@). Pulsa Descargar para continuar."), error.localizedDescription]]; return; }
         NSString *final = [BCAIModels.ownDirectory stringByAppendingPathComponent:f[@"file"]], *part = [final stringByAppendingString:@".part"];
         if (have != [f[@"bytes"] longLongValue]) {
             if (have > [f[@"bytes"] longLongValue]) [NSFileManager.defaultManager removeItemAtPath:part error:nil];
@@ -180,14 +181,14 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
     if (!missing.count) return;                     // ya hay modelos (por ejemplo, los de JB Dictado)
     long long need = 0; for (NSDictionary *f in missing) need += [f[@"bytes"] longLongValue];
     NSAlert *a = [NSAlert new];
-    a.messageText = @"¿Quieres instalar el asistente de IA local?";
+    a.messageText = BCTr(@"¿Quieres instalar el asistente de IA local?");
     a.informativeText = [NSString stringWithFormat:
         @"Es opcional. Boig Caster funciona igual sin él: puedes usar a mano todos los rótulos y gráficos.\n\n"
         @"Con la IA local puedes pedir cambios con tus palabras o con la voz: retocar rótulos, ordenar y nombrar entradas, revisar la configuración o explicar cualquier función.\n\n"
         @"· Funciona en este Mac, sin internet y sin enviar nada fuera.\n· Se pausa sola mientras emites o grabas.\n· Descarga: %@ (una sola vez). Se puede pausar y continuar.\n\n"
         @"Si ahora dices que no, puedes instalarla cuando quieras desde el menú Asistente ▸ IA local.", gb(need)];
     [a addButtonWithTitle:[NSString stringWithFormat:@"Descargar la IA (%@)", gb(need)]];
-    [a addButtonWithTitle:@"Ahora no"];
+    [a addButtonWithTitle:BCTr(@"Ahora no")];
     [a beginSheetModalForWindow:window completionHandler:^(NSModalResponse r) {
         if (r == NSAlertFirstButtonReturn) { [self startDownload]; [self showWindow]; }
     }];
@@ -202,17 +203,17 @@ static NSTextField *label(NSString *s, CGFloat size, BOOL bold) {
 - (void)showWindow {
     if (!_panel) {
         _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 560, 300) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
-        _panel.title = @"IA local · Boig Caster Pro"; _panel.releasedWhenClosed = NO; _panel.hidesOnDeactivate = NO;
+        _panel.title = BCTr(@"IA local · Boig Caster Pro"); _panel.releasedWhenClosed = NO; _panel.hidesOnDeactivate = NO;
         _panel.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
         NSView *v = _panel.contentView;
-        NSTextField *h = label(@"Asistente de IA local (opcional)", 15, YES); h.frame = NSMakeRect(20, 262, 520, 22); [v addSubview:h];
-        NSTextField *t = label(@"Funciona en este Mac, sin internet, y se pausa mientras emites o grabas. Sin la IA, todo lo demás funciona igual.", 12, NO);
+        NSTextField *h = label(BCTr(@"Asistente de IA local (opcional)"), 15, YES); h.frame = NSMakeRect(20, 262, 520, 22); [v addSubview:h];
+        NSTextField *t = label(BCTr(@"Funciona en este Mac, sin internet, y se pausa mientras emites o grabas. Sin la IA, todo lo demás funciona igual."), 12, NO);
         t.textColor = NSColor.secondaryLabelColor; t.frame = NSMakeRect(20, 222, 520, 34); [v addSubview:t];
         for (int i = 0; i < 2; i++) { _rows[i] = label(@"", 12.5, NO); _rows[i].frame = NSMakeRect(20, 186 - i * 26, 520, 20); [v addSubview:_rows[i]]; }
         _bar = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(20, 118, 520, 14)]; _bar.indeterminate = NO; _bar.minValue = 0; _bar.maxValue = 1; [v addSubview:_bar];
         _info = label(@"", 11.5, NO); _info.textColor = NSColor.secondaryLabelColor; _info.frame = NSMakeRect(20, 64, 520, 46); [v addSubview:_info];
-        _go = [NSButton buttonWithTitle:@"Descargar" target:self action:@selector(goPressed:)]; _go.frame = NSMakeRect(370, 16, 176, 32); _go.keyEquivalent = @"\r"; [v addSubview:_go];
-        _remove = [NSButton buttonWithTitle:@"Eliminar lo descargado…" target:self action:@selector(removePressed:)]; _remove.frame = NSMakeRect(14, 16, 260, 32); [v addSubview:_remove];
+        _go = [NSButton buttonWithTitle:BCTr(@"Descargar") target:self action:@selector(goPressed:)]; _go.frame = NSMakeRect(370, 16, 176, 32); _go.keyEquivalent = @"\r"; [v addSubview:_go];
+        _remove = [NSButton buttonWithTitle:BCTr(@"Eliminar lo descargado…") target:self action:@selector(removePressed:)]; _remove.frame = NSMakeRect(14, 16, 260, 32); [v addSubview:_remove];
         [_panel center];
     }
     [self refreshPanel];
@@ -252,9 +253,9 @@ static NSTextField *label(NSString *s, CGFloat size, BOOL bold) {
 }
 - (void)removePressed:(id)sender {
     NSAlert *a = [NSAlert new];
-    a.messageText = @"¿Eliminar los modelos de IA descargados?";
-    a.informativeText = @"Se borran de este Mac los archivos de Application Support/Boig Caster Pro/IA, también las descargas a medias (no se pueden recuperar: habría que volver a descargarlos). Los de JB Dictado no se tocan.";
-    [a addButtonWithTitle:@"Eliminar"]; [a addButtonWithTitle:@"Cancelar"];
+    a.messageText = BCTr(@"¿Eliminar los modelos de IA descargados?");
+    a.informativeText = BCTr(@"Se borran de este Mac los archivos de Application Support/Boig Caster Pro/IA, también las descargas a medias (no se pueden recuperar: habría que volver a descargarlos). Los de JB Dictado no se tocan.");
+    [a addButtonWithTitle:BCTr(@"Eliminar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     a.buttons[0].hasDestructiveAction = YES;
     [a beginSheetModalForWindow:_panel completionHandler:^(NSModalResponse r) {
         if (r != NSAlertFirstButtonReturn) return;

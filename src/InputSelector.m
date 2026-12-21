@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "ColorWell.h"
 #import "Compositions.h"
 #import "InputSelector.h"
@@ -95,7 +96,7 @@ static NSURL *webURL(NSString *s) {
     InputSurface *side = surface(_root,NSMakeRect(0,0,216,562),shade(.105));
     label(side,@"TIPO DE ENTRADA",NSMakeRect(16,14,180,18),10,YES);
     for (NSInteger i=0; i<(NSInteger)_names.count; i++) {
-        NSButton *b = button(side,_names[i],NSMakeRect(6,43+32*i,204,30),self,@selector(choose:));
+        NSButton *b = button(side,BCTr(_names[i]),NSMakeRect(6,43+32*i,204,30),self,@selector(choose:));
         b.bordered = NO;
         b.alignment = NSTextAlignmentLeft;
         b.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
@@ -151,7 +152,7 @@ static NSURL *webURL(NSString *s) {
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:device[@"name"] action:nil keyEquivalent:@""];
         item.representedObject = device; [p.menu addItem:item];
     }
-    if (!p.numberOfItems) { [p addItemWithTitle:@"Ningún dispositivo disponible"]; p.enabled = NO; }
+    if (!p.numberOfItems) { [p addItemWithTitle:BCTr(@"Ningún dispositivo disponible")]; p.enabled = NO; }
     [p selectItemAtIndex:0];
 }
 - (void)check:(NSString *)key title:(NSString *)title on:(BOOL)on {
@@ -180,26 +181,26 @@ static NSURL *webURL(NSString *s) {
     _form = surface(_root,NSMakeRect(216,0,626,562),shade(.155));
     _files = [NSMutableArray array]; _controls = [NSMutableDictionary dictionary];
     _drafts[@(page)] = @{@"form":_form,@"controls":_controls,@"files":_files};
-    label(_form,page == Call ? @"Boig Call · Invitados" : _names[page],NSMakeRect(24,16,576,31),23,YES);
+    label(_form,page == Call ? BCTr(@"Boig Call · Invitados") : BCTr(_names[page]),NSMakeRect(24,16,576,31),23,YES);
     surface(_form,NSMakeRect(24,57,574,1),shade(.26));
     _y = 75;
-    _name = [self text:@"name" title:@"Nombre en la mesa" value:@""];
-    _name.placeholderString = @"Automático";
+    _name = [self text:@"name" title:BCTr(@"Nombre en la mesa") value:@""];
+    _name.placeholderString = BCTr(@"Automático");
     switch (page) {
         case BoigTitler: break;   // no tiene formulario: choose: abre el diseñador
         case Composition: {
             NSArray *templates=BCCompositionTemplates();
-            NSPopUpButton *tp=[self menu:@"comp.template" title:@"Plantilla" items:@[] action:@selector(compositionChanged:)];
+            NSPopUpButton *tp=[self menu:@"comp.template" title:BCTr(@"Plantilla") items:@[] action:@selector(compositionChanged:)];
             for(NSDictionary *t in templates){ [tp addItemWithTitle:[NSString stringWithFormat:@"%@ · %@ personas",t[@"name"],t[@"slots"]]]; tp.lastItem.representedObject=t[@"id"]; }
-            [self menu:@"comp.style" title:@"Estilo del fondo" items:[BCCompositionStyles() subarrayWithRange:NSMakeRange(0,5)] action:@selector(compositionChanged:)];
+            [self menu:@"comp.style" title:BCTr(@"Estilo del fondo") items:[BCCompositionStyles() subarrayWithRange:NSMakeRange(0,5)] action:@selector(compositionChanged:)];
             // Borde y esquinas: color del filo/borde, grosor (0 = solo el filo de la tarjeta) y radio.
             [self row:@"Borde y esquinas"];
             NSColorWell *bw=[[BCColorWell alloc] initWithFrame:NSMakeRect(171,_y,48,25)]; bw.color=NSColor.whiteColor; [_form addSubview:bw]; _controls[@"comp.borderColor"]=bw;
-            NSTextField *gw=field(_form,@"0",NSMakeRect(228,_y,40,25)); _controls[@"comp.borderWidth"]=gw; gw.toolTip=@"Grosor del borde en px (0 = solo el filo)";
+            NSTextField *gw=field(_form,@"0",NSMakeRect(228,_y,40,25)); _controls[@"comp.borderWidth"]=gw; gw.toolTip=BCTr(@"Grosor del borde en px (0 = solo el filo)");
             label(_form,@"px",NSMakeRect(271,_y+4,24,20),12,NO);
-            NSButton *rd=[NSButton checkboxWithTitle:@"Esquinas redondeadas" target:nil action:nil]; rd.frame=NSMakeRect(304,_y+1,172,22); rd.state=NSControlStateValueOn;
+            NSButton *rd=[NSButton checkboxWithTitle:BCTr(@"Esquinas redondeadas") target:nil action:nil]; rd.frame=NSMakeRect(304,_y+1,172,22); rd.state=NSControlStateValueOn;
             [_form addSubview:rd]; _controls[@"comp.rounded"]=rd;
-            NSTextField *rw=field(_form,@"18",NSMakeRect(478,_y,40,25)); _controls[@"comp.radius"]=rw; rw.toolTip=@"Radio de las esquinas en px";
+            NSTextField *rw=field(_form,@"18",NSMakeRect(478,_y,40,25)); _controls[@"comp.radius"]=rw; rw.toolTip=BCTr(@"Radio de las esquinas en px");
             label(_form,@"px",NSMakeRect(521,_y+4,24,20),12,NO);
             _y+=36;
             NSTextField *about=[NSTextField labelWithString:@""]; about.frame=NSMakeRect(171,_y-6,424,18); about.font=[NSFont systemFontOfSize:11.5];
@@ -224,12 +225,12 @@ static NSURL *webURL(NSString *s) {
                 if(k+1<nums.count && [nums[k+1] integerValue]>0) [p selectItemAtIndex:k+1];
                 [_form addSubview:p]; _controls[[@"comp.slot" stringByAppendingString:L]]=p;
                 NSButton *ck=[NSButton checkboxWithTitle:@"Croma" target:nil action:nil]; ck.frame=NSMakeRect(500,_y+1,96,22);
-                ck.toolTip=@"Quita el fondo verde de esta entrada y la deja sin tarjeta ni esquinas.";
+                ck.toolTip=BCTr(@"Quita el fondo verde de esta entrada y la deja sin tarjeta ni esquinas.");
                 [_form addSubview:ck]; _controls[[@"comp.chroma" stringByAppendingString:L]]=ck;
                 _y+=31;
             }
             [self compositionChanged:nil];
-            NSTextField *n=[NSTextField wrappingLabelWithString:@"Crea una entrada por toma, agrupadas. Usa Merge entre tomas para que cada cámara se deslice a su sitio. Puedes cambiar A–F, el estilo y el croma después, en los ajustes de cualquier toma."];
+            NSTextField *n=[NSTextField wrappingLabelWithString:BCTr(@"Crea una entrada por toma, agrupadas. Usa Merge entre tomas para que cada cámara se deslice a su sitio. Puedes cambiar A–F, el estilo y el croma después, en los ajustes de cualquier toma.")];
             n.font=[NSFont systemFontOfSize:11.5]; n.textColor=NSColor.secondaryLabelColor; n.frame=NSMakeRect(25,_y+2,570,34); [_form addSubview:n];
             break;
         }
@@ -249,7 +250,7 @@ static NSURL *webURL(NSString *s) {
                 button(_form,@"Bajar",NSMakeRect(99,_y,76,28),self,@selector(moveFile:)).tag = 1; _y += 33;
             }
             if (page == Slides) {
-                [self note:@"PDF, PowerPoint o Keynote (se convierten con Keynote), imágenes PNG/JPG/HEIC o una carpeta con la secuencia. Todo queda en una sola entrada: pasa de diapositiva con ◀ ▶ en la caja, Av Pág / Re Pág (o el mando de presentaciones) y desde la IA."];
+                [self note:BCTr(@"PDF, PowerPoint o Keynote (se convierten con Keynote), imágenes PNG/JPG/HEIC o una carpeta con la secuencia. Todo queda en una sola entrada: pasa de diapositiva con ◀ ▶ en la caja, Av Pág / Re Pág (o el mando de presentaciones) y desde la IA.")];
                 break;
             }
             if (page != Image) [self check:@"loop" title:page == List ? @"Repetir la lista completa" : @"Reproducir en bucle" on:NO];
@@ -257,77 +258,77 @@ static NSURL *webURL(NSString *s) {
             break;
         }
         case Camera:
-            [self devices:@"device" title:@"Dispositivo de vídeo" kind:MRInputKindCamera action:@selector(cameraChanged:)];
-            [self menu:@"port" title:@"Entrada de vídeo" items:@[@"Puerto publicado por el dispositivo"] action:NULL].enabled = NO;
-            [self menu:@"resolution" title:@"Resolución" items:@[] action:@selector(resolutionChanged:)];
-            [self menu:@"format" title:@"Formato de vídeo" items:@[] action:@selector(formatChanged:)];
-            [self menu:@"fps" title:@"Fotogramas/s" items:@[] action:NULL];
-            [self menu:@"audioMode" title:@"Entrada de audio" items:@[@"Audio de la cámara",@"Dispositivo independiente",@"Sin audio"] action:@selector(audioChanged:)];
-            [self devices:@"audio" title:@"Dispositivo de audio" kind:MRInputKindAudio action:NULL];
+            [self devices:@"device" title:BCTr(@"Dispositivo de vídeo") kind:MRInputKindCamera action:@selector(cameraChanged:)];
+            [self menu:@"port" title:BCTr(@"Entrada de vídeo") items:@[@"Puerto publicado por el dispositivo"] action:NULL].enabled = NO;
+            [self menu:@"resolution" title:BCTr(@"Resolución") items:@[] action:@selector(resolutionChanged:)];
+            [self menu:@"format" title:BCTr(@"Formato de vídeo") items:@[] action:@selector(formatChanged:)];
+            [self menu:@"fps" title:BCTr(@"Fotogramas/s") items:@[] action:NULL];
+            [self menu:@"audioMode" title:BCTr(@"Entrada de audio") items:@[@"Audio de la cámara",@"Dispositivo independiente",@"Sin audio"] action:@selector(audioChanged:)];
+            [self devices:@"audio" title:BCTr(@"Dispositivo de audio") kind:MRInputKindAudio action:NULL];
             [self cameraChanged:nil]; [self audioChanged:nil];
             _controls[@"permissions"] = label(_form,@"",NSMakeRect(25,_y+4,570,22),12,NO); [self permissionLabels]; break;
         case Desktop:
-            [self menu:@"method" title:@"Método" items:@[@"Captura local de pantalla",@"Fuente NDI de la red"] action:@selector(methodChanged:)];
-            [self devices:@"display" title:@"Pantalla" kind:MRInputKindScreen action:NULL];
-            [self check:@"cursor" title:@"Incluir el puntero" on:YES];
+            [self menu:@"method" title:BCTr(@"Método") items:@[@"Captura local de pantalla",@"Fuente NDI de la red"] action:@selector(methodChanged:)];
+            [self devices:@"display" title:BCTr(@"Pantalla") kind:MRInputKindScreen action:NULL];
+            [self check:@"cursor" title:BCTr(@"Incluir el puntero") on:YES];
             {   // NDI: lista de fuentes vistas en la red (se puede escribir el nombre a mano)
                 [self row:@"Fuente NDI"];
                 NSComboBox *cb = [[NSComboBox alloc] initWithFrame:NSMakeRect(171,_y,330,26)]; cb.completes = YES; cb.numberOfVisibleItems = 12;
                 [_form addSubview:cb]; _controls[@"ndi"] = cb;
                 button(_form,@"Buscar",NSMakeRect(505,_y-2,95,31),self,@selector(refreshNDI:)); _y += 36;
-                [self check:@"ndiLow" title:@"Calidad reducida (para wifi o redes lentas)" on:NO];
+                [self check:@"ndiLow" title:BCTr(@"Calidad reducida (para wifi o redes lentas)") on:NO];
             }
             [self note:BCNDIAvailable() ? @"NDI recibe vídeo y audio de otros equipos de tu red (cámaras PTZ, otro ordenador, móvil con NDI HX). El audio entra en el mezclador como cualquier entrada."
                                         : [@"NDI no está instalado en este Mac. " stringByAppendingString:BCNDIMissingHint()]];
             [BCNDI.shared startDiscovery]; [self refreshNDI:nil]; [self methodChanged:nil];
             break;
         case Stream:
-            [self text:@"url" title:@"URL de entrada" value:@""].placeholderString = @"srt://host:puerto o rtsp://host/ruta";
-            [self note:@"Para SRT puedes indicar mode=caller o mode=listener y la latencia en la URL de recepción."]; break;
+            [self text:@"url" title:BCTr(@"URL de entrada") value:@""].placeholderString = BCTr(@"srt://host:puerto o rtsp://host/ruta");
+            [self note:BCTr(@"Para SRT puedes indicar mode=caller o mode=listener y la latencia en la URL de recepción.")]; break;
         case Replay:
-            [self note:@"La repetición instantánea requiere el módulo de captura continua y el editor de jugadas previstos para el bloque 5."]; break;
+            [self note:BCTr(@"La repetición instantánea requiere el módulo de captura continua y el editor de jugadas previstos para el bloque 5.")]; break;
         case Colour: {
             [self row:@"Color de fondo"]; NSColorWell *well = [[BCColorWell alloc] initWithFrame:NSMakeRect(171,_y,112,30)];
             well.color = [NSColor colorWithRed:.13 green:.37 blue:.55 alpha:1]; [_form addSubview:well]; _controls[@"colour"] = well; break;
         }
         case AudioDevice:
-            [self devices:@"audio" title:@"Micrófono o interfaz" kind:MRInputKindAudio action:NULL];
+            [self devices:@"audio" title:BCTr(@"Micrófono o interfaz") kind:MRInputKindAudio action:NULL];
             [self note:[@"Permiso de micrófono · " stringByAppendingString:permission(AVMediaTypeAudio)]]; break;
         case Title: {
-            [self text:@"text" title:@"Texto" value:@""];
-            [self menu:@"size" title:@"Tamaño de letra" items:@[@"48",@"64",@"72",@"96",@"120",@"144"] action:NULL]; [_controls[@"size"] selectItemWithTitle:@"96"];
-            [self note:@"Texto fijo, sin animación. Para inferiores, tickers, cuentas atrás y gráficos animados usa Boig Titler."];
+            [self text:@"text" title:BCTr(@"Texto") value:@""];
+            [self menu:@"size" title:BCTr(@"Tamaño de letra") items:@[@"48",@"64",@"72",@"96",@"120",@"144"] action:NULL]; [_controls[@"size"] selectItemWithTitle:@"96"];
+            [self note:BCTr(@"Texto fijo, sin animación. Para inferiores, tickers, cuentas atrás y gráficos animados usa Boig Titler.")];
             button(_form,@"Abrir Boig Titler…",NSMakeRect(168,_y,190,31),self,@selector(openTitler:)); _y += 40;
             break;
         }
         case Browser:
-            [self text:@"url" title:@"Dirección web" value:@""].placeholderString = @"https://";
-            [self text:@"width" title:@"Ancho (px)" value:@"1920"]; [self text:@"height" title:@"Alto (px)" value:@"1080"];
+            [self text:@"url" title:BCTr(@"Dirección web") value:@""].placeholderString = @"https://";
+            [self text:@"width" title:BCTr(@"Ancho (px)") value:@"1920"]; [self text:@"height" title:BCTr(@"Alto (px)") value:@"1080"];
             {
-                NSButton *b = [NSButton checkboxWithTitle:@"Navegador completo (motor Safari): pestañas, atrás/adelante y sesiones guardadas" target:nil action:nil];
+                NSButton *b = [NSButton checkboxWithTitle:BCTr(@"Navegador completo (motor Safari): pestañas, atrás/adelante y sesiones guardadas") target:nil action:nil];
                 b.frame = NSMakeRect(165, _y, 440, 24); b.state = NSControlStateValueOn; [_form addSubview:b]; _controls[@"safari"] = b; _y += 32;
-                [self note:@"Con el motor Safari el sonido de la web sale por los altavoces, no por el mezclador. Para rótulos web o páginas con audio en el directo, desmárcalo."];
+                [self note:BCTr(@"Con el motor Safari el sonido de la web sale por los altavoces, no por el mezclador. Para rótulos web o páginas con audio en el directo, desmárcalo.")];
             }
             break;
         case Call:
         {
-            [self menu:@"callMode" title:@"Conexión" items:@[@"Crear invitación",@"Usar enlace del invitado o de recepción"] action:@selector(callChanged:)];
-            [self text:@"url" title:@"Enlace existente" value:@""].placeholderString = @"https://invitados.iahoraquehago.com/?room=…&push=…  o  …&view=…";
+            [self menu:@"callMode" title:BCTr(@"Conexión") items:@[@"Crear invitación",@"Usar enlace del invitado o de recepción"] action:@selector(callChanged:)];
+            [self text:@"url" title:BCTr(@"Enlace existente") value:@""].placeholderString = @"https://invitados.iahoraquehago.com/?room=…&push=…  o  …&view=…";
             [self row:@"Sala"];
             NSPopUpButton *rm = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(168,_y-1,212,27) pullsDown:NO];
             [rm addItemsWithTitles:@[@"Nueva para este invitado",@"Sala fija de la mesa"]]; rm.target = self; rm.action = @selector(callChanged:);
             [_form addSubview:rm]; _controls[@"roomMode"] = rm;
             NSString *fixed = [NSUserDefaults.standardUserDefaults stringForKey:@"BoigCallRoom"];
             if (!fixed.length) fixed = [@"bc" stringByAppendingString:[[NSUUID.UUID.UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""] substringToIndex:20].lowercaseString];
-            NSTextField *rf = field(_form,fixed,NSMakeRect(386,_y,209,25)); rf.toolTip = @"Nombre de la sala fija (letras, números y _; máx. 30)"; _controls[@"room"] = rf;
+            NSTextField *rf = field(_form,fixed,NSMakeRect(386,_y,209,25)); rf.toolTip = BCTr(@"Nombre de la sala fija (letras, números y _; máx. 30)"); _controls[@"room"] = rf;
             _y += 36;
-            NSTextField *pw = [self text:@"password" title:@"Contraseña de sala" value:[NSUserDefaults.standardUserDefaults stringForKey:@"BoigCallPassword"] ?: @""];
-            pw.placeholderString = @"Opcional · cifra la sala";
+            NSTextField *pw = [self text:@"password" title:BCTr(@"Contraseña de sala") value:[NSUserDefaults.standardUserDefaults stringForKey:@"BoigCallPassword"] ?: @""];
+            pw.placeholderString = BCTr(@"Opcional · cifra la sala");
             [self row:@"Calidad del invitado"];
             NSPopUpButton *q = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(168,_y-1,212,27) pullsDown:NO];
             [q addItemsWithTitles:@[@"1080p · alta",@"720p · equilibrada",@"360p · ligera"]]; [q selectItemAtIndex:1];
             [_form addSubview:q]; _controls[@"quality"] = q;
-            NSTextField *br = field(_form,@"",NSMakeRect(386,_y,209,25)); br.placeholderString = @"Bitrate kbps (auto)"; _controls[@"bitrate"] = br;
+            NSTextField *br = field(_form,@"",NSMakeRect(386,_y,209,25)); br.placeholderString = BCTr(@"Bitrate kbps (auto)"); _controls[@"bitrate"] = br;
             _y += 36;
             NSArray *checks = @[@[@"record",@"Grabación local del invitado",@YES],@[@"screenshare",@"Botón compartir pantalla",@YES],
                                 @[@"returnVideo",@"Retorno con imagen del Programa",@YES],@[@"proaudio",@"Audio de estudio (con auriculares)",@NO]];
@@ -335,11 +336,11 @@ static NSURL *webURL(NSString *s) {
                 NSButton *b = [NSButton checkboxWithTitle:checks[k][1] target:nil action:nil];
                 b.frame = NSMakeRect(k % 2 ? 386 : 171, _y + (k / 2) * 28, 215, 24); b.state = [checks[k][2] boolValue]; [_form addSubview:b]; _controls[checks[k][0]] = b;
             }
-            [_controls[@"proaudio"] setToolTip:@"Desactiva cancelación de eco y supresión de ruido: solo si el invitado usa auriculares."];
+            [_controls[@"proaudio"] setToolTip:BCTr(@"Desactiva cancelación de eco y supresión de ruido: solo si el invitado usa auriculares.")];
             _y += 60;
-            [self text:@"extra" title:@"Parámetros avanzados" value:@""].placeholderString = @"Extra para el invitado: &denoise=0&mirror …";
+            [self text:@"extra" title:BCTr(@"Parámetros avanzados") value:@""].placeholderString = BCTr(@"Extra para el invitado: &denoise=0&mirror …");
             [self callChanged:nil];
-            [self note:@"Se copia la invitación al portapapeles. En la caja de la entrada tendrás Invitación, Dirección (control de la sala) y Abrir sala."]; break;
+            [self note:BCTr(@"Se copia la invitación al portapapeles. En la caja de la entrada tendrás Invitación, Dirección (control de la sala) y Abrir sala.")]; break;
         }
     }
     _error = label(_form,@"",NSMakeRect(25,451,578,36),12,NO);
@@ -357,7 +358,7 @@ static NSURL *webURL(NSString *s) {
     [cb removeAllItems]; [cb addItemsWithObjectValues:names];
     if (!cb.stringValue.length && names.count) cb.stringValue = names.firstObject;
     if (sender) cb.placeholderString = names.count ? [NSString stringWithFormat:@"%lu fuentes en la red", (unsigned long)names.count] : @"Buscando… vuelve a pulsar en unos segundos";
-    else if (!names.count) { cb.placeholderString = @"Buscando fuentes NDI…"; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (self->_controls[@"ndi"] == cb && !cb.stringValue.length) [self refreshNDI:@YES]; }); }
+    else if (!names.count) { cb.placeholderString = BCTr(@"Buscando fuentes NDI…"); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (self->_controls[@"ndi"] == cb && !cb.stringValue.length) [self refreshNDI:@YES]; }); }
 }
 - (NSDictionary *)selected:(NSString *)key { return [_controls[key] selectedItem].representedObject; }
 - (void)openTitler:(id)sender { [self cancel:nil]; [BCTitleDesigner.shared showGallery]; }
@@ -365,7 +366,7 @@ static NSURL *webURL(NSString *s) {
     return [[_controls[key] stringValue] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
 - (void)permissionLabels {
-    [_controls[@"permissions"] setStringValue:[NSString stringWithFormat:@"Permisos de macOS     Cámara · %@      Micrófono · %@",permission(AVMediaTypeVideo),permission(AVMediaTypeAudio)]];
+    [_controls[@"permissions"] setStringValue:[NSString stringWithFormat:BCTr(@"Permisos de macOS     Cámara · %@      Micrófono · %@"),permission(AVMediaTypeVideo),permission(AVMediaTypeAudio)]];
 }
 - (void)compositionChanged:(id)sender {
     NSString *tid=[_controls[@"comp.template"] selectedItem].representedObject; NSDictionary *t=BCCompositionTemplate(tid); if(!t) return;
@@ -416,7 +417,7 @@ static NSString *dimensions(AVCaptureDeviceFormat *f) {
 }
 - (void)cameraChanged:(id)sender {
     NSPopUpButton *res = _controls[@"resolution"]; [res removeAllItems];
-    [res addItemWithTitle:@"Automática"];
+    [res addItemWithTitle:BCTr(@"Automática")];
     for (AVCaptureDeviceFormat *f in self.camera.formats) {
         if (![f respondsToSelector:@selector(obsPropertyListInternalRepresentation)] || !f.videoSupportedFrameRateRanges.count) continue;
         NSString *size = dimensions(f); if (![res itemWithTitle:size]) [res addItemWithTitle:size];
@@ -437,7 +438,7 @@ static NSString *dimensions(AVCaptureDeviceFormat *f) {
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:name action:nil keyEquivalent:@""];
         item.representedObject = @{@"key":key,@"format":f}; [format.menu addItem:item];
     }
-    if (!format.numberOfItems) [format addItemWithTitle:@"Automático"];
+    if (!format.numberOfItems) [format addItemWithTitle:BCTr(@"Automático")];
     [format selectItemAtIndex:0]; format.enabled = [self selected:@"format"] != nil; [self formatChanged:nil];
 }
 - (void)formatChanged:(id)sender {
@@ -455,7 +456,7 @@ static NSString *dimensions(AVCaptureDeviceFormat *f) {
             if (![fps itemWithTitle:title]) { [fps addItemWithTitle:title]; fps.lastItem.representedObject = @{@"numerator":@(t.timescale),@"denominator":@(t.value)}; }
         }
     }
-    if (!fps.numberOfItems) [fps addItemWithTitle:@"Automáticos"];
+    if (!fps.numberOfItems) [fps addItemWithTitle:BCTr(@"Automáticos")];
     if ([fps itemWithTitle:@"29.97"]) [fps selectItemWithTitle:@"29.97"];
     else if ([fps itemWithTitle:@"30.00"]) [fps selectItemWithTitle:@"30.00"];
     fps.enabled = [self selected:@"fps"] != nil;
@@ -495,7 +496,7 @@ static NSString *dimensions(AVCaptureDeviceFormat *f) {
     if (s == AVAuthorizationStatusAuthorized) return YES;
     NSString *device = [type isEqual:AVMediaTypeVideo] ? @"cámara" : @"micrófono";
     if (s == AVAuthorizationStatusNotDetermined) {
-        _error.stringValue = @"Responde al permiso de macOS y vuelve a pulsar OK.";
+        _error.stringValue = BCTr(@"Responde al permiso de macOS y vuelve a pulsar OK.");
         [AVCaptureDevice requestAccessForMediaType:type completionHandler:^(BOOL granted){
             dispatch_async(dispatch_get_main_queue(),^{ if (self->_page == Camera) [self permissionLabels]; });
         }];
@@ -537,7 +538,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
     switch (_page) {
         case Camera: {
             if (pickDevice(_controls[@"device"], s[@"device"])) [self cameraChanged:nil];
-            else if ([s[@"device"] length]) _error.stringValue = [NSString stringWithFormat:@"La cámara de ahora (%@) no está conectada: elige otra.", s[@"device_name"] ?: @"sin nombre"];
+            else if ([s[@"device"] length]) _error.stringValue = [NSString stringWithFormat:BCTr(@"La cámara de ahora (%@) no está conectada: elige otra."), s[@"device_name"] ?: @"sin nombre"];
             NSString *fmt = s[@"supported_format"];
             if (![s[@"use_preset"] ?: @YES boolValue] && [fmt isKindOfClass:NSString.class] && fmt.length) {
                 NSString *dims = nil;
@@ -612,7 +613,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
         [_controls[@"callMode"] selectItemAtIndex:1]; [_controls[@"url"] setStringValue:[s[@"url"] description] ?: @""]; [self callChanged:nil]; return;
     }
     NSPopUpButton *rm = _controls[@"roomMode"];
-    [rm addItemWithTitle:@"La de ahora (el invitado sigue en su sala)"]; [rm selectItem:rm.lastItem];
+    [rm addItemWithTitle:BCTr(@"La de ahora (el invitado sigue en su sala)")]; [rm selectItem:rm.lastItem];
     rm.lastItem.toolTip = room;
     _controls[@"keepRoom"] = room; _controls[@"keepGuest"] = guest;
     [_controls[@"password"] setStringValue:q[@"password"] ?: @""];
@@ -628,13 +629,13 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
         [extra addObject:i.value ? [NSString stringWithFormat:@"%@=%@", i.name, i.value] : i.name];
     if (extra.count) [_controls[@"extra"] setStringValue:[@"&" stringByAppendingString:[extra componentsJoinedByString:@"&"]]];
     [_controls[@"callMode"] selectItemAtIndex:0]; [self callChanged:nil];
-    _error.stringValue = @"Si cambias la calidad, al pulsar «Cambiar» se copia la invitación nueva: envíasela al invitado (misma sala).";
+    _error.stringValue = BCTr(@"Si cambias la calidad, al pulsar «Cambiar» se copia la invitación nueva: envíasela al invitado (misma sala).");
 }
 - (void)acceptSlides:(NSString *)name number:(NSInteger)number {
-    if (!_files.count) { _error.stringValue = @"Elige un PDF, una presentación, imágenes o una carpeta."; return; }
+    if (!_files.count) { _error.stringValue = BCTr(@"Elige un PDF, una presentación, imágenes o una carpeta."); return; }
     NSArray *sources = [_files copy];
     NSString *title = name.length ? name : [sources.firstObject lastPathComponent].stringByDeletingPathExtension;
-    _ok.enabled = NO; _error.textColor = NSColor.secondaryLabelColor; _error.stringValue = @"Preparando las diapositivas…";
+    _ok.enabled = NO; _error.textColor = NSColor.secondaryLabelColor; _error.stringValue = BCTr(@"Preparando las diapositivas…");
     __weak MRInputSelector *ws = self; MRInput *replacing = self.replacing;
     BCSlidesImport(sources, title, ^(NSString *m) { MRInputSelector *me = ws; if (me) me->_error.stringValue = m; },
                    ^(NSArray<NSString *> *slides, NSString *error) {
@@ -648,7 +649,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
             [NSNotificationCenter.defaultCenter postNotificationName:@"BCSlideChanged" object:replacing];
         } else if (replacing) input = [e replaceInput:replacing kind:MRInputKindImage title:title settings:settings];
         else input = [e addInputKind:MRInputKindImage title:title settings:settings number:[[e.inputs valueForKey:@"number"] containsObject:@(number)] ? e.availableInputNumber : number];
-        if (!input) { if (me) me->_error.stringValue = @"El motor no pudo abrir la entrada de diapositivas."; return; }
+        if (!input) { if (me) me->_error.stringValue = BCTr(@"El motor no pudo abrir la entrada de diapositivas."); return; }
         MRLog(@"Entrada %ld: diapositivas «%@» (%lu)", (long)input.number, title, (unsigned long)slides.count);
         if (me) { me->_added(input); [me cancel:nil]; }
     });
@@ -657,10 +658,10 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
     NSInteger number = positive(_number.stringValue); NSString *name = [self value:@"name"];
     if (self.replacing) number = self.replacing.number;
     else if (!number || [[_engine.inputs valueForKey:@"number"] containsObject:@(number)]) {
-        _error.stringValue = @"Introduce un número positivo que esté libre en la mesa."; return;
+        _error.stringValue = BCTr(@"Introduce un número positivo que esté libre en la mesa."); return;
     }
     if (_page == Composition) {
-        if (self.replacing) { _error.stringValue = @"Una composición crea varias entradas: añádela como nueva."; return; }
+        if (self.replacing) { _error.stringValue = BCTr(@"Una composición crea varias entradas: añádela como nueva."); return; }
         NSString *tid=[_controls[@"comp.template"] selectedItem].representedObject; NSDictionary *t=BCCompositionTemplate(tid);
         NSMutableDictionary *slots=[NSMutableDictionary dictionary]; NSMutableArray *chroma=[NSMutableArray array];
         NSUInteger n=[t[@"slots"] unsignedIntegerValue];
@@ -670,7 +671,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
             if([_controls[[@"comp.chroma" stringByAppendingString:L]] state]==NSControlStateValueOn) [chroma addObject:L];
         }
         NSArray *made=BCCompositionCreate(tid,[_controls[@"comp.style"] titleOfSelectedItem] ?: @"Noche",slots,chroma,name);
-        if(!made.count){ _error.stringValue=@"No se pudo crear la composición."; return; }
+        if(!made.count){ _error.stringValue=BCTr(@"No se pudo crear la composición."); return; }
         NSColor *bc=[[_controls[@"comp.borderColor"] color] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
         uint32_t abgr=(uint32_t)lround(bc.redComponent*255)|((uint32_t)lround(bc.greenComponent*255)<<8)|((uint32_t)lround(bc.blueComponent*255)<<16)|0xFF000000u;
         NSMutableDictionary *look=[@{@"borderWidth":@(MAX(0,MIN(60,[_controls[@"comp.borderWidth"] doubleValue]))),
@@ -688,7 +689,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
     NSURL *invite = nil;
     BOOL files = _page == Video || _page == Image || _page == AudioFile || _page == List;
     if (files) {
-        if (!_files.count) { _error.stringValue = @"Selecciona al menos un archivo."; return; }
+        if (!_files.count) { _error.stringValue = BCTr(@"Selecciona al menos un archivo."); return; }
         for (NSString *path in _files) if (![NSFileManager.defaultManager isReadableFileAtPath:path]) {
             _error.stringValue = [@"Archivo inaccesible · " stringByAppendingString:path.lastPathComponent]; return;
         }
@@ -703,8 +704,8 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
         case Image: kind = MRInputKindImage; break;
         case Camera: {
             kind = MRInputKindCamera; NSDictionary *device = [self selected:@"device"]; NSInteger mode = [_controls[@"audioMode"] indexOfSelectedItem];
-            if (!self.camera) { _error.stringValue = @"Conecta y selecciona una cámara."; return; }
-            if (mode == 1 && ![self selected:@"audio"]) { _error.stringValue = @"Selecciona el dispositivo de audio."; return; }
+            if (!self.camera) { _error.stringValue = BCTr(@"Conecta y selecciona una cámara."); return; }
+            if (mode == 1 && ![self selected:@"audio"]) { _error.stringValue = BCTr(@"Selecciona el dispositivo de audio."); return; }
             if (![self allowMedia:AVMediaTypeVideo] || (mode != 2 && ![self allowMedia:AVMediaTypeAudio])) return;
             automatic = device[@"name"]; settings[@"device"] = device[@"id"]; settings[@"device_name"] = automatic;
             settings[@"enable_audio"] = @(mode == 0);
@@ -728,7 +729,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
         }
         case AudioDevice: {
             kind = MRInputKindAudio; NSDictionary *device = [self selected:@"audio"];
-            if (!device) { _error.stringValue = @"Conecta una entrada de audio."; return; }
+            if (!device) { _error.stringValue = BCTr(@"Conecta una entrada de audio."); return; }
             if (![self allowMedia:AVMediaTypeAudio]) return;
             settings[@"device_id"] = device[@"id"]; automatic = device[@"name"]; break;
         }
@@ -737,16 +738,16 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
             if ([_controls[@"method"] indexOfSelectedItem] == 1) {
                 NSString *n = [[_controls[@"ndi"] stringValue] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
                 if (!BCNDIAvailable()) { _error.stringValue = BCNDIMissingHint(); return; }
-                if (!n.length) { _error.stringValue = @"Elige una fuente NDI de la lista o escribe su nombre (EQUIPO (Fuente))."; return; }
+                if (!n.length) { _error.stringValue = BCTr(@"Elige una fuente NDI de la lista o escribe su nombre (EQUIPO (Fuente))."); return; }
                 settings[@"bcNDI"] = n; settings[@"bcNDILow"] = @([_controls[@"ndiLow"] state] == NSControlStateValueOn);
                 NSRange p = [n rangeOfString:@"("]; automatic = p.location != NSNotFound && [n hasSuffix:@")"] ? [n substringWithRange:NSMakeRange(p.location + 1, n.length - p.location - 2)] : n;
                 automatic = [@"NDI · " stringByAppendingString:automatic];
                 break;
             }
             NSDictionary *device = [self selected:@"display"];
-            if (!device) { _error.stringValue = @"Selecciona una pantalla disponible."; return; }
+            if (!device) { _error.stringValue = BCTr(@"Selecciona una pantalla disponible."); return; }
             if (!CGPreflightScreenCaptureAccess() && !CGRequestScreenCaptureAccess()) {
-                _error.stringValue = @"Autoriza la grabación de pantalla en macOS y vuelve a abrir la mesa."; return;
+                _error.stringValue = BCTr(@"Autoriza la grabación de pantalla en macOS y vuelve a abrir la mesa."); return;
             }
             settings[@"display_uuid"] = device[@"id"]; settings[@"show_cursor"] = @([_controls[@"cursor"] state] == NSControlStateValueOn); automatic = device[@"name"]; break;
         }
@@ -754,14 +755,14 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
             kind = MRInputKindSRT; NSString *s = [self value:@"url"]; NSURL *u = [NSURL URLWithString:s];
             if (![@[@"srt",@"rtsp",@"rtmp",@"rtmps",@"udp",@"http",@"https"] containsObject:u.scheme.lowercaseString] ||
                 (!u.host.length && !u.port) || ([u.scheme.lowercaseString isEqual:@"srt"] && (!u.port || u.port.integerValue<1 || u.port.integerValue>65535))) {
-                _error.stringValue = @"Introduce una URL de recepción válida. SRT requiere un puerto."; return;
+                _error.stringValue = BCTr(@"Introduce una URL de recepción válida. SRT requiere un puerto."); return;
             }
             settings[@"input"] = s; break;
         }
         case Title: {
             kind = MRInputKindTitle;
             settings[@"text"] = [self value:@"text"];
-            if (![settings[@"text"] length]) { _error.stringValue = @"Escribe el texto del título."; return; }
+            if (![settings[@"text"] length]) { _error.stringValue = BCTr(@"Escribe el texto del título."); return; }
             settings[@"size"] = @([[_controls[@"size"] titleOfSelectedItem] integerValue]); break;
         }
         case Colour: {
@@ -771,7 +772,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
         case Browser: {
             kind = MRInputKindBrowser; NSURL *url = webURL([self value:@"url"]);
             NSInteger w = positive([self value:@"width"]), h = positive([self value:@"height"]);
-            if (!url || w<1 || h<1 || w>8192 || h>8192) { _error.stringValue = @"Comprueba la URL y las dimensiones (1–8192 px)."; return; }
+            if (!url || w<1 || h<1 || w>8192 || h>8192) { _error.stringValue = BCTr(@"Comprueba la URL y las dimensiones (1–8192 px)."); return; }
             settings[@"url"] = url.absoluteString; settings[@"width"] = @(w); settings[@"height"] = @(h);
             if ([_controls[@"safari"] state] == NSControlStateValueOn) settings[@"mesaWebKit"] = @YES;
             break;
@@ -782,7 +783,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
             if ([_controls[@"callMode"] indexOfSelectedItem] == 1) {
                 NSURL *url = webURL([self value:@"url"]);
                 NSString *receiver = url ? (MRGuestReceiverFromInvite(url.absoluteString) ?: url.absoluteString) : nil;
-                if (!receiver || !MRIsGuestReceiverURL(receiver)) { _error.stringValue=@"Pega el enlace del invitado (push) o el de recepción (view)."; return; }
+                if (!receiver || !MRIsGuestReceiverURL(receiver)) { _error.stringValue=BCTr(@"Pega el enlace del invitado (push) o el de recepción (view)."); return; }
                 settings[@"url"] = receiver;
                 if (MRGuestReceiverFromInvite(url.absoluteString)) settings[@"mesaInvite"] = url.absoluteString;
             } else {
@@ -795,7 +796,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
                 NSString *password = [[self value:@"password"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
                 if ([_controls[@"roomMode"] indexOfSelectedItem] == 1) {
                     room = [[self value:@"room"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-                    if (!room.length || room.length > 30 || ![MRNinjaStreamID(room) isEqual:room]) { _error.stringValue = @"Sala fija: usa solo letras, números o _ (máx. 30 caracteres)."; return; }
+                    if (!room.length || room.length > 30 || ![MRNinjaStreamID(room) isEqual:room]) { _error.stringValue = BCTr(@"Sala fija: usa solo letras, números o _ (máx. 30 caracteres)."); return; }
                     [NSUserDefaults.standardUserDefaults setObject:room forKey:@"BoigCallRoom"];
                 } else if ([_controls[@"roomMode"] indexOfSelectedItem] == 2 && [_controls[@"keepRoom"] length]) {
                     room = _controls[@"keepRoom"]; guest = _controls[@"keepGuest"];   // mismo invitado, misma sala
@@ -803,7 +804,7 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
                 if (password.length) [NSUserDefaults.standardUserDefaults setObject:password forKey:@"BoigCallPassword"];
                 else [NSUserDefaults.standardUserDefaults removeObjectForKey:@"BoigCallPassword"];
                 NSInteger bitrate = positive([self value:@"bitrate"]);
-                if ([self value:@"bitrate"].length && !bitrate) { _error.stringValue = @"El bitrate debe ser un número en kbps (o vacío para automático)."; return; }
+                if ([self value:@"bitrate"].length && !bitrate) { _error.stringValue = BCTr(@"El bitrate debe ser un número en kbps (o vacío para automático)."); return; }
                 NSDictionary *links = BCCallMakeLinks(room, password, guest, name.length ? name : automatic, @{
                     @"quality": @([_controls[@"quality"] indexOfSelectedItem]),
                     @"record": @([_controls[@"record"] state] == NSControlStateValueOn),
@@ -840,10 +841,10 @@ static BOOL pickDevice(NSPopUpButton *p, NSString *uid) {
         }
         MRInput *input = self.replacing ? [_engine replaceInput:self.replacing kind:kind title:title settings:settings]
                                         : [_engine addInputKind:kind title:title settings:settings number:(i || number<1 || [[_engine.inputs valueForKey:@"number"] containsObject:@(number)]) ? _engine.availableInputNumber : number];   // número ocupado o vacío: el primero libre
-        if (!input && self.replacing) { _error.stringValue = @"No se pudo cambiar la fuente (¿entrada grabando en MultiCorder?). La entrada original sigue igual."; return; }
+        if (!input && self.replacing) { _error.stringValue = BCTr(@"No se pudo cambiar la fuente (¿entrada grabando en MultiCorder?). La entrada original sigue igual."); return; }
         if (!input) {
             for (MRInput *previous in created) [_engine removeInput:previous];
-            _error.stringValue = @"El motor no pudo abrir la entrada. Revisa la fuente y los canales disponibles."; return;
+            _error.stringValue = BCTr(@"El motor no pudo abrir la entrada. Revisa la fuente y los canales disponibles."); return;
         }
         [created addObject:input];
     }

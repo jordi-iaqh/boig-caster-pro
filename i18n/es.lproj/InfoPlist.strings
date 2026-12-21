@@ -1,0 +1,6 @@
+"NSAppleEventsUsageDescription" = "Boig Caster Pro usa Keynote para convertir presentaciones de PowerPoint o Keynote en diapositivas.";
+"NSAudioCaptureUsageDescription" = "Publica la mezcla Master de la mesa como micrófono virtual.";
+"NSCameraUsageDescription" = "La mesa usa las cámaras como entradas de vídeo.";
+"NSLocalNetworkUsageDescription" = "Permite controlar la mesa desde un navegador o una Stream Deck de tu red local y enviar y recibir vídeo por NDI.";
+"NSMicrophoneUsageDescription" = "La mesa usa los micrófonos e interfaces de audio como entradas.";
+"NSSpeechRecognitionUsageDescription" = "Boig Caster Pro reconoce tu voz en este Mac para que el teleprompter avance mientras lees.";

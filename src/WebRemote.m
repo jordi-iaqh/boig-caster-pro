@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "WebRemote.h"
 #import "ReturnFeed.h"
 #import <Network/Network.h>
@@ -31,7 +32,7 @@
     }
     freeifaddrs(list); return result;
 }
-- (NSString *)status { return _status ?: @"Desactivado"; }
+- (NSString *)status { return _status ?: BCTr(@"Desactivado"); }
 - (NSString *)address { return _address ?: @""; }
 - (NSString *)invitation { return _address && _secret ? [NSString stringWithFormat:@"%@/#%@",_address,_secret] : nil; }
 - (NSString *)viewInvitation { return _address && _viewSecret ? [NSString stringWithFormat:@"%@/#%@",_address,_viewSecret] : nil; }
@@ -48,7 +49,7 @@ static NSString *newSecret(void) {
 }
 - (void)rotateKey {
     NSString *control=newSecret(),*view=newSecret();
-    if(!control || !view) { [self stop]; _status=@"No se pudo crear el enlace de acceso."; return; }
+    if(!control || !view) { [self stop]; _status=BCTr(@"No se pudo crear el enlace de acceso."); return; }
     _secret=control; _viewSecret=view; [self newCodes];
 }
 - (void)newCodes {
@@ -71,7 +72,7 @@ static NSString *newSecret(void) {
 - (void)stop {
     if(_listener) nw_listener_cancel(_listener); _listener=nil;
     for(nw_connection_t c in _clients.copy) nw_connection_cancel(c);
-    [_clients removeAllObjects]; _address=nil; _secret=nil; _viewSecret=nil; _ip=nil; _status=@"Desactivado"; [NSNotificationCenter.defaultCenter postNotificationName:@"BCWebRemoteChanged" object:nil];
+    [_clients removeAllObjects]; _address=nil; _secret=nil; _viewSecret=nil; _ip=nil; _status=BCTr(@"Desactivado"); [NSNotificationCenter.defaultCenter postNotificationName:@"BCWebRemoteChanged" object:nil];
 }
 - (void)configure:(NSDictionary *)settings {
     _settings=settings;
@@ -82,20 +83,20 @@ static NSString *newSecret(void) {
     [self stop]; _binding=binding; if(!enabled) return;
     NSDictionary *device=nil;
     for(NSDictionary *d in self.class.interfaces) if([interface isEqual:d[@"id"]]) {device=d;break;}
-    if(!device || port<1024 || port>65535) { _status=@"Revisa la interfaz de red y el puerto."; return; }
+    if(!device || port<1024 || port>65535) { _status=BCTr(@"Revisa la interfaz de red y el puerto."); return; }
     NSString *ip=device[@"address"]; _mask=[device[@"mask"] unsignedIntValue]; _network=ntohl(inet_addr(ip.UTF8String))&_mask;
     _ip=ip; _interface=interface;
     [self rotateKey]; if(!_secret) return;
     nw_parameters_t p=nw_parameters_create_secure_tcp(NW_PARAMETERS_DISABLE_PROTOCOL,NW_PARAMETERS_DEFAULT_CONFIGURATION);
     nw_parameters_set_local_endpoint(p,nw_endpoint_create_host(ip.UTF8String,[@(port) stringValue].UTF8String));
-    nw_listener_t listener=nw_listener_create(p); if(!listener){_status=@"No se pudo crear el servidor.";return;}
-    _clients=[NSMutableSet new]; _listener=listener; _status=@"Iniciando…";
+    nw_listener_t listener=nw_listener_create(p); if(!listener){_status=BCTr(@"No se pudo crear el servidor.");return;}
+    _clients=[NSMutableSet new]; _listener=listener; _status=BCTr(@"Iniciando…");
     nw_listener_set_queue(listener,dispatch_get_main_queue());
     __weak BCWebRemote *weakSelf=self; __weak nw_listener_t weakListener=listener;
     nw_listener_set_state_changed_handler(listener,^(nw_listener_state_t state,nw_error_t error){
         BCWebRemote *me=weakSelf; if(!me || !weakListener || me->_listener!=weakListener) return;
-        if(state==nw_listener_state_ready){me->_address=[NSString stringWithFormat:@"http://%@:%ld",ip,(long)port];me->_status=@"Escuchando";}
-        if(state==nw_listener_state_failed){[me stop];me->_status=@"No se pudo abrir la dirección. Comprueba el puerto y pulsa Reintentar.";}
+        if(state==nw_listener_state_ready){me->_address=[NSString stringWithFormat:@"http://%@:%ld",ip,(long)port];me->_status=BCTr(@"Escuchando");}
+        if(state==nw_listener_state_failed){[me stop];me->_status=BCTr(@"No se pudo abrir la dirección. Comprueba el puerto y pulsa Reintentar.");}
         [NSNotificationCenter.defaultCenter postNotificationName:@"BCWebRemoteChanged" object:nil];
     });
     nw_listener_set_new_connection_handler(listener,^(nw_connection_t c){ BCWebRemote *me=weakSelf; if(!me || me->_listener!=weakListener) nw_connection_cancel(c); else [me accept:c]; });

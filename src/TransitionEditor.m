@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "TransitionEditor.h"
 #import "Engine.h"
 #import "BrandKit.h"
@@ -43,23 +44,23 @@
     self.view = [[NSView alloc] initWithFrame:NSMakeRect(0,0,350,264)];
     NSTextField *title = [self label:_slot frame:NSMakeRect(16,226,318,24)];
     title.font = [NSFont boldSystemFontOfSize:17];
-    [self label:@"Efecto" frame:NSMakeRect(16,192,100,21)];
+    [self label:BCTr(@"Efecto") frame:NSMakeRect(16,192,100,21)];
     _effect = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(122,190,211,27) pullsDown:NO];
     [_effect addItemsWithTitles:[MREngine effectsForSlot:_slot]];
     [_effect selectItemWithTitle:_options[@"effect"]];
     _effect.target = self; _effect.action = @selector(effectChanged);
     [self.view addSubview:_effect];
-    [self label:@"Duración" frame:NSMakeRect(16,156,100,21)];
+    [self label:BCTr(@"Duración") frame:NSMakeRect(16,156,100,21)];
     _duration = [self number:_options[@"duration"] atY:154];
 
     NSUInteger start = self.view.subviews.count;
-    [self label:@"Vídeo" frame:NSMakeRect(16,117,95,21)];
+    [self label:BCTr(@"Vídeo") frame:NSMakeRect(16,117,95,21)];
     _file = [self label:@"" frame:NSMakeRect(122,117,145,21)];
     _file.lineBreakMode = NSLineBreakByTruncatingMiddle; _file.hidden = YES;
     _choose = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(120,113,216,28) pullsDown:NO];
     _choose.target = self; _choose.action = @selector(stingerPicked:); _choose.autoenablesItems = NO;
     [self.view addSubview:_choose];
-    [self label:@"Punto de corte" frame:NSMakeRect(16,79,106,21)];
+    [self label:BCTr(@"Punto de corte") frame:NSMakeRect(16,79,106,21)];
     _cut = [self number:_options[@"cut"] atY:77];
     _clipControls = [self.view.subviews subarrayWithRange:NSMakeRange(start,self.view.subviews.count-start)];
     _message = [self label:@"" frame:NSMakeRect(16,44,320,29)];
@@ -67,12 +68,12 @@
     _message.textColor = NSColor.secondaryLabelColor;
     _message.maximumNumberOfLines = 2;
     _message.lineBreakMode = NSLineBreakByWordWrapping;
-    NSButton *key=[NSButton buttonWithTitle:@"Asignar tecla…" target:self action:@selector(mapShortcut)];
+    NSButton *key=[NSButton buttonWithTitle:BCTr(@"Asignar tecla…") target:self action:@selector(mapShortcut)];
     key.frame=NSMakeRect(11,8,131,30);[self.view addSubview:key];
-    NSButton *cancel = [NSButton buttonWithTitle:@"Cancelar" target:self action:@selector(cancel)];
+    NSButton *cancel = [NSButton buttonWithTitle:BCTr(@"Cancelar") target:self action:@selector(cancel)];
     cancel.frame = NSMakeRect(146,8,90,30);
     [self.view addSubview:cancel];
-    NSButton *save = [NSButton buttonWithTitle:@"Guardar" target:self action:@selector(save)];
+    NSButton *save = [NSButton buttonWithTitle:BCTr(@"Guardar") target:self action:@selector(save)];
     save.frame = NSMakeRect(240,8,94,30);
     [self.view addSubview:save];
     [self effectChanged];
@@ -116,7 +117,7 @@
     NSArray *brand = [BCBrandKit allBrandStingers];
     if (brand.count) {
         [_choose.menu addItem:NSMenuItem.separatorItem];
-        NSMenuItem *h = [_choose.menu addItemWithTitle:@"De tu marca" action:nil keyEquivalent:@""]; h.enabled = NO;
+        NSMenuItem *h = [_choose.menu addItemWithTitle:BCTr(@"De tu marca") action:nil keyEquivalent:@""]; h.enabled = NO;
         for (NSDictionary *st in brand) {
             NSMenuItem *it = [_choose.menu addItemWithTitle:[NSString stringWithFormat:@"%@ · %@", st[@"kit"], st[@"name"]] action:nil keyEquivalent:@""];
             it.representedObject = st; it.indentationLevel = 1;
@@ -129,9 +130,9 @@
         it.representedObject = @{@"file":_options[@"file"]}; selected = it;
     }
     [_choose.menu addItem:NSMenuItem.separatorItem];
-    NSMenuItem *other = [_choose.menu addItemWithTitle:@"Otro vídeo…" action:nil keyEquivalent:@""]; other.representedObject = @{@"choose":@YES};
+    NSMenuItem *other = [_choose.menu addItemWithTitle:BCTr(@"Otro vídeo…") action:nil keyEquivalent:@""]; other.representedObject = @{@"choose":@YES};
     if (!brand.count) {
-        NSMenuItem *tip = [_choose.menu addItemWithTitle:@"Crea los de tu marca en Kit de marca…" action:nil keyEquivalent:@""]; tip.enabled = NO;
+        NSMenuItem *tip = [_choose.menu addItemWithTitle:BCTr(@"Crea los de tu marca en Kit de marca…") action:nil keyEquivalent:@""]; tip.enabled = NO;
     }
     if (selected) [_choose selectItem:selected];
 }
@@ -139,7 +140,7 @@
 {
     AVURLAsset *asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
     double seconds = CMTimeGetSeconds(asset.duration);
-    if (!isfinite(seconds) || seconds <= 0) { _message.stringValue = @"No se pudo leer ese vídeo."; return; }
+    if (!isfinite(seconds) || seconds <= 0) { _message.stringValue = BCTr(@"No se pudo leer ese vídeo."); return; }
     _duration.integerValue = MIN(120000, llround(seconds * 1000));
     _cut.integerValue = cut ? MIN(cut.integerValue, _duration.integerValue - 1) : _duration.integerValue / 2;
 }
@@ -150,7 +151,7 @@
     if (o[@"builtin"]) {
         [_options removeObjectForKey:@"file"]; _options[@"builtin"] = o[@"builtin"];
         [self useStingerFile:[[MREngine shared] stingerPath:_options] cut:nil];
-        _message.stringValue = @"Stinger incluido en Boig Caster.";
+        _message.stringValue = BCTr(@"Stinger incluido en Boig Caster.");
     } else if (o[@"path"] || o[@"file"]) {
         _options[@"file"] = o[@"path"] ?: o[@"file"];
         [self useStingerFile:_options[@"file"] cut:o[@"cut"]];
@@ -166,14 +167,14 @@
     AVURLAsset *asset = [AVURLAsset URLAssetWithURL:panel.URL options:nil];
     double seconds = CMTimeGetSeconds(asset.duration);
     if (!isfinite(seconds) || seconds <= 0 || ![asset tracksWithMediaType:AVMediaTypeVideo].count) {
-        _message.stringValue = @"Elige un vídeo local con duración reconocida.";
+        _message.stringValue = BCTr(@"Elige un vídeo local con duración reconocida.");
         return;
     }
     _options[@"file"] = panel.URL.path;
     _file.stringValue = panel.URL.lastPathComponent;
     _duration.integerValue = MIN(120000,llround(seconds * 1000));
     _cut.integerValue = _duration.integerValue / 2;
-    _message.stringValue = @"Puedes acortar la animación ajustando su duración.";
+    _message.stringValue = BCTr(@"Puedes acortar la animación ajustando su duración.");
 }
 
 static BOOL readMilliseconds(NSTextField *field, NSInteger *value)
@@ -195,7 +196,7 @@ static BOOL readMilliseconds(NSTextField *field, NSInteger *value)
         AVURLAsset *asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
         double available = CMTimeGetSeconds(asset.duration);
         if (!isfinite(available) || ms > llround(available * 1000) || !readMilliseconds(_cut,&cut) || cut < 0 || cut >= ms) {
-            _message.stringValue = @"La duración debe caber en el vídeo y el corte debe ser anterior al final.";
+            _message.stringValue = BCTr(@"La duración debe caber en el vídeo y el corte debe ser anterior al final.");
             return;
         }
         _options[@"cut"] = @(cut);

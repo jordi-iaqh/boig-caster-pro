@@ -1,0 +1,6 @@
+"NSAppleEventsUsageDescription" = "Boig Caster Pro uses Keynote to turn presentations into slides.";
+"NSAudioCaptureUsageDescription" = "Use the master mix as a virtual microphone.";
+"NSCameraUsageDescription" = "Add your cameras as video inputs.";
+"NSLocalNetworkUsageDescription" = "Control the switcher on your local network and send or receive NDI video.";
+"NSMicrophoneUsageDescription" = "Use microphones and audio interfaces as inputs.";
+"NSSpeechRecognitionUsageDescription" = "Recognize speech on this Mac to follow your voice as you read the script.";

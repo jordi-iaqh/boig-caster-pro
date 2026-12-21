@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Órdenes por voz. Ver Voice.h.
 #import "Voice.h"
 #import "Assistant.h"
@@ -64,7 +65,7 @@ static NSData *wavFrom(NSData *pcm);
     __weak BCVoice *ws = self;
     [in installTapOnBus:0 bufferSize:4096 format:fmt block:^(AVAudioPCMBuffer *buf, AVAudioTime *when) { [ws consume:buf]; }];
     NSError *err = nil;
-    if (![_engine startAndReturnError:&err]) { [in removeTapOnBus:0]; _engine = nil; started([NSString stringWithFormat:@"No se pudo abrir el micrófono (%@).", err.localizedDescription]); return; }
+    if (![_engine startAndReturnError:&err]) { [in removeTapOnBus:0]; _engine = nil; started([NSString stringWithFormat:BCTr(@"No se pudo abrir el micrófono (%@)."), err.localizedDescription]); return; }
     _listening = YES; _level = 0; _heard = NO; _partialBusy = NO; _partialLen = 0; _session++;
     _startedAt = _lastVoice = CACurrentMediaTime(); [self changed];
     _limit = [NSTimer scheduledTimerWithTimeInterval:60 repeats:NO block:^(NSTimer *t) { if (ws.listening && ws.onTimeLimit) ws.onTimeLimit(); }];
@@ -265,7 +266,7 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
     if (!(self = [super initWithFrame:f])) return nil;
     self.bezelStyle = NSBezelStyleRounded; self.title = @"";
     self.image = [NSImage imageWithSystemSymbolName:@"mic.fill" accessibilityDescription:@"Hablar"];
-    self.toolTip = @"Hablar: pulsa y di lo que quieres; al callar un momento se para sola y el texto queda en la caja para revisarlo (también ⌥⌘V con el asistente abierto)";
+    self.toolTip = BCTr(@"Hablar: pulsa y di lo que quieres; al callar un momento se para sola y el texto queda en la caja para revisarlo (también ⌥⌘V con el asistente abierto)");
     self.target = self; self.action = @selector(pressed:);
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:BCVoiceChanged object:nil];
     return self;

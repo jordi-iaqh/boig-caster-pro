@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "RemotePanel.h"
 #import "WebRemote.h"
 #import "Engine.h"
@@ -23,26 +24,26 @@ static NSImage *qrImage(NSString *text) {
 }
 - (void)build {
     _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 640, 640) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
-    _window.title = @"Tablet, móvil u otro ordenador"; _window.releasedWhenClosed = NO; _window.delegate = self; _window.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; [_window center];
+    _window.title = BCTr(@"Tablet, móvil u otro ordenador"); _window.releasedWhenClosed = NO; _window.delegate = self; _window.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; [_window center];
     NSView *v = _window.contentView;
-    [self label:@"Lee el guion, mira el Program y maneja la mesa desde cualquier dispositivo con navegador. Enciéndelo y escanea un código: no hay que instalar nada." frame:NSMakeRect(20, 586, 600, 38) size:13 dim:NO in:v];
-    _on = [NSButton checkboxWithTitle:@"Activar en mi red" target:self action:@selector(changed:)]; _on.frame = NSMakeRect(20, 550, 160, 24); [v addSubview:_on];
+    [self label:BCTr(@"Lee el guion, mira el Program y maneja la mesa desde cualquier dispositivo con navegador. Enciéndelo y escanea un código: no hay que instalar nada.") frame:NSMakeRect(20, 586, 600, 38) size:13 dim:NO in:v];
+    _on = [NSButton checkboxWithTitle:BCTr(@"Activar en mi red") target:self action:@selector(changed:)]; _on.frame = NSMakeRect(20, 550, 160, 24); [v addSubview:_on];
     _net = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(186, 548, 434, 28)]; _net.target = self; _net.action = @selector(changed:); [v addSubview:_net];
-    _rec = [NSButton checkboxWithTitle:@"El enlace con mando puede iniciar y parar REC y MultiCorder" target:self action:@selector(changed:)]; _rec.frame = NSMakeRect(20, 518, 600, 24); [v addSubview:_rec];
+    _rec = [NSButton checkboxWithTitle:BCTr(@"El enlace con mando puede iniciar y parar REC y MultiCorder") target:self action:@selector(changed:)]; _rec.frame = NSMakeRect(20, 518, 600, 24); [v addSubview:_rec];
     _status = [self label:@"" frame:NSMakeRect(20, 490, 600, 20) size:12 dim:YES in:v];
-    NSArray *titles = @[@"Solo ver", @"Con mando"], *texts = @[@"Guion y Program. No puede cambiar nada.", @"Guion, Program y mando de la mesa."];
+    NSArray *titles = @[BCTr(@"Solo ver"), BCTr(@"Con mando")], *texts = @[BCTr(@"Guion y Program. No puede cambiar nada."), BCTr(@"Guion, Program y mando de la mesa.")];
     for (int i = 0; i < 2; i++) {
         NSView *card = [[NSView alloc] initWithFrame:NSMakeRect(20 + i * 306, 78, 294, 400)]; BCThemeStyleCard(card); [v addSubview:card];
         [self label:titles[i] frame:NSMakeRect(16, 368, 262, 22) size:16 dim:NO in:card].font = [NSFont boldSystemFontOfSize:16];
         [self label:texts[i] frame:NSMakeRect(16, 346, 262, 18) size:12 dim:YES in:card];
-        _off[i] = [self label:@"Actívalo para ver el código" frame:NSMakeRect(37, 210, 220, 20) size:13 dim:YES in:card]; _off[i].alignment = NSTextAlignmentCenter;
+        _off[i] = [self label:BCTr(@"Actívalo para ver el código") frame:NSMakeRect(37, 210, 220, 20) size:13 dim:YES in:card]; _off[i].alignment = NSTextAlignmentCenter;
         _qr[i] = [[NSImageView alloc] initWithFrame:NSMakeRect(37, 112, 220, 220)]; _qr[i].imageScaling = NSImageScaleProportionallyUpOrDown; _qr[i].wantsLayer = YES; _qr[i].layer.backgroundColor = NSColor.whiteColor.CGColor; _qr[i].layer.cornerRadius = 8;
-        _qr[i].accessibilityLabel = [@"Código QR: " stringByAppendingString:titles[i]]; [card addSubview:_qr[i]];
+        _qr[i].accessibilityLabel = [BCTr(@"Código QR: ") stringByAppendingString:titles[i]]; [card addSubview:_qr[i]];
         _code[i] = [self label:@"" frame:NSMakeRect(16, 56, 262, 46) size:13 dim:NO in:card]; _code[i].alignment = NSTextAlignmentCenter; _code[i].selectable = YES;
-        _copy[i] = [NSButton buttonWithTitle:@"Copiar enlace" target:self action:@selector(copyLink:)]; _copy[i].tag = i; _copy[i].frame = NSMakeRect(82, 16, 130, 32); [card addSubview:_copy[i]];
+        _copy[i] = [NSButton buttonWithTitle:BCTr(@"Copiar enlace") target:self action:@selector(copyLink:)]; _copy[i].tag = i; _copy[i].frame = NSMakeRect(82, 16, 130, 32); [card addSubview:_copy[i]];
     }
-    _renew = [NSButton buttonWithTitle:@"Anular estos enlaces y crear otros" target:self action:@selector(renew:)]; _renew.frame = NSMakeRect(14, 42, 290, 32); [v addSubview:_renew];
-    [self label:@"Los dos dispositivos deben estar en la misma red, y que sea de confianza. Los enlaces cambian cada vez que abres la mesa; las 6 cifras solo valen con esta ventana abierta." frame:NSMakeRect(20, 8, 600, 30) size:11 dim:YES in:v];
+    _renew = [NSButton buttonWithTitle:BCTr(@"Anular estos enlaces y crear otros") target:self action:@selector(renew:)]; _renew.frame = NSMakeRect(14, 42, 290, 32); [v addSubview:_renew];
+    [self label:BCTr(@"Los dos dispositivos deben estar en la misma red, y que sea de confianza. Los enlaces cambian cada vez que abres la mesa; las 6 cifras solo valen con esta ventana abierta.") frame:NSMakeRect(20, 8, 600, 30) size:11 dim:YES in:v];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:@"BCWebRemoteChanged" object:nil];
 }
 - (void)show {
@@ -75,19 +76,19 @@ static NSImage *qrImage(NSString *text) {
     NSString *codes[2] = {r.viewCode, r.controlCode}, *host = [r.address stringByReplacingOccurrencesOfString:@"http://" withString:@""];
     for (int i = 0; i < 2; i++) _code[i].stringValue = codes[i] ? [NSString stringWithFormat:@"Sin QR: abre %@\ny escribe %@ %@", host, [codes[i] substringToIndex:3], [codes[i] substringFromIndex:3]] : @"";
     _renew.enabled = r.invitation != nil;
-    _status.stringValue = r.invitation ? [NSString stringWithFormat:@"Encendido en %@", r.address] : r.status;
+    _status.stringValue = r.invitation ? [NSString stringWithFormat:BCTr(@"Encendido en %@"), r.address] : r.status;
 }
 - (void)changed:(id)sender {
     NSMutableDictionary *g = [MREngine.generalSettings mutableCopy];
     g[@"webEnabled"] = @(_on.state == NSControlStateValueOn); g[@"webRecording"] = @(_rec.state == NSControlStateValueOn);
     if (_net.selectedItem) g[@"webInterface"] = _net.selectedItem.representedObject;
-    if (![MREngine saveGeneralSettings:g]) { [self loadNetworks]; _status.stringValue = @"No se pudo guardar el ajuste."; return; }
+    if (![MREngine saveGeneralSettings:g]) { [self loadNetworks]; _status.stringValue = BCTr(@"No se pudo guardar el ajuste."); return; }
     [BCWebRemote.shared configure:MREngine.generalSettings]; [self refresh];
 }
 - (void)copyLink:(NSButton *)b {
     NSString *l = b.tag ? BCWebRemote.shared.invitation : BCWebRemote.shared.viewInvitation; if (!l) return;
     [NSPasteboard.generalPasteboard clearContents]; [NSPasteboard.generalPasteboard setString:l forType:NSPasteboardTypeString];
-    _status.stringValue = b.tag ? @"Copiado el enlace con mando." : @"Copiado el enlace solo para ver.";
+    _status.stringValue = b.tag ? BCTr(@"Copiado el enlace con mando.") : BCTr(@"Copiado el enlace solo para ver.");
 }
-- (void)renew:(id)s { [BCWebRemote.shared rotateKey]; [self refresh]; _status.stringValue = @"Enlaces nuevos. Los dispositivos conectados tienen que escanear otra vez."; }
+- (void)renew:(id)s { [BCWebRemote.shared rotateKey]; [self refresh]; _status.stringValue = BCTr(@"Enlaces nuevos. Los dispositivos conectados tienen que escanear otra vez."); }
 @end

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "PlaylistPanel.h"
 @interface BCPlaylistPanel () <NSTableViewDataSource,NSTableViewDelegate>
 @end
@@ -20,10 +21,10 @@
     _table.delegate=self;_table.dataSource=self;_table.target=self;_table.doubleAction=@selector(play:);
     NSTableColumn *column=[[NSTableColumn alloc] initWithIdentifier:@"clip"];[_table addTableColumn:column];_table.columnAutoresizingStyle=NSTableViewLastColumnOnlyAutoresizingStyle;
     _scroll=[NSScrollView new];_scroll.hasVerticalScroller=YES;_scroll.documentView=_table;[self addSubview:_scroll];
-    _empty=[NSTextField wrappingLabelWithString:@"Crea una lista para preparar tus vídeos en orden de emisión."];_empty.textColor=NSColor.secondaryLabelColor;[self addSubview:_empty];
+    _empty=[NSTextField wrappingLabelWithString:BCTr(@"Crea una lista para preparar tus vídeos en orden de emisión.")];_empty.textColor=NSColor.secondaryLabelColor;[self addSubview:_empty];
     _create=[self button:@"Nueva lista…" action:@selector(create:)];_edit=[self button:@"Editar…" action:@selector(edit:)];
     _play=[self button:@"▶ Reproducir clip" action:@selector(play:)];_pause=[self button:@"Pausar" action:@selector(pause:)];
-    _repeat=[NSButton checkboxWithTitle:@"Repetir" target:self action:@selector(repeat:)];[self addSubview:_repeat];[self refresh];return self;
+    _repeat=[NSButton checkboxWithTitle:BCTr(@"Repetir") target:self action:@selector(repeat:)];[self addSubview:_repeat];[self refresh];return self;
 }
 - (NSButton *)button:(NSString *)t action:(SEL)a {NSButton *b=[NSButton buttonWithTitle:t target:self action:a];[self addSubview:b];return b;}
 - (void)layout {

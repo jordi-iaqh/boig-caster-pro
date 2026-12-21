@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "GuestInput.h"
 #import "ReturnFeed.h"
 #import "Engine.h"
@@ -339,7 +340,7 @@ NSDictionary<NSString *,NSString *> *BCCallMakeLinks(NSString *room,NSString *pa
     NSMutableArray *invite=[NSMutableArray arrayWithObject:qi(@"room",room)];
     if(password.length)[invite addObject:qi(@"password",password)];
     // El invitado solo carga su retorno (Programa + Master menos su voz), no al resto de la sala.
-    [invite addObjectsFromArray:@[qi(@"push",guestID),qi(@"view",[@"ret" stringByAppendingString:MRNinjaStreamID(guestID)]),qi(@"label",label.length?label:@"Invitado"),
+    [invite addObjectsFromArray:@[qi(@"push",guestID),qi(@"view",[@"ret" stringByAppendingString:MRNinjaStreamID(guestID)]),qi(@"label",label.length?label:BCTr(@"Invitado")),
                                   qi(@"quality",[o[@"quality"] description] ?: @"1")]];
     if(![o[@"screenshare"] isEqual:@NO]){
         // Pantalla como flujo aparte con ID fijo: la mesa la recibe en su propia entrada.
