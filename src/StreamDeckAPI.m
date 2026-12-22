@@ -21,7 +21,7 @@ static NSString *const kEnabled = @"BCDeckEnabled", *const kPort = @"BCDeckPort"
     NSArray<NSArray<NSString *> *> *_rows;   // [título, ruta]
 }
 + (instancetype)shared { static BCDeckAPI *s; static dispatch_once_t o; dispatch_once(&o, ^{ s = [BCDeckAPI new]; }); return s; }
-- (NSString *)status { return _status ?: @"Apagada"; }
+- (NSString *)status { return _status ?: BCTr(@"Apagada"); }
 - (NSString *)key {
     NSString *k = [NSUserDefaults.standardUserDefaults stringForKey:kKey];
     if (k.length < 8) {
@@ -54,7 +54,7 @@ static NSString *const kEnabled = @"BCDeckEnabled", *const kPort = @"BCDeckPort"
 - (void)stop {
     if (_listener) nw_listener_cancel(_listener); _listener = nil;
     for (nw_connection_t c in _clients.copy) nw_connection_cancel(c);
-    [_clients removeAllObjects]; _status = @"Apagada";
+    [_clients removeAllObjects]; _status = BCTr(@"Apagada");
 }
 - (void)start {
     [self stop];
@@ -63,13 +63,13 @@ static NSString *const kEnabled = @"BCDeckEnabled", *const kPort = @"BCDeckPort"
     NSString *port = @(self.port).stringValue;
     if (!self.lan) nw_parameters_set_local_endpoint(p, nw_endpoint_create_host("127.0.0.1", port.UTF8String));
     nw_listener_t l = self.lan ? nw_listener_create_with_port(port.UTF8String, p) : nw_listener_create(p);
-    if (!l) { _status = @"No se pudo crear el servidor"; [self refreshPanel]; return; }
-    _listener = l; _clients = [NSMutableSet set]; _status = @"Arrancando…";
+    if (!l) { _status = BCTr(@"No se pudo crear el servidor"); [self refreshPanel]; return; }
+    _listener = l; _clients = [NSMutableSet set]; _status = BCTr(@"Arrancando…");
     nw_listener_set_queue(l, dispatch_get_main_queue());
     __weak BCDeckAPI *ws = self; __weak nw_listener_t wl = l;
     nw_listener_set_state_changed_handler(l, ^(nw_listener_state_t st, nw_error_t err) {
         BCDeckAPI *me = ws; if (!me || me->_listener != wl) return;
-        if (st == nw_listener_state_ready) { me->_status = [NSString stringWithFormat:@"Escuchando en %@", me.baseURL]; MRLog(@"API Stream Deck: %@", me.baseURL); }
+        if (st == nw_listener_state_ready) { me->_status = [NSString stringWithFormat:BCTr(@"Escuchando en %@"), me.baseURL]; MRLog(@"API Stream Deck: %@", me.baseURL); }
         if (st == nw_listener_state_failed) { me->_status = [NSString stringWithFormat:BCTr(@"El puerto %ld está ocupado: elige otro"), (long)me.port]; nw_listener_cancel(wl); me->_listener = nil; }
         [me refreshPanel];
     });
@@ -94,7 +94,7 @@ static NSString *const kEnabled = @"BCDeckEnabled", *const kPort = @"BCDeckPort"
         if (end.location == NSNotFound) { if (buf.length > 8192 || complete) [self finish:c]; else [self receive:c buffer:buf remote:remote]; return; }
         NSString *head = [[NSString alloc] initWithData:[buf subdataWithRange:NSMakeRange(0, end.location)] encoding:NSUTF8StringEncoding] ?: @"";
         NSArray *first = [[head componentsSeparatedByString:@"\r\n"].firstObject componentsSeparatedByString:@" "];
-        NSDictionary *res = first.count == 3 && ([first[0] isEqual:@"GET"] || [first[0] isEqual:@"POST"]) ? [self handlePath:first[1] remote:remote] : @{@"code":@400, @"ok":@NO, @"error":@"Petición no válida"};
+        NSDictionary *res = first.count == 3 && ([first[0] isEqual:@"GET"] || [first[0] isEqual:@"POST"]) ? [self handlePath:first[1] remote:remote] : @{@"code":@400, @"ok":@NO, @"error":BCTr(@"Petición no válida")};
         NSInteger code = [res[@"code"] integerValue] ?: 200; NSMutableDictionary *body = [res mutableCopy]; [body removeObjectForKey:@"code"];
         NSData *json = [NSJSONSerialization dataWithJSONObject:body options:NSJSONWritingPrettyPrinted error:nil];
         NSString *hdr = [NSString stringWithFormat:@"HTTP/1.1 %ld %@\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: %lu\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
@@ -126,41 +126,41 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
     NSMutableDictionary *q = [NSMutableDictionary dictionary]; for (NSURLQueryItem *it in u.queryItems) q[it.name.lowercaseString] = it.value ?: @"";
     NSString *path = u.path.lowercaseString ?: @"/";
     if ([path hasSuffix:@"/"] && path.length > 1) path = [path substringToIndex:path.length - 1];
-    if (![q[@"clave"] isEqual:self.key] && ![q[@"key"] isEqual:self.key]) return @{@"ok":@NO, @"error":@"Falta la clave o no es correcta. Copia la URL desde Paneles → Stream Deck y Companion.", @"code":@401};
+    if (![q[@"clave"] isEqual:self.key] && ![q[@"key"] isEqual:self.key]) return @{@"ok":@NO, @"error":BCTr(@"Falta la clave o no es correcta. Copia la URL desde Paneles → Stream Deck y Companion."), @"code":@401};
     MREngine *e = MREngine.shared;
     NSString *acc = [q[@"accion"] ?: q[@"action"] ?: @"" lowercaseString];
     if ([path isEqual:@"/api/estado"] || [path isEqual:@"/api"]) return @{@"ok":@YES, @"estado":self.stateProvider ? self.stateProvider() : @{}};
     if ([path isEqual:@"/api/acciones"]) return @{@"ok":@YES, @"acciones":self.allActions};
     if ([path isEqual:@"/api/accion"]) {
         NSString *name = q[@"nombre"] ?: q[@"name"];
-        if (!name.length) return bad(@"Indica «nombre» (consulta /api/acciones).");
+        if (!name.length) return bad(BCTr(@"Indica «nombre» (consulta /api/acciones)."));
         NSString *match = nil; for (NSString *a in self.allActions) if ([a caseInsensitiveCompare:name] == NSOrderedSame) match = a;
         if (!match) return bad([NSString stringWithFormat:BCTr(@"Acción desconocida: %@"), name]);
-        if (!self.perform) return bad(@"La mesa aún no está lista.");
+        if (!self.perform) return bad(BCTr(@"La mesa aún no está lista."));
         self.perform(match); return okMsg(match);
     }
     if ([path isEqual:@"/api/entrada"]) {
-        MRInput *i = [self inputFor:q[@"n"] ?: q[@"entrada"]]; if (!i) return bad(@"No existe esa entrada (usa n=número o nombre).");
+        MRInput *i = [self inputFor:q[@"n"] ?: q[@"entrada"]]; if (!i) return bad(BCTr(@"No existe esa entrada (usa n=número o nombre)."));
         NSString *d = [q[@"destino"] ?: @"preview" lowercaseString];
-        if ([d hasPrefix:@"prog"]) { [e cutTo:i]; return okMsg([NSString stringWithFormat:@"Entrada %ld a Programa", (long)i.number]); }
-        [e setPreview:i]; return okMsg([NSString stringWithFormat:@"Entrada %ld a Preview", (long)i.number]);
+        if ([d hasPrefix:@"prog"]) { [e cutTo:i]; return okMsg([NSString stringWithFormat:BCTr(@"Entrada %ld a Programa"), (long)i.number]); }
+        [e setPreview:i]; return okMsg([NSString stringWithFormat:BCTr(@"Entrada %ld a Preview"), (long)i.number]);
     }
     if ([path isEqual:@"/api/texto"]) {
-        MRInput *i = [self inputFor:q[@"n"] ?: q[@"entrada"]]; if (!i || i.kind != MRInputKindTitle) return bad(@"Indica una entrada de rótulo en «n».");
-        [e updateInput:i settings:@{@"text":q[@"texto"] ?: @""}]; return okMsg(@"Texto cambiado");
+        MRInput *i = [self inputFor:q[@"n"] ?: q[@"entrada"]]; if (!i || i.kind != MRInputKindTitle) return bad(BCTr(@"Indica una entrada de rótulo en «n»."));
+        [e updateInput:i settings:@{@"text":q[@"texto"] ?: @""}]; return okMsg(BCTr(@"Texto cambiado"));
     }
     if ([path isEqual:@"/api/audio"]) {
-        MRInput *i = [self inputFor:q[@"n"] ?: q[@"entrada"]]; if (!i) return bad(@"No existe esa entrada.");
+        MRInput *i = [self inputFor:q[@"n"] ?: q[@"entrada"]]; if (!i) return bad(BCTr(@"No existe esa entrada."));
         BOOL mute = [acc isEqual:@"silenciar"] ? YES : [acc isEqual:@"activar"] ? NO : ![e isMuted:i];
-        [e setMuted:mute input:i]; return okMsg(mute ? @"Silenciada" : @"Con sonido");
+        [e setMuted:mute input:i]; return okMsg(mute ? BCTr(@"Silenciada") : BCTr(@"Con sonido"));
     }
     if ([path isEqual:@"/api/diapositiva"]) {
-        MRInput *i = q[@"entrada"] ? [self inputFor:q[@"entrada"]] : [e activeSlidesInput]; if (!i) return bad(@"No hay ninguna entrada de diapositivas.");
+        MRInput *i = q[@"entrada"] ? [self inputFor:q[@"entrada"]] : [e activeSlidesInput]; if (!i) return bad(BCTr(@"No hay ninguna entrada de diapositivas."));
         if ([acc isEqual:@"anterior"]) [e slideStep:-1 input:i];
         else if ([acc isEqual:@"primera"]) [e slideGo:0 input:i];
         else if ([acc isEqual:@"ir"]) [e slideGo:MAX(0, [q[@"n"] integerValue] - 1) input:i];
         else [e slideStep:1 input:i];
-        return okMsg([NSString stringWithFormat:@"Diapositiva %ld", (long)[i.settingsSnapshot[@"mesaSlideIndex"] integerValue] + 1]);
+        return okMsg([NSString stringWithFormat:BCTr(@"Diapositiva %ld"), (long)[i.settingsSnapshot[@"mesaSlideIndex"] integerValue] + 1]);
     }
     if ([path isEqual:@"/api/teleprompter"]) {
         BCTeleprompter *t = BCTeleprompter.shared;
@@ -177,7 +177,7 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
     if ([path isEqual:@"/api/subtitulos"]) {
         BCCaptions *c = BCCaptions.shared;
         [c setActive:[acc isEqual:@"activar"] ? YES : [acc isEqual:@"quitar"] || [acc isEqual:@"desactivar"] ? NO : !c.active];
-        return okMsg(c.active ? @"Subtítulos en Programa" : @"Subtítulos quitados");
+        return okMsg(c.active ? BCTr(@"Subtítulos en Programa") : BCTr(@"Subtítulos quitados"));
     }
     return @{@"ok":@NO, @"error":@"Ruta desconocida. Rutas: /api/accion, /api/entrada, /api/texto, /api/audio, /api/diapositiva, /api/teleprompter, /api/subtitulos, /api/estado, /api/acciones.", @"code":@404};
 }
@@ -224,16 +224,16 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
 - (void)reloadRows {
     NSMutableArray *rows = [NSMutableArray array];
     NSString *(^enc)(NSString *) = ^NSString *(NSString *s) { return [s stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet.mutableCopy]; };
-    for (NSString *a in self.allActions) [rows addObject:@[a, [NSString stringWithFormat:@"/api/accion?nombre=%@", [enc(a) stringByReplacingOccurrencesOfString:@"&" withString:@"%26"]]]];
+    for (NSString *a in self.allActions) [rows addObject:@[BCActionTitle(a), [NSString stringWithFormat:@"/api/accion?nombre=%@", [enc(a) stringByReplacingOccurrencesOfString:@"&" withString:@"%26"]]]];
     for (MRInput *i in MREngine.shared.inputs) {
         [rows addObject:@[[NSString stringWithFormat:@"%ld · %@ → Preview", (long)i.number, i.title], [NSString stringWithFormat:@"/api/entrada?n=%ld", (long)i.number]]];
-        [rows addObject:@[[NSString stringWithFormat:@"%ld · %@ → Programa", (long)i.number, i.title], [NSString stringWithFormat:@"/api/entrada?n=%ld&destino=programa", (long)i.number]]];
-        if (i.volmeter) [rows addObject:@[[NSString stringWithFormat:@"%ld · %@ · silenciar/activar", (long)i.number, i.title], [NSString stringWithFormat:@"/api/audio?n=%ld", (long)i.number]]];
+        [rows addObject:@[[NSString stringWithFormat:BCTr(@"%ld · %@ → Programa"), (long)i.number, i.title], [NSString stringWithFormat:@"/api/entrada?n=%ld&destino=programa", (long)i.number]]];
+        if (i.volmeter) [rows addObject:@[[NSString stringWithFormat:BCTr(@"%ld · %@ · silenciar/activar"), (long)i.number, i.title], [NSString stringWithFormat:@"/api/audio?n=%ld", (long)i.number]]];
     }
-    for (NSArray *x in @[@[@"Diapositiva siguiente", @"/api/diapositiva?accion=siguiente"], @[@"Diapositiva anterior", @"/api/diapositiva?accion=anterior"], @[@"Primera diapositiva", @"/api/diapositiva?accion=primera"],
-                         @[@"Teleprompter: reproducir/pausa", @"/api/teleprompter?accion=alternar"], @[@"Teleprompter: al principio", @"/api/teleprompter?accion=inicio"],
-                         @[@"Teleprompter: subir 2 líneas", @"/api/teleprompter?accion=subir&lineas=2"], @[@"Teleprompter: bajar 2 líneas", @"/api/teleprompter?accion=bajar&lineas=2"],
-                         @[@"Subtítulos: poner/quitar", @"/api/subtitulos?accion=alternar"], @[@"Estado de la mesa (JSON)", @"/api/estado"]]) [rows addObject:x];
+    for (NSArray *x in @[@[BCTr(@"Diapositiva siguiente"), @"/api/diapositiva?accion=siguiente"], @[BCTr(@"Diapositiva anterior"), @"/api/diapositiva?accion=anterior"], @[BCTr(@"Primera diapositiva"), @"/api/diapositiva?accion=primera"],
+                         @[BCTr(@"Teleprompter: reproducir/pausa"), @"/api/teleprompter?accion=alternar"], @[BCTr(@"Teleprompter: al principio"), @"/api/teleprompter?accion=inicio"],
+                         @[BCTr(@"Teleprompter: subir 2 líneas"), @"/api/teleprompter?accion=subir&lineas=2"], @[BCTr(@"Teleprompter: bajar 2 líneas"), @"/api/teleprompter?accion=bajar&lineas=2"],
+                         @[BCTr(@"Subtítulos: poner/quitar"), @"/api/subtitulos?accion=alternar"], @[BCTr(@"Estado de la mesa (JSON)"), @"/api/estado"]]) [rows addObject:@[BCTr(x[0]), x[1]]];
     _rows = rows; [_table reloadData];
 }
 - (NSString *)urlFor:(NSString *)route { return [NSString stringWithFormat:@"%@%@%@clave=%@", self.baseURL, route, [route containsString:@"?"] ? @"&" : @"?", self.key]; }
@@ -243,7 +243,7 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
 - (void)copyRow:(id)s {
     NSInteger r = _table.selectedRow; if (r < 0) return;
     [NSPasteboard.generalPasteboard clearContents]; [NSPasteboard.generalPasteboard setString:[self urlFor:_rows[r][1]] forType:NSPasteboardTypeString];
-    _statusField.stringValue = [NSString stringWithFormat:@"Copiada: %@", _rows[r][0]];
+    _statusField.stringValue = [NSString stringWithFormat:BCTr(@"Copiada: %@"), _rows[r][0]];
 }
 - (void)copyAll:(id)s {
     NSMutableString *o = [NSMutableString string]; for (NSArray *r in _rows) [o appendFormat:@"%@\t%@\n", r[0], [self urlFor:r[1]]];
@@ -256,7 +256,7 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
     [[NSURLSession.sharedSession dataTaskWithURL:u completionHandler:^(NSData *d, NSURLResponse *resp, NSError *err) {
         NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
-            self->_statusField.stringValue = err ? [@"Sin respuesta: " stringByAppendingString:err.localizedDescription] : [j[@"ok"] boolValue] ? [NSString stringWithFormat:@"✓ %@", j[@"mensaje"] ?: @"Hecho"] : [NSString stringWithFormat:@"✗ %@", j[@"error"] ?: @"Error"];
+            self->_statusField.stringValue = err ? [BCTr(@"Sin respuesta: ") stringByAppendingString:err.localizedDescription] : [j[@"ok"] boolValue] ? [NSString stringWithFormat:@"✓ %@", j[@"mensaje"] ?: BCTr(@"Hecho")] : [NSString stringWithFormat:@"✗ %@", j[@"error"] ?: @"Error"];
         });
     }] resume];
 }

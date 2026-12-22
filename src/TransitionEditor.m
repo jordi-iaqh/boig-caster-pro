@@ -89,9 +89,9 @@
     _file.hidden = YES;
     [self rebuildStingerMenu];
     _duration.enabled = ![effect isEqual:@"Cut"];
-    _message.stringValue = [effect isEqual:@"Cut"] ? @"El corte es instantáneo." :
-        ([effect isEqual:@"Merge"] ? @"Las capas compartidas cambian de posición y tamaño." :
-        (stinger ? @"El corte cambia la entrada que hay debajo del vídeo." : @""));
+    _message.stringValue = [effect isEqual:@"Cut"] ? BCTr(@"El corte es instantáneo.") :
+        ([effect isEqual:@"Merge"] ? BCTr(@"Las capas compartidas cambian de posición y tamaño.") :
+        (stinger ? BCTr(@"El corte cambia la entrada que hay debajo del vídeo.") : @""));
     _file.stringValue = [[MREngine shared] stingerPath:_options].lastPathComponent;
     if (stinger && ![_options[@"effect"] isEqual:@"Stinger"]) {
         AVURLAsset *asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:[[MREngine shared] stingerPath:_options]] options:nil];
@@ -110,7 +110,7 @@
     NSString *current = [[MREngine shared] stingerPath:_options];
     NSMenuItem *selected = nil;
     for (NSString *b in @[@"Barrido azul", @"Bandas cobre"]) {
-        NSMenuItem *it = [_choose.menu addItemWithTitle:b action:nil keyEquivalent:@""];
+        NSMenuItem *it = [_choose.menu addItemWithTitle:BCTr(b) action:nil keyEquivalent:@""];
         it.representedObject = @{@"builtin":b};
         if (!_options[@"file"] && [[MREngine shared] stingerPath:@{@"builtin":b}].length && [current isEqual:[[MREngine shared] stingerPath:@{@"builtin":b}]]) selected = it;
     }
@@ -155,7 +155,7 @@
     } else if (o[@"path"] || o[@"file"]) {
         _options[@"file"] = o[@"path"] ?: o[@"file"];
         [self useStingerFile:_options[@"file"] cut:o[@"cut"]];
-        _message.stringValue = o[@"cut"] ? @"Stinger de tu marca: el corte va justo cuando el logotipo tapa la pantalla." : @"";
+        _message.stringValue = o[@"cut"] ? BCTr(@"Stinger de tu marca: el corte va justo cuando el logotipo tapa la pantalla.") : @"";
     }
 }
 
@@ -188,7 +188,7 @@ static BOOL readMilliseconds(NSTextField *field, NSInteger *value)
     NSString *effect = _effect.titleOfSelectedItem;
     NSInteger ms = 1, cut = 0;
     if (![effect isEqual:@"Cut"] && (!readMilliseconds(_duration,&ms) || ms < 1 || ms > 120000)) {
-        _message.stringValue = @"Indica una duración de 1 a 120.000 ms.";
+        _message.stringValue = BCTr(@"Indica una duración de 1 a 120.000 ms.");
         return;
     }
     if ([effect isEqual:@"Stinger"]) {

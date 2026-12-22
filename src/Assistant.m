@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Asistente de IA local. Ver Assistant.h.
 #import "Assistant.h"
 #import "Engine.h"
@@ -16,7 +17,7 @@ static NSString *const kChanged = @"BCAssistantStatusChanged";
 + (instancetype)shared { static BCAssistant *s; static dispatch_once_t o; dispatch_once(&o, ^{ s = [BCAssistant new]; }); return s; }
 - (instancetype)init {
     if (!(self = [super init])) return nil;
-    _status = @"En reposo · se activa al primer uso";
+    _status = BCTr(@"En reposo · se activa al primer uso");
     // Cada 3 s: si empieza una emisión o grabación, libera la IA; tras 10 min sin uso, también.
     _watch = [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *t) { [self watchdog]; }];
     [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationWillTerminateNotification object:nil queue:nil usingBlock:^(NSNotification *n) { [self shutdown]; }];
@@ -33,11 +34,11 @@ static NSString *const kChanged = @"BCAssistantStatusChanged";
 + (NSString *)modelPath { return BCAIModels.llmPath; }
 + (NSString *)serverPath { return [BCAIModels binary:@"llama-server"]; }
 - (NSString *)unavailableReason {
-    if ([BCAssistant productionIsLive]) return @"El asistente se pausa mientras emites o grabas, para no restar potencia al directo.";
+    if ([BCAssistant productionIsLive]) return BCTr(@"El asistente se pausa mientras emites o grabas, para no restar potencia al directo.");
     if (_task.isRunning || (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort])) return nil;
-    if (BCAIModels.shared.downloading) return [@"La IA local se está descargando. " stringByAppendingString:BCAIModels.shared.statusText];
-    if (![BCAssistant modelPath]) return @"La IA local no está instalada. Puedes descargarla (gratis, una sola vez) desde el menú Asistente ▸ IA local.";
-    if (![BCAssistant serverPath]) return @"No se encuentra el motor llama-server.";
+    if (BCAIModels.shared.downloading) return [BCTr(@"La IA local se está descargando. ") stringByAppendingString:BCAIModels.shared.statusText];
+    if (![BCAssistant modelPath]) return BCTr(@"La IA local no está instalada. Puedes descargarla (gratis, una sola vez) desde el menú Asistente ▸ IA local.");
+    if (![BCAssistant serverPath]) return BCTr(@"No se encuentra el motor llama-server.");
     return nil;
 }
 
@@ -66,22 +67,22 @@ static NSString *const kChanged = @"BCAssistantStatusChanged";
 }
 - (int)readyPort:(NSString **)error needTokens:(NSInteger)need {
     if (_task.isRunning && [self healthy:kOwnPort]) return kOwnPort;
-    if (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort] && need < [self sharedContext] - 64) { dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:@"Listo · Qwen3 4B, compartido con JB Dictado"]; }); return kSharedPort; }
+    if (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort] && need < [self sharedContext] - 64) { dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:BCTr(@"Listo · Qwen3 4B, compartido con JB Dictado")]; }); return kSharedPort; }
     NSString *model = [BCAssistant modelPath], *bin = [BCAssistant serverPath];
-    if (!model || !bin) { *error = [self unavailableReason] ?: @"IA no disponible."; return 0; }
+    if (!model || !bin) { *error = [self unavailableReason] ?: BCTr(@"IA no disponible."); return 0; }
     if (!_task.isRunning) {
-        dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:@"Arrancando la IA local (unos segundos la primera vez)…"]; });
+        dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:BCTr(@"Arrancando la IA local (unos segundos la primera vez)…")]; });
         NSTask *kill = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/pkill" arguments:@[@"-f", [NSString stringWithFormat:@"llama-server.*--port %d", kOwnPort]]];
         [kill waitUntilExit];
         NSTask *t = [BCAIModels launchServer:bin arguments:@[@"-m", model, @"--host", @"127.0.0.1", @"--port", @(kOwnPort).stringValue, @"-ngl", @"99", @"-c", @"8192", @"-np", @"1", @"--jinja"]];
-        if (!t) { *error = @"No se pudo arrancar llama-server."; return 0; }
+        if (!t) { *error = BCTr(@"No se pudo arrancar llama-server."); return 0; }
         _task = t;
     }
     for (int i = 0; i < 120 && _task.isRunning; i++) {   // hasta 60 s
-        if ([self healthy:kOwnPort]) { dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:@"Listo · Qwen3 4B en este Mac"]; }); return kOwnPort; }
+        if ([self healthy:kOwnPort]) { dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:BCTr(@"Listo · Qwen3 4B en este Mac")]; }); return kOwnPort; }
         [NSThread sleepForTimeInterval:0.5];
     }
-    *error = @"La IA local no respondió a tiempo."; return 0;
+    *error = BCTr(@"La IA local no respondió a tiempo."); return 0;
 }
 - (void)shutdown {
     if (_task.isRunning) [_task terminate];
@@ -92,7 +93,7 @@ static NSString *const kChanged = @"BCAssistantStatusChanged";
     BOOL live = [BCAssistant productionIsLive];
     if (live || (!_busy && CACurrentMediaTime() - _lastUse > 600)) {
         [self shutdown];
-        [self setStatus:live ? @"En pausa: emitiendo o grabando" : @"En reposo · se activa al primer uso"];
+        [self setStatus:live ? BCTr(@"En pausa: emitiendo o grabando") : BCTr(@"En reposo · se activa al primer uso")];
     }
 }
 
@@ -118,8 +119,8 @@ static NSString *orderedJSON(id o, NSArray *order) {
 }
 - (void)askSystem:(NSString *)system user:(NSString *)user schema:(NSDictionary *)schema keyOrder:(NSArray<NSString *> *)keyOrder maxTokens:(NSInteger)maxTokens
        completion:(void (^)(NSDictionary *, NSString *))done {
-    if ([BCAssistant productionIsLive]) { done(nil, @"El asistente se pausa mientras emites o grabas, para no restar potencia al directo."); return; }
-    if (_busy) { done(nil, @"El asistente aún está con la petición anterior."); return; }
+    if ([BCAssistant productionIsLive]) { done(nil, BCTr(@"El asistente se pausa mientras emites o grabas, para no restar potencia al directo.")); return; }
+    if (_busy) { done(nil, BCTr(@"El asistente aún está con la petición anterior.")); return; }
     _busy = YES; _lastUse = CACurrentMediaTime();
     void (^finish)(NSDictionary *, NSString *) = ^(NSDictionary *j, NSString *e) {
         dispatch_async(dispatch_get_main_queue(), ^{ self->_busy = NO; self->_lastUse = CACurrentMediaTime(); done(j, e); });
@@ -138,15 +139,15 @@ static NSString *orderedJSON(id o, NSArray *order) {
         json = [json stringByReplacingOccurrencesOfString:@"\"__SCHEMA__\"" withString:orderedJSON(schema, keyOrder ?: @[])];
         r.HTTPBody = [json dataUsingEncoding:NSUTF8StringEncoding];
         [[NSURLSession.sharedSession dataTaskWithRequest:r completionHandler:^(NSData *d, NSURLResponse *resp, NSError *e) {
-            if (e || !d) { finish(nil, @"No hubo respuesta de la IA local."); return; }
+            if (e || !d) { finish(nil, BCTr(@"No hubo respuesta de la IA local.")); return; }
             NSDictionary *j = [NSJSONSerialization JSONObjectWithData:d options:0 error:nil];
             NSString *content = [j isKindOfClass:NSDictionary.class] ? j[@"choices"][0][@"message"][@"content"] : nil;
-            if (![content isKindOfClass:NSString.class]) { finish(nil, @"La IA devolvió una respuesta vacía."); return; }
+            if (![content isKindOfClass:NSString.class]) { finish(nil, BCTr(@"La IA devolvió una respuesta vacía.")); return; }
             NSRange a = [content rangeOfString:@"{"], b = [content rangeOfString:@"}" options:NSBackwardsSearch];
-            if (a.location == NSNotFound || b.location == NSNotFound || b.location < a.location) { finish(nil, @"La IA no devolvió datos válidos."); return; }
+            if (a.location == NSNotFound || b.location == NSNotFound || b.location < a.location) { finish(nil, BCTr(@"La IA no devolvió datos válidos.")); return; }
             NSData *jd = [[content substringWithRange:NSMakeRange(a.location, b.location - a.location + 1)] dataUsingEncoding:NSUTF8StringEncoding];
             NSDictionary *out = [NSJSONSerialization JSONObjectWithData:jd options:0 error:nil];
-            if (![out isKindOfClass:NSDictionary.class]) { finish(nil, @"La IA no devolvió datos válidos."); return; }
+            if (![out isKindOfClass:NSDictionary.class]) { finish(nil, BCTr(@"La IA no devolvió datos válidos.")); return; }
             finish(out, nil);
         }] resume];
     });

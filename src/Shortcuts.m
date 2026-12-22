@@ -1,4 +1,27 @@
 #import "Shortcuts.h"
+#import "BCLanguage.h"
+
+static NSDictionary *keyNames(void) {
+    static NSDictionary *names;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        names = @{@"izquierda":@"left", @"derecha":@"right", @"arriba":@"up", @"abajo":@"down",
+                  @"espacio":@"space", @"intro":@"return", @"inicio":@"home", @"fin":@"end",
+                  @"págarriba":@"pageup", @"págabajo":@"pagedown", @"más":@"plus",
+                  @"numintro":@"numenter", @"nummás":@"numplus"};
+    });
+    return names;
+}
+
+NSString *BCShortcutLabel(NSString *key) {
+    if (!BCUsesEnglish() || !key.length) return key;
+    NSMutableArray *parts = [[key componentsSeparatedByString:@"+"] mutableCopy];
+    NSString *localized = keyNames()[parts.lastObject];
+    if (!localized) return key;
+    parts[parts.count-1] = localized;
+    return [parts componentsJoinedByString:@"+"];
+}
+
 #import "ControlSurface.h"
 static NSDictionary *legacyFixedKeys(void) {
     NSMutableDictionary *d=[@{@"Cut (alternativo)":@"espacio",@"Fade (alternativo)":@"intro",@"Fade (teclado numérico)":@"numintro"} mutableCopy];
@@ -46,6 +69,7 @@ NSString *BCShortcut(NSString *text) {
     if(![text isKindOfClass:NSString.class]) return nil;
     NSArray *parts=[[[text lowercaseString] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] componentsSeparatedByString:@"+"];
     NSString *base=parts.lastObject;
+    if (BCUsesEnglish() && base.length > 1) base = [keyNames() allKeysForObject:base].firstObject ?: base;
     NSMutableSet *mods=[NSMutableSet new];
     for(NSUInteger i=0;i+1<parts.count;i++) {
         if(![@[@"shift",@"ctrl",@"alt",@"cmd"] containsObject:parts[i]] || [mods containsObject:parts[i]]) return nil;

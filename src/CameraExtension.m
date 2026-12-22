@@ -43,12 +43,12 @@ static NSMutableSet *pending;   // mantiene vivos los delegados hasta que macOS 
     NSString *why;
     switch (error.code) {
         case OSSystemExtensionErrorUnsupportedParentBundleLocation:
-            why = @"Para instalar la cámara, Boig Caster Pro tiene que estar en la carpeta Aplicaciones. Muévela allí, ábrela de nuevo y vuelve a intentarlo."; break;
+            why = BCTr(@"Para instalar la cámara, Boig Caster Pro tiene que estar en la carpeta Aplicaciones. Muévela allí, ábrela de nuevo y vuelve a intentarlo."); break;
         case OSSystemExtensionErrorExtensionNotFound:
         case OSSystemExtensionErrorMissingEntitlement:
-            why = @"Esta copia de Boig Caster Pro no incluye la cámara virtual. Descarga la versión más reciente."; break;
+            why = BCTr(@"Esta copia de Boig Caster Pro no incluye la cámara virtual. Descarga la versión más reciente."); break;
         case OSSystemExtensionErrorAuthorizationRequired:
-            why = @"macOS necesita tu permiso: abre Ajustes del Sistema › General › Elementos de inicio y extensiones y permite la cámara de Boig Caster Pro."; break;
+            why = BCTr(@"macOS necesita tu permiso: abre Ajustes del Sistema › General › Elementos de inicio y extensiones y permite la cámara de Boig Caster Pro."); break;
         default:
             why = [NSString stringWithFormat:BCTr(@"macOS no pudo instalar la cámara (%@)."), error.localizedDescription];
     }
@@ -90,9 +90,9 @@ static NSMutableSet *pending;   // mantiene vivos los delegados hasta que macOS 
     [self submit:YES completion:nil];
 }
 + (void)installWithCompletion:(void (^)(NSString *, BOOL))completion {
-    if (!self.bundled) { completion(@"Esta copia de Boig Caster Pro no incluye la cámara virtual. Descarga la versión más reciente.", NO); return; }
+    if (!self.bundled) { completion(BCTr(@"Esta copia de Boig Caster Pro no incluye la cámara virtual. Descarga la versión más reciente."), NO); return; }
     if (![NSBundle.mainBundle.bundlePath hasPrefix:@"/Applications/"]) {
-        completion(@"Para instalar la cámara, Boig Caster Pro tiene que estar en la carpeta Aplicaciones. Muévela allí, ábrela de nuevo y vuelve a intentarlo.", NO); return;
+        completion(BCTr(@"Para instalar la cámara, Boig Caster Pro tiene que estar en la carpeta Aplicaciones. Muévela allí, ábrela de nuevo y vuelve a intentarlo."), NO); return;
     }
     [self submit:NO completion:completion];
 }

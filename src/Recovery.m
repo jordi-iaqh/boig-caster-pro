@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Recovery.h"
 #import <CommonCrypto/CommonDigest.h>
 #include <sys/file.h>
@@ -22,8 +23,8 @@
     if(created)_lock=open([dir stringByAppendingPathComponent:@"sesion.lock"].fileSystemRepresentation,O_CREAT|O_RDWR|O_CLOEXEC,0600);
     if(_lock<0 || flock(_lock,LOCK_EX|LOCK_NB)!=0){
         if(_lock>=0){close(_lock);_lock=-1;}
-        _failed=YES;_status=@"Autoguardado inactivo · carpeta ocupada o inaccesible";
-    }else _status=@"Pendiente del primer autoguardado";
+        _failed=YES;_status=BCTr(@"Autoguardado inactivo · carpeta ocupada o inaccesible");
+    }else _status=BCTr(@"Pendiente del primer autoguardado");
     return self;
 }
 - (void)dealloc {if(_lock>=0)close(_lock);}
@@ -64,20 +65,20 @@ static NSDictionary *verified(NSData *bytes){
         if(!readable)continue;
         if([_engine loadPresetFrom:path]){
             if(_engine.inputs.count!=[s[@"inputs"] count]){
-                _protect=YES;_failed=YES;_status=@"Restauración parcial · copia original protegida";return;
+                _protect=YES;_failed=YES;_status=BCTr(@"Restauración parcial · copia original protegida");return;
             }
             _layout=[s[@"workspace"] isKindOfClass:NSDictionary.class]?s[@"workspace"]:nil;
-            if(_lock>=0) _status=[path isEqual:_previous]?@"Sesión restaurada desde la copia anterior":
-                [path isEqual:_legacy]?@"Sesión recuperada de la versión anterior":@"Sesión restaurada";
+            if(_lock>=0) _status=[path isEqual:_previous]?BCTr(@"Sesión restaurada desde la copia anterior"):
+                [path isEqual:_legacy]?BCTr(@"Sesión recuperada de la versión anterior"):BCTr(@"Sesión restaurada");
             return;
         }
     }
-    if(found){_protect=YES;_failed=YES;_status=@"Copia ilegible · abre un preset o crea uno nuevo";}
+    if(found){_protect=YES;_failed=YES;_status=BCTr(@"Copia ilegible · abre un preset o crea uno nuevo");}
 }
 - (BOOL)saveLayout:(NSDictionary *)layout {
     if(_lock<0 || _protect || !_engine.started)return NO;
     NSMutableDictionary *snapshot=[[_engine presetForPath:_current] mutableCopy];
-    if(!snapshot){_failed=YES;_status=@"Fallo al preparar el autoguardado";return NO;}
+    if(!snapshot){_failed=YES;_status=BCTr(@"Fallo al preparar el autoguardado");return NO;}
     snapshot[@"workspace"]=layout;
     NSString *hash=digest(snapshot);
     NSData *old=[NSData dataWithContentsOfFile:_current];NSDictionary *known=verified(old);
@@ -92,8 +93,8 @@ static NSDictionary *verified(NSData *bytes){
     _failed=!ok;
     if(ok){
         NSDateFormatter *time=[NSDateFormatter new];time.dateFormat=@"HH:mm:ss";
-        _status=[@"Sesión protegida · " stringByAppendingString:[time stringFromDate:NSDate.date]];
-    }else _status=@"Fallo de autoguardado · comprueba el disco";
+        _status=[BCTr(@"Sesión protegida · ") stringByAppendingString:[time stringFromDate:NSDate.date]];
+    }else _status=BCTr(@"Fallo de autoguardado · comprueba el disco");
     return ok;
 }
 @end

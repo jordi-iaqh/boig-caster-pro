@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 // Motor DSP del procesador de audio: EQ 16 bandas (biquads RBJ), compresor multibanda con cruces
 // Linkwitz-Riley de 4.º orden, autoganancia por RMS con puerta y limitador de picos.
 #import "AudioFX.h"
@@ -39,7 +40,7 @@ static double defaultFreq(int b){ return 25*pow(16000.0/25,b/15.0); }
 static NSString *key(int b,const char *k){ return [NSString stringWithFormat:@"b%d_%s",b,k]; }
 static NSString *ckey(int b,const char *k){ return [NSString stringWithFormat:@"c%d_%s",b,k]; }
 
-NSArray<NSString *> *BCEQTypeNames(void){ return @[@"Campana",@"Estante graves",@"Estante agudos",@"Paso alto",@"Paso bajo",@"Notch"]; }
+NSArray<NSString *> *BCEQTypeNames(void){ return @[BCTr(@"Campana"),BCTr(@"Estante graves"),BCTr(@"Estante agudos"),BCTr(@"Paso alto"),BCTr(@"Paso bajo"),@"Notch"]; }
 static BOOL bandActive(obs_data_t *s,int b,BCEQType *type){
     if(!obs_data_get_bool(s,key(b,"on").UTF8String)) return NO;
     *type=(BCEQType)obs_data_get_int(s,key(b,"type").UTF8String);

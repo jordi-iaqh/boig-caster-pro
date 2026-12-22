@@ -191,7 +191,7 @@ static NSString *returnURL(NSString *receiver,BOOL video){
     [items addObject:[NSURLQueryItem queryItemWithName:@"videodevice" value:video?@"1":@"0"]];
     if(video)[items addObject:[NSURLQueryItem queryItemWithName:@"maxframerate" value:@"15"]];
     [items addObject:[NSURLQueryItem queryItemWithName:@"audiodevice" value:@"1"]];
-    [items addObject:[NSURLQueryItem queryItemWithName:@"label" value:@"Realización"]];
+    [items addObject:[NSURLQueryItem queryItemWithName:@"label" value:BCTr(@"Realización")]];
     NSURLComponents *out=[NSURLComponents new];out.scheme=@"https";out.host=u.host;out.path=u.path.length?u.path:@"/";out.queryItems=items;
     return out.string;
 }

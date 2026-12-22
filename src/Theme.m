@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Theme.h"
 #import <objc/runtime.h>
 
@@ -133,8 +134,8 @@ void BCThemeMenu(NSMenu *menu) {
         if ([t hasPrefix:@"● "]) t = [t substringFromIndex:2];
         // Piloto de color delante del texto: verde para iniciar, rojo para detener (sigue al texto si cambia).
         NSColor *led = nil;
-        if ([t hasPrefix:@"Detener"] || [t hasPrefix:@"Parar"] || [t containsString:@" · Detener"]) led = BCLitRed();
-        else if ([t hasPrefix:@"Iniciar"] || [t hasPrefix:@"Emitir"] || [t containsString:@" · Iniciar"]) led = BCLitGreen();
+        if ([t hasPrefix:@"Stop"] || [t containsString:@" · Stop"] || [t hasPrefix:@"Detener"] || [t hasPrefix:@"Parar"] || [t containsString:@" · Detener"]) led = BCLitRed();
+        else if ([t hasPrefix:@"Start"] || [t hasPrefix:@"Go Live"] || [t containsString:@" · Start"] || [t hasPrefix:@"Iniciar"] || [t hasPrefix:@"Emitir"] || [t containsString:@" · Iniciar"]) led = BCLitGreen();
         if (led && !it.image) {
             NSMutableAttributedString *a = [[NSMutableAttributedString alloc] initWithString:@"● " attributes:@{NSForegroundColorAttributeName: led, NSFontAttributeName: [NSFont menuFontOfSize:0]}];
             [a appendAttributedString:[[NSAttributedString alloc] initWithString:t attributes:@{NSFontAttributeName: [NSFont menuFontOfSize:0], NSForegroundColorAttributeName: NSColor.labelColor}]];

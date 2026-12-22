@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "ControlSurface.h"
 #import <CoreMIDI/CoreMIDI.h>
 
@@ -23,7 +24,7 @@
     }
     return result;
 }
-- (NSString *)status { return _status ?: @"Desactivado"; }
+- (NSString *)status { return _status ?: BCTr(@"Desactivado"); }
 - (void)close {
     if(_client) MIDIClientDispose(_client);
     _client=0; _destination=0; _feedback=0; _input=0; _connected=0; _previous=nil;
@@ -32,12 +33,12 @@
 - (void)connectSource {
     if(!_input) return;
     if(_connected) MIDIPortDisconnectSource(_input,_connected); _connected=0;
-    SInt32 uid=[_config[@"midiDevice"] intValue]; _status=@"Puerto virtual activo";
+    SInt32 uid=[_config[@"midiDevice"] intValue]; _status=BCTr(@"Puerto virtual activo");
     if(!uid) return;
     MIDIObjectRef source=0; MIDIObjectType type;
     if(MIDIObjectFindByUniqueID(uid,&source,&type)==noErr && type==kMIDIObjectType_Source && source!=_feedback &&
-       MIDIPortConnectSource(_input,source,NULL)==noErr) { _connected=source; _status=@"Dispositivo y puerto virtual activos"; }
-    else _status=@"Dispositivo ausente · puerto virtual activo";
+       MIDIPortConnectSource(_input,source,NULL)==noErr) { _connected=source; _status=BCTr(@"Dispositivo y puerto virtual activos"); }
+    else _status=BCTr(@"Dispositivo ausente · puerto virtual activo");
 }
 - (void)receiveNote:(UInt8)note channel:(UInt8)channel {
     if(!_client || channel+1 != [_config[@"midiChannel"] intValue]) return;
@@ -47,7 +48,7 @@
 - (void)configure:(NSDictionary *)settings {
     if(_config==settings) return;
     NSDictionary *old=_config; _config=settings;
-    if(![settings[@"midiEnabled"] boolValue]) { if(_client) [self close]; _status=@"Desactivado"; return; }
+    if(![settings[@"midiEnabled"] boolValue]) { if(_client) [self close]; _status=BCTr(@"Desactivado"); return; }
     if(_client) {
         if(![old[@"midiDevice"] isEqual:settings[@"midiDevice"]]) [self connectSource];
         if(![old[@"midiNotes"] isEqual:settings[@"midiNotes"]] || ![old[@"midiChannel"] isEqual:settings[@"midiChannel"]]) _previous=nil;
@@ -77,7 +78,7 @@
     if(!err) err=MIDIDestinationCreateWithBlock(_client,CFSTR("Boig Caster Pro · Control"),&_destination,read);
     if(!err) err=MIDISourceCreate(_client,CFSTR("Boig Caster Pro · Tally"),&_feedback);
     if(!err) err=MIDIInputPortCreateWithBlock(_client,CFSTR("Mando"),&_input,read);
-    if(err) { [self close]; _status=[NSString stringWithFormat:@"CoreMIDI no pudo abrir el puerto (%d)",(int)err]; return; }
+    if(err) { [self close]; _status=[NSString stringWithFormat:BCTr(@"CoreMIDI no pudo abrir el puerto (%d)"),(int)err]; return; }
     [self connectSource];
 }
 - (void)sendFeedback:(NSDictionary *)states {

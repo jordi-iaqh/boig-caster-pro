@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "BrandKit.h"
 #import "Engine.h"
 #import "TitleDesigner.h"
@@ -75,7 +76,7 @@ static NSString *fileSafe(NSString *s) {
 + (NSMutableDictionary *)normalized:(NSDictionary *)raw {
     NSMutableDictionary *k = deepMutable(raw ?: @{});
     k[@"format"] = @"boig-brand"; k[@"version"] = @1;
-    if (!str(k[@"name"]).length) k[@"name"] = @"Mi marca";
+    if (!str(k[@"name"]).length) k[@"name"] = BCTr(@"Mi marca");
     NSMutableDictionary *c = [k[@"colors"] isKindOfClass:NSDictionary.class] ? k[@"colors"] : [NSMutableDictionary dictionary];
     for (NSString *key in defaultColors()) { CGFloat r, g, b, a; if (!parseHex(c[key], &r, &g, &b, &a)) c[key] = defaultColors()[key]; else c[key] = rgbHex(r, g, b); }
     k[@"colors"] = c;
@@ -127,15 +128,15 @@ static NSString *fileSafe(NSString *s) {
 + (NSMutableDictionary *)newKitNamed:(NSString *)name {
     NSString *base = slug(name), *kid = base;
     for (int n = 2; [NSFileManager.defaultManager fileExistsAtPath:[self.kitsDir stringByAppendingPathComponent:kid]]; n++) kid = [NSString stringWithFormat:@"%@-%d", base, n];
-    NSMutableDictionary *k = [self normalized:@{@"name":name.length ? name : @"Mi marca"}];
+    NSMutableDictionary *k = [self normalized:@{@"name":name.length ? name : BCTr(@"Mi marca")}];
     k[@"id"] = kid; k[@"info"][@"brand"] = name ?: @"";
     return k;
 }
 + (NSMutableDictionary *)duplicateKit:(NSDictionary *)kit {
-    NSMutableDictionary *copy = [self newKitNamed:[NSString stringWithFormat:@"%@ (copia)", kit[@"name"]]];
+    NSMutableDictionary *copy = [self newKitNamed:[NSString stringWithFormat:BCTr(@"%@ (copia)"), kit[@"name"]]];
     NSString *kid = copy[@"id"];
     [copy addEntriesFromDictionary:deepMutable(kit)];
-    copy[@"id"] = kid; copy[@"name"] = [NSString stringWithFormat:@"%@ (copia)", kit[@"name"]];
+    copy[@"id"] = kid; copy[@"name"] = [NSString stringWithFormat:BCTr(@"%@ (copia)"), kit[@"name"]];
     NSString *dst = [self dirForKit:copy];
     [NSFileManager.defaultManager createDirectoryAtPath:dst withIntermediateDirectories:YES attributes:nil error:nil];
     for (NSString *slot in logoSlots()) {
@@ -227,14 +228,14 @@ static NSString *fileSafe(NSString *s) {
     [k removeObjectForKey:@"id"];
     k[@"exported"] = [NSISO8601DateFormatter stringFromDate:NSDate.date timeZone:NSTimeZone.localTimeZone formatOptions:NSISO8601DateFormatWithInternetDateTime];
     NSData *data = [NSJSONSerialization dataWithJSONObject:k options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:nil];
-    if (![data writeToFile:path atomically:YES]) { if (error) *error = @"No se pudo escribir el archivo."; return NO; }
+    if (![data writeToFile:path atomically:YES]) { if (error) *error = BCTr(@"No se pudo escribir el archivo."); return NO; }
     return YES;
 }
 + (NSDictionary *)importFromPath:(NSString *)path error:(NSString **)error {
     NSData *data = [NSData dataWithContentsOfFile:path];
     NSDictionary *j = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
     if (![j isKindOfClass:NSDictionary.class] || !([j[@"format"] isEqual:@"boig-brand"] || j[@"colors"])) {
-        if (error) *error = @"Ese archivo no es un kit de marca de Boig Caster (.bcbrand).";
+        if (error) *error = BCTr(@"Ese archivo no es un kit de marca de Boig Caster (.bcbrand).");
         return nil;
     }
     NSString *name = str(j[@"name"]).length ? j[@"name"] : path.lastPathComponent.stringByDeletingPathExtension;
@@ -256,7 +257,7 @@ static NSString *fileSafe(NSString *s) {
         if (d.length && [[NSImage alloc] initWithData:d] && [d writeToFile:[dir stringByAppendingPathComponent:f] atomically:YES]) logos[slot] = f;
     }
     k[@"logos"] = logos;
-    if (![self saveKit:k]) { if (error) *error = @"No se pudo guardar el kit importado."; return nil; }
+    if (![self saveKit:k]) { if (error) *error = BCTr(@"No se pudo guardar el kit importado."); return nil; }
     return [self kitWithId:kid];
 }
 
@@ -409,7 +410,7 @@ static void walkLayers(NSMutableArray *layers, void (^fn)(NSMutableDictionary *)
 
 #pragma mark - Plantillas de marca
 
-+ (NSString *)templatePrefixForKit:(NSDictionary *)kit { return [NSString stringWithFormat:@"Marca · %@ · ", fileSafe(kit[@"name"] ?: @"Mi marca")]; }
++ (NSString *)templatePrefixForKit:(NSDictionary *)kit { return [NSString stringWithFormat:@"Marca · %@ · ", fileSafe(kit[@"name"] ?: BCTr(@"Mi marca"))]; }
 
 + (NSArray<NSString *> *)generateTemplatesForKit:(NSDictionary *)rawKit {
     NSDictionary *kit = [self normalized:rawKit];

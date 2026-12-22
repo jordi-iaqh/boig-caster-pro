@@ -171,7 +171,7 @@ static void queueChanged(CMIOStreamID stream,void *token,void *ref) {}
         obs_output_set_video_conversion(_feed,&conversion);
     }
     if(!_feed || !obs_output_start(_feed)){
-        if(error)*error=@"No se pudo conectar la salida al lienzo de Programa.";
+        if(error)*error=BCTr(@"No se pudo conectar la salida al lienzo de Programa.");
         [self stopCamera];return NO;
     }
     return YES;
@@ -219,15 +219,15 @@ static void micPCM(void *opaque,size_t mix,struct audio_data *data){
 }
 - (BOOL)microphonePending {return _publisher!=nil && !_micConnected;}
 - (void)startMicrophoneWithCompletion:(void (^)(NSString *))completion {
-    if(_publisher || _audioName || !obs_get_audio()){completion(@"La salida de audio está ocupada.");return;}
-    if(@available(macOS 14.2,*)){}else{completion(@"El micrófono integrado requiere macOS 14.2 o posterior.");return;}
+    if(_publisher || _audioName || !obs_get_audio()){completion(BCTr(@"La salida de audio está ocupada."));return;}
+    if(@available(macOS 14.2,*)){}else{completion(BCTr(@"El micrófono integrado requiere macOS 14.2 o posterior."));return;}
     int sockets[2];
-    if(socketpair(AF_UNIX,SOCK_DGRAM,0,sockets)){completion(@"No se pudo abrir la conexión de audio local.");return;}
+    if(socketpair(AF_UNIX,SOCK_DGRAM,0,sockets)){completion(BCTr(@"No se pudo abrir la conexión de audio local."));return;}
     // Darwin's default local datagram limit is smaller than one stereo OBS block.
     int sendBytes=128*1024,receiveBytes=256*1024;
     if(setsockopt(sockets[0],SOL_SOCKET,SO_SNDBUF,&sendBytes,sizeof(sendBytes)) ||
        setsockopt(sockets[1],SOL_SOCKET,SO_RCVBUF,&receiveBytes,sizeof(receiveBytes))){
-        close(sockets[0]);close(sockets[1]);completion(@"No se pudo reservar el búfer para el audio Master.");return;
+        close(sockets[0]);close(sockets[1]);completion(BCTr(@"No se pudo reservar el búfer para el audio Master."));return;
     }
     _peer=sockets[0];
     fcntl(_peer,F_SETFD,FD_CLOEXEC);
@@ -241,7 +241,7 @@ static void micPCM(void *opaque,size_t mix,struct audio_data *data){
         BCVirtualOutput *owner=weak;
         if(!owner || owner->_publisher!=finished)return;
         BOOL starting=owner.microphonePending;[owner stopAudio];
-        if(starting)completion(@"El proceso de audio terminó antes de publicar el micrófono.");
+        if(starting)completion(BCTr(@"El proceso de audio terminó antes de publicar el micrófono."));
     });};
     NSError *failure=nil;
     BOOL launched=[task launchAndReturnError:&failure];[child closeFile];
@@ -263,7 +263,7 @@ static void micPCM(void *opaque,size_t mix,struct audio_data *data){
     dispatch_resume(_handshake);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,15*NSEC_PER_SEC),dispatch_get_main_queue(),^{
         BCVirtualOutput *owner=weak;if(!owner || owner->_publisher!=task || !owner.microphonePending)return;
-        [owner stopAudio];completion(@"macOS no respondió al iniciar el micrófono. Comprueba el permiso de captura de audio.");
+        [owner stopAudio];completion(BCTr(@"macOS no respondió al iniciar el micrófono. Comprueba el permiso de captura de audio."));
     });
 }
 - (BOOL)startAudio:(NSDictionary *)device error:(NSString **)error {
@@ -282,7 +282,7 @@ static void micPCM(void *opaque,size_t mix,struct audio_data *data){
     struct audio_convert_info conv={.samples_per_sec=48000,.speakers=SPEAKERS_STEREO,.format=AUDIO_FORMAT_FLOAT};
     if(!status && !audio_output_connect(obs_get_audio(),0,&conv,masterAudio,(__bridge void *)self))status=-1;
     else if(!status){_audioName=[device[@"name"] copy];status=AudioQueueStart(_audio,NULL);}
-    if(status){if(error)*error=[NSString stringWithFormat:@"CoreAudio no ha podido abrir el destino (%d).",(int)status];[self stopAudio];return NO;}
+    if(status){if(error)*error=[NSString stringWithFormat:BCTr(@"CoreAudio no ha podido abrir el destino (%d)."),(int)status];[self stopAudio];return NO;}
     return YES;
 }
 - (void)stopAudio {

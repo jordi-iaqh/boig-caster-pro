@@ -12,18 +12,18 @@
     MIDIClientRef _client; MIDIEndpointRef _dest, _connected; MIDIPortRef _input;
     BOOL _on; SInt32 _uid; int _channel; NSString *_status;
 }
-- (NSString *)status { return _status ?: @"Desactivado"; }
+- (NSString *)status { return _status ?: BCTr(@"Desactivado"); }
 - (void)close { if (_client) MIDIClientDispose(_client); _client = 0; _dest = 0; _input = 0; _connected = 0; }
 - (void)dealloc { [self close]; }
 - (void)connectSource {
     if (!_input) return;
     if (_connected) MIDIPortDisconnectSource(_input, _connected); _connected = 0;
-    _status = @"Puerto virtual «DJ Caster · Control» activo";
+    _status = BCTr(@"Puerto virtual «DJ Caster · Control» activo");
     if (!_uid) return;
     MIDIObjectRef src = 0; MIDIObjectType type;
     if (MIDIObjectFindByUniqueID(_uid, &src, &type) == noErr && type == kMIDIObjectType_Source && MIDIPortConnectSource(_input, src, NULL) == noErr) {
-        _connected = src; _status = @"Mando conectado · puerto virtual activo";
-    } else _status = @"Mando desconectado · puerto virtual activo";
+        _connected = src; _status = BCTr(@"Mando conectado · puerto virtual activo");
+    } else _status = BCTr(@"Mando desconectado · puerto virtual activo");
 }
 - (void)receive:(UInt8)status a:(UInt8)a b:(UInt8)b {
     if ((status & 15) + 1 != _channel) return;
@@ -34,7 +34,7 @@
 }
 - (void)configureEnabled:(BOOL)on device:(SInt32)uid channel:(int)channel {
     BOOL devChanged = uid != _uid; _on = on; _uid = uid; _channel = MAX(1, MIN(16, channel));
-    if (!on) { [self close]; _status = @"Desactivado"; return; }
+    if (!on) { [self close]; _status = BCTr(@"Desactivado"); return; }
     if (_client) { if (devChanged) [self connectSource]; return; }
     __weak BCDJMidi *ws = self;
     MIDIReadBlock read = ^(const MIDIPacketList *list, void *src) {
@@ -57,7 +57,7 @@
     });
     if (!err) err = MIDIDestinationCreateWithBlock(_client, CFSTR("DJ Caster · Control"), &_dest, read);
     if (!err) err = MIDIInputPortCreateWithBlock(_client, CFSTR("Mando DJ"), &_input, read);
-    if (err) { [self close]; _status = [NSString stringWithFormat:@"CoreMIDI no pudo abrir el puerto (%d)", (int)err]; return; }
+    if (err) { [self close]; _status = [NSString stringWithFormat:BCTr(@"CoreMIDI no pudo abrir el puerto (%d)"), (int)err]; return; }
     [self connectSource];
 }
 @end
@@ -102,14 +102,14 @@
     // MIDI
     _midiOn = [NSButton checkboxWithTitle:BCTr(@"Mando MIDI de DJ") target:self action:@selector(midiChanged:)]; _midiOn.frame = NSMakeRect(18, 84, 150, 22); [cv addSubview:_midiOn];
     _device = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(170, 82, 280, 26) pullsDown:NO]; _device.target = self; _device.action = @selector(midiChanged:); [cv addSubview:_device];
-    _channel = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(458, 82, 110, 26) pullsDown:NO]; for (int i = 1; i <= 16; i++) [_channel addItemWithTitle:[NSString stringWithFormat:@"Canal %d", i]];
+    _channel = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(458, 82, 110, 26) pullsDown:NO]; for (int i = 1; i <= 16; i++) [_channel addItemWithTitle:[NSString stringWithFormat:BCTr(@"Canal %d"), i]];
     _channel.target = self; _channel.action = @selector(midiChanged:); [cv addSubview:_channel];
     _midiStatus = [self label:@"" size:11]; _midiStatus.frame = NSMakeRect(576, 86, W - 594, 18); _midiStatus.autoresizingMask = NSViewWidthSizable; [cv addSubview:_midiStatus];
     // Tabla
     NSScrollView *sc = [[NSScrollView alloc] initWithFrame:NSMakeRect(18, 116, W - 36, H - 116 - 96)]; sc.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable; sc.hasVerticalScroller = YES;
     _table = [[NSTableView alloc] initWithFrame:sc.bounds]; _table.dataSource = self; _table.delegate = self; _table.rowHeight = 22; _table.usesAlternatingRowBackgroundColors = YES;
     _table.target = self; _table.doubleAction = @selector(assignKey:);
-    for (NSArray *c in @[@[@"accion", @"Acción", @250], @[@"tecla", @"Teclado (con DJ Caster delante)", @190], @[@"midi", @"MIDI", @110], @[@"aviso", @"", @300]]) {
+    for (NSArray *c in @[@[@"accion", BCTr(@"Acción"), @250], @[@"tecla", BCTr(@"Teclado (con DJ Caster delante)"), @190], @[@"midi", @"MIDI", @110], @[@"aviso", @"", @300]]) {
         NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:c[0]]; col.title = c[1]; col.width = [c[2] doubleValue]; [_table addTableColumn:col];
     }
     sc.documentView = _table; [cv addSubview:sc];
@@ -162,17 +162,17 @@
     if (!f) { f = [NSTextField labelWithString:@""]; f.identifier = col.identifier; f.lineBreakMode = NSLineBreakByTruncatingTail; }
     NSString *a = _rows[row]; BOOL cont = [_continuous containsObject:a];
     f.textColor = NSColor.labelColor; f.font = [NSFont systemFontOfSize:12];
-    if ([col.identifier isEqual:@"accion"]) { f.stringValue = cont ? [a stringByAppendingString:@"  (fader)"] : a; f.font = [NSFont systemFontOfSize:12 weight:[a hasPrefix:@"A ·"] || [a hasPrefix:@"B ·"] ? NSFontWeightSemibold : NSFontWeightRegular];
+    if ([col.identifier isEqual:@"accion"]) { f.stringValue = cont ? [BCActionTitle(a) stringByAppendingString:@"  (fader)"] : BCActionTitle(a); f.font = [NSFont systemFontOfSize:12 weight:[a hasPrefix:@"A ·"] || [a hasPrefix:@"B ·"] ? NSFontWeightSemibold : NSFontWeightRegular];
         if ([a hasPrefix:@"A ·"]) f.textColor = BCLitYellow(); else if ([a hasPrefix:@"B ·"]) f.textColor = [NSColor colorWithSRGBRed:.10 green:.89 blue:1 alpha:1]; }
-    else if ([col.identifier isEqual:@"tecla"]) { f.stringValue = cont ? @"—" : ([self keys][a] ?: @""); f.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightMedium]; }
+    else if ([col.identifier isEqual:@"tecla"]) { f.stringValue = cont ? @"—" : BCShortcutLabel([self keys][a] ?: @""); f.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightMedium]; }
     else if ([col.identifier isEqual:@"midi"]) {
         NSNumber *n = [self midiDict:@"notes"][a], *c = [self midiDict:@"ccs"][a];
-        f.stringValue = [_learning isEqual:a] ? @"… toca el mando" : n ? [NSString stringWithFormat:@"Nota %@", n] : c ? [NSString stringWithFormat:@"CC %@", c] : @"";
+        f.stringValue = [_learning isEqual:a] ? BCTr(@"… toca el mando") : n ? [NSString stringWithFormat:BCTr(@"Nota %@"), n] : c ? [NSString stringWithFormat:@"CC %@", c] : @"";
         if ([_learning isEqual:a]) f.textColor = BCLitBlue();
     } else {
         NSString *vk = cont ? nil : [self videoActionForKey:[self keys][a]], *vn = [self videoActionForNote:[self midiDict:@"notes"][a]];
-        if (vn) { f.stringValue = [NSString stringWithFormat:@"⚠︎ choca con «%@» de la mesa", vn]; f.textColor = BCLitRed(); }
-        else if (vk) { f.stringValue = [NSString stringWithFormat:@"En la mesa es «%@» (no se pisan)", vk]; f.textColor = [NSColor colorWithWhite:1 alpha:.4]; f.font = [NSFont systemFontOfSize:11]; }
+        if (vn) { f.stringValue = [NSString stringWithFormat:BCTr(@"⚠︎ choca con «%@» de la mesa"), BCActionTitle(vn)]; f.textColor = BCLitRed(); }
+        else if (vk) { f.stringValue = [NSString stringWithFormat:BCTr(@"En la mesa es «%@» (no se pisan)"), BCActionTitle(vk)]; f.textColor = [NSColor colorWithWhite:1 alpha:.4]; f.font = [NSFont systemFontOfSize:11]; }
         else f.stringValue = @"";
     }
     return f;
@@ -183,21 +183,21 @@
 - (void)assignKey:(id)s {
     NSString *a = [self selectedAction]; if (!a || [_continuous containsObject:a]) { NSBeep(); _info.stringValue = BCTr(@"Elige primero una acción de botón (los faders solo van por MIDI)."); return; }
     [self stopCapture]; _keyBtn.forceLit = YES; _keyBtn.needsDisplay = YES;
-    _info.stringValue = [NSString stringWithFormat:@"Pulsa la tecla para «%@»… (⌫ quita la tecla · Esc cancela)", a];
+    _info.stringValue = [NSString stringWithFormat:BCTr(@"Pulsa la tecla para «%@»… (⌫ quita la tecla · Esc cancela)"), BCActionTitle(a)];
     __weak BCDJMapWindow *ws = self;
     _monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent *(NSEvent *e) {
         BCDJMapWindow *me = ws; if (!me || e.window != me.window) return e;
         [me stopCapture];
         if (e.keyCode == 53) { me->_info.stringValue = BCTr(@"Cancelado."); return nil; }
         NSMutableDictionary *keys = [me keys];
-        if (e.keyCode == 51) { [keys removeObjectForKey:a]; me->_info.stringValue = [NSString stringWithFormat:@"«%@» sin tecla.", a]; }
+        if (e.keyCode == 51) { [keys removeObjectForKey:a]; me->_info.stringValue = [NSString stringWithFormat:BCTr(@"«%@» sin tecla."), BCActionTitle(a)]; }
         else {
             NSString *sc = BCEventShortcut(e);
             if (!sc) { NSBeep(); me->_info.stringValue = BCTr(@"Esa tecla no se puede usar (está reservada por macOS)."); return nil; }
             NSString *prev = [keys allKeysForObject:sc].firstObject;
             if (prev && ![prev isEqual:a]) [keys removeObjectForKey:prev];
             keys[a] = sc;
-            me->_info.stringValue = prev && ![prev isEqual:a] ? [NSString stringWithFormat:@"«%@» → %@ (se la he quitado a «%@»).", a, sc, prev] : [NSString stringWithFormat:@"«%@» → %@.", a, sc];
+            me->_info.stringValue = prev && ![prev isEqual:a] ? [NSString stringWithFormat:BCTr(@"«%@» → %@ (se la he quitado a «%@»)."), BCActionTitle(a), sc, BCActionTitle(prev)] : [NSString stringWithFormat:@"«%@» → %@.", BCActionTitle(a), sc];
         }
         if (me->_changed) me->_changed(); [me->_table reloadData];
         return nil;
@@ -207,7 +207,7 @@
     NSString *a = [self selectedAction]; if (!a) { NSBeep(); _info.stringValue = BCTr(@"Elige primero una acción."); return; }
     if (![[self midi][@"enabled"] boolValue]) { _midiOn.state = NSControlStateValueOn; [self midiChanged:nil]; }
     _learning = a; _learnBtn.forceLit = YES; _learnBtn.needsDisplay = YES;
-    _info.stringValue = [NSString stringWithFormat:@"Toca en el mando el botón%@ para «%@»…", [_continuous containsObject:a] ? @" o mueve el fader" : @"", a];
+    _info.stringValue = [NSString stringWithFormat:BCTr(@"Toca en el mando el botón%@ para «%@»…"), [_continuous containsObject:a] ? BCTr(@" o mueve el fader") : @"", BCActionTitle(a)];
     [_table reloadData];
 }
 - (void)endLearn { _learning = nil; _learnBtn.forceLit = NO; _learnBtn.needsDisplay = YES; [_table reloadData]; }
@@ -220,7 +220,7 @@
     NSMutableDictionary *notes = [self midiDict:@"notes"];
     NSString *prev = [notes allKeysForObject:@(note)].firstObject; if (prev) [notes removeObjectForKey:prev];
     notes[a] = @(note); [[self midiDict:@"ccs"] removeObjectForKey:a];
-    _info.stringValue = [NSString stringWithFormat:@"«%@» → nota %d%@.", a, note, prev && ![prev isEqual:a] ? [NSString stringWithFormat:@" (quitada de «%@»)", prev] : @""];
+    _info.stringValue = [NSString stringWithFormat:BCTr(@"«%@» → nota %d%@."), BCActionTitle(a), note, prev && ![prev isEqual:a] ? [NSString stringWithFormat:BCTr(@" (quitada de «%@»)"), BCActionTitle(prev)] : @""];
     [self endLearn]; if (_changed) _changed(); return YES;
 }
 - (BOOL)learnCC:(UInt8)number {
@@ -229,13 +229,13 @@
     NSMutableDictionary *ccs = [self midiDict:@"ccs"];
     NSString *prev = [ccs allKeysForObject:@(number)].firstObject; if (prev) [ccs removeObjectForKey:prev];
     ccs[a] = @(number); [[self midiDict:@"notes"] removeObjectForKey:a];
-    _info.stringValue = [NSString stringWithFormat:@"«%@» → CC %d.", a, number];
+    _info.stringValue = [NSString stringWithFormat:BCTr(@"«%@» → CC %d."), BCActionTitle(a), number];
     [self endLearn]; if (_changed) _changed(); return YES;
 }
 - (void)clear:(id)s {
     NSString *a = [self selectedAction]; if (!a) { NSBeep(); return; }
     [[self keys] removeObjectForKey:a]; [[self midiDict:@"notes"] removeObjectForKey:a]; [[self midiDict:@"ccs"] removeObjectForKey:a];
-    _info.stringValue = [NSString stringWithFormat:@"«%@» sin tecla ni MIDI.", a];
+    _info.stringValue = [NSString stringWithFormat:BCTr(@"«%@» sin tecla ni MIDI."), BCActionTitle(a)];
     if (_changed) _changed(); [_table reloadData];
 }
 - (void)restore:(id)s {

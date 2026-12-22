@@ -167,9 +167,9 @@ static NSString *bcxTempDir(void) {
         info[@"title"] = path.lastPathComponent.stringByDeletingPathExtension;
         if ([ext isEqual:@"pdf"]) {
             PDFDocument *doc = [[PDFDocument alloc] initWithURL:[NSURL fileURLWithPath:path]];
-            if (!doc) err = @"No se pudo abrir ese PDF.";
+            if (!doc) err = BCTr(@"No se pudo abrir ese PDF.");
             else {
-                info[@"source"] = [NSString stringWithFormat:@"PDF «%@» (%ld páginas)", path.lastPathComponent, (long)doc.pageCount];
+                info[@"source"] = [NSString stringWithFormat:BCTr(@"PDF «%@» (%ld páginas)"), path.lastPathComponent, (long)doc.pageCount];
                 NSMutableString *text = [NSMutableString string]; NSMutableArray *fonts = [NSMutableArray array];
                 for (NSInteger i = 0; i < MIN(doc.pageCount, 12); i++) {
                     PDFPage *pg = [doc pageAtIndex:i];
@@ -189,10 +189,10 @@ static NSString *bcxTempDir(void) {
             }
         } else {
             NSImage *img = [[NSImage alloc] initWithContentsOfFile:path];
-            if (!img) err = @"No se pudo leer ese archivo. Usa un PDF, una imagen (PNG, JPG, SVG) o una web.";
+            if (!img) err = BCTr(@"No se pudo leer ese archivo. Usa un PDF, una imagen (PNG, JPG, SVG) o una web.");
             else {
                 BOOL logo = bcxLooksLikeLogo(img) || [ext isEqual:@"svg"] || [path.lastPathComponent.lowercaseString containsString:@"logo"];
-                info[@"source"] = logo ? [NSString stringWithFormat:@"logotipo «%@»", path.lastPathComponent] : [NSString stringWithFormat:@"imagen «%@»", path.lastPathComponent];
+                info[@"source"] = logo ? [NSString stringWithFormat:BCTr(@"logotipo «%@»"), path.lastPathComponent] : [NSString stringWithFormat:BCTr(@"imagen «%@»"), path.lastPathComponent];
                 if (logo) info[@"logo"] = path;
                 bcxAddImageColors(bcxCGImage(img), counts, &ls, &ln);
                 info[@"text"] = @"";
@@ -207,10 +207,10 @@ static NSString *bcxTempDir(void) {
     NSString *s = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (![s.lowercaseString hasPrefix:@"http"]) s = [@"https://" stringByAppendingString:s];
     NSURL *url = [NSURL URLWithString:s];
-    if (!url.host.length) { done(nil, @"Esa dirección no parece una web. Ejemplo: tuempresa.com"); return; }
+    if (!url.host.length) { done(nil, BCTr(@"Esa dirección no parece una web. Ejemplo: tuempresa.com")); return; }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSString *mime = nil; NSData *d = bcxFetch(url, &mime);
-        if (!d) { dispatch_async(dispatch_get_main_queue(), ^{ done(nil, @"No se pudo abrir esa web. Revisa la dirección o la conexión."); }); return; }
+        if (!d) { dispatch_async(dispatch_get_main_queue(), ^{ done(nil, BCTr(@"No se pudo abrir esa web. Revisa la dirección o la conexión.")); }); return; }
         if ([mime hasPrefix:@"application/pdf"] || [mime hasPrefix:@"image/"]) {   // enlace directo a un PDF o una imagen
             NSString *dir = bcxTempDir(); NSString *name = url.lastPathComponent.length ? url.lastPathComponent : ([mime hasPrefix:@"image/"] ? @"imagen.png" : @"marca.pdf");
             NSString *p = [dir stringByAppendingPathComponent:name]; [d writeToFile:p atomically:YES];
@@ -220,7 +220,7 @@ static NSString *bcxTempDir(void) {
         NSMutableDictionary *info = [NSMutableDictionary dictionary];
         NSMutableDictionary<NSString *, NSNumber *> *counts = [NSMutableDictionary dictionary]; double ls = 0, ln = 0;
         NSString *host = url.host; if ([host hasPrefix:@"www."]) host = [host substringFromIndex:4];
-        info[@"web"] = host; info[@"source"] = [NSString stringWithFormat:@"web %@", host];
+        info[@"web"] = host; info[@"source"] = [NSString stringWithFormat:BCTr(@"web %@"), host];
         info[@"title"] = bcxDecode(bcxMeta(html, @"og:site_name") ?: bcxFirstMatch(html, @"<title[^>]*>(.*?)</title>", 1) ?: host);
         info[@"description"] = bcxDecode(bcxMeta(html, @"description") ?: bcxMeta(html, @"og:description") ?: @"");
         NSString *theme = bcxMeta(html, @"theme-color"); if (theme.length) bcxCSSColors(theme, counts, 60);
@@ -332,7 +332,7 @@ static NSString *bcxTempDir(void) {
     NSMutableDictionary *base = [[self ruleProposal:info] mutableCopy];
     if (info[@"logo"]) base[@"logo"] = info[@"logo"];
     NSString *why = [BCAssistant.shared unavailableReason];
-    if (why || BCAssistant.shared.busy) { base[@"note"] = @"Hecho con reglas (la IA local no está disponible ahora)."; done(base); return; }
+    if (why || BCAssistant.shared.busy) { base[@"note"] = BCTr(@"Hecho con reglas (la IA local no está disponible ahora)."); done(base); return; }
     NSArray *fonts = [self fontChoices:info[@"fonts"] ?: @[]];
     NSDictionary *hex = @{@"type": @"string", @"pattern": @"^#[0-9A-Fa-f]{6}$"};
     NSDictionary *str = @{@"type": @"string"};
@@ -359,7 +359,7 @@ static NSString *bcxTempDir(void) {
     NSString *text = info[@"text"] ?: @""; if (text.length > 2500) text = [text substringToIndex:2500];
     [user appendFormat:@"Texto:\n%@", text];
     [BCAssistant.shared askSystem:system user:user schema:schema keyOrder:@[@"marca", @"eslogan"] maxTokens:400 completion:^(NSDictionary *j, NSString *error) {
-        if (!j || error) { base[@"note"] = [NSString stringWithFormat:@"Hecho con reglas (%@).", error ?: @"la IA no respondió"]; done(base); return; }
+        if (!j || error) { base[@"note"] = [NSString stringWithFormat:BCTr(@"Hecho con reglas (%@)."), error ?: BCTr(@"la IA no respondió")]; done(base); return; }
         NSString *(^h)(NSString *, NSString *) = ^NSString *(NSString *k, NSString *fb) { NSString *v = j[k]; return [v isKindOfClass:NSString.class] && v.length == 7 ? v.uppercaseString : fb; };
         NSDictionary *bc = base[@"colors"];
         base[@"colors"] = @{@"primary": h(@"primario", bc[@"primary"]), @"secondary": h(@"secundario", bc[@"secondary"]), @"accent": h(@"acento", bc[@"accent"]),
@@ -372,7 +372,7 @@ static NSString *bcxTempDir(void) {
         if ([j[@"hashtag"] length]) inf[@"hashtag"] = j[@"hashtag"];
         base[@"info"] = inf;
         base[@"style"] = @{@"corners": j[@"esquinas"] ?: @"suaves", @"motion": j[@"movimiento"] ?: @"suave"};
-        base[@"note"] = @"Propuesta de la IA local.";
+        base[@"note"] = BCTr(@"Propuesta de la IA local.");
         done(base);
     }];
 }

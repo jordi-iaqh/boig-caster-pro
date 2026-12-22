@@ -74,7 +74,7 @@ static NSImage *qrImage(NSString *text) {
         _qr[i].image = links[i] ? qrImage(links[i]) : nil; _qr[i].hidden = !links[i]; _off[i].hidden = links[i] != nil; _copy[i].enabled = links[i] != nil;
     }
     NSString *codes[2] = {r.viewCode, r.controlCode}, *host = [r.address stringByReplacingOccurrencesOfString:@"http://" withString:@""];
-    for (int i = 0; i < 2; i++) _code[i].stringValue = codes[i] ? [NSString stringWithFormat:@"Sin QR: abre %@\ny escribe %@ %@", host, [codes[i] substringToIndex:3], [codes[i] substringFromIndex:3]] : @"";
+    for (int i = 0; i < 2; i++) _code[i].stringValue = codes[i] ? [NSString stringWithFormat:BCTr(@"Sin QR: abre %@\ny escribe %@ %@"), host, [codes[i] substringToIndex:3], [codes[i] substringFromIndex:3]] : @"";
     _renew.enabled = r.invitation != nil;
     _status.stringValue = r.invitation ? [NSString stringWithFormat:BCTr(@"Encendido en %@"), r.address] : r.status;
 }

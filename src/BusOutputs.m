@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "BusOutputs.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <CoreAudio/CoreAudio.h>
@@ -78,7 +79,7 @@ static void busPlay(void *opaque, AudioQueueRef queue, AudioQueueBufferRef buffe
     if (!st) { _connected = audio_output_connect(obs_get_audio(), mix, &conv, busAudio, (__bridge void *)self); if (!_connected) st = -1; }
     if (!st) st = AudioQueueStart(_queue, NULL);
     if (st) {
-        if (error) *error = [NSString stringWithFormat:@"No se pudo abrir «%@» (CoreAudio %d).", _name ?: _uid, (int)st];
+        if (error) *error = [NSString stringWithFormat:BCTr(@"No se pudo abrir «%@» (CoreAudio %d)."), _name ?: _uid, (int)st];
         [self stop];
         return nil;
     }
@@ -166,11 +167,11 @@ static NSString *propString(AudioObjectID dev, AudioObjectPropertySelector key)
         if (!uid.length) continue;
         NSDictionary *device = nil;
         for (NSDictionary *d in devices) if ([d[@"uid"] isEqual:uid]) { device = d; break; }
-        if (!device) { _errors[@(bus)] = [NSString stringWithFormat:@"«%@» no está conectado.", c[@"name"] ?: uid]; continue; }
+        if (!device) { _errors[@(bus)] = [NSString stringWithFormat:BCTr(@"«%@» no está conectado."), c[@"name"] ?: uid]; continue; }
         if ((pair + 1) * 2 > [device[@"channels"] unsignedIntegerValue]) pair = 0;
         NSString *why = nil;
         BCBusPlayer *p = [[BCBusPlayer alloc] initWithMix:bus device:device pair:pair gain:gain error:&why];
-        if (p) _players[@(bus)] = p; else _errors[@(bus)] = why ?: @"No se pudo abrir la salida.";
+        if (p) _players[@(bus)] = p; else _errors[@(bus)] = why ?: BCTr(@"No se pudo abrir la salida.");
     }
 }
 - (void)stopAll

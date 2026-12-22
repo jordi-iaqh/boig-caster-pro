@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Grade.h"
 #include <graphics/vec3.h>
 #include <ctype.h>
@@ -155,7 +156,7 @@ NSString *BCAppendCube(MRInput *input, NSString *path, NSString **error) {
     return setNamedCube(input,path,name,error) ? name : nil;
 }
 
-static NSArray<NSString *> *houseLUTs(void){ return @[@"Sombra",@"Retoque"]; }
+static NSArray<NSString *> *houseLUTs(void){ return @[BCTr(@"Sombra"),BCTr(@"Retoque")]; }
 NSString *BCHouseLUTName(NSString *filterName){
     for(NSString *n in houseLUTs()) if([filterName isEqual:[@"BC LUT " stringByAppendingString:n]]) return n;
     return nil;

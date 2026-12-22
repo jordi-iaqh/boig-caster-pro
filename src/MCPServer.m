@@ -700,7 +700,7 @@ static NSDictionary *BCMCPPickDevice(NSArray<NSDictionary *> *list, id want)
     NSString *helper = self.helperPath;
     NSAlert *al = [NSAlert new];
     al.messageText = BCTr(@"Conectar con Claude");
-    al.informativeText = @"Claude (la app de escritorio o Claude Code) podrá ver el estado de la mesa y manejarla: Preview y Programa, transiciones, overlays, rótulos, audio, composiciones, pizarra, grabación y emisión.\n\nEn directo, antes de cambiar Programa, grabar o emitir, Claude tiene que pedirte confirmación. Todo lo que haga queda anotado en mcp.log.\n\nLa conexión es local: solo funciona en este Mac y con este usuario.";
+    al.informativeText = BCTr(@"Claude (la app de escritorio o Claude Code) podrá ver el estado de la mesa y manejarla: Preview y Programa, transiciones, overlays, rótulos, audio, composiciones, pizarra, grabación y emisión.\n\nEn directo, antes de cambiar Programa, grabar o emitir, Claude tiene que pedirte confirmación. Todo lo que haga queda anotado en mcp.log.\n\nLa conexión es local: solo funciona en este Mac y con este usuario.");
     [al addButtonWithTitle:BCTr(@"Añadir a Claude Desktop")];
     [al addButtonWithTitle:BCTr(@"Copiar orden para Claude Code")];
     [al addButtonWithTitle:BCTr(@"Cerrar")];
@@ -714,7 +714,7 @@ static NSDictionary *BCMCPPickDevice(NSArray<NSDictionary *> *list, id want)
             id parsed = [NSJSONSerialization JSONObjectWithData:old options:NSJSONReadingMutableContainers error:nil];
             if (![parsed isKindOfClass:NSDictionary.class]) {
                 NSAlert *bad = [NSAlert new]; bad.messageText = BCTr(@"No se pudo leer la configuración de Claude");
-                bad.informativeText = [NSString stringWithFormat:@"El archivo %@ no es JSON válido. No se ha tocado.", file]; [bad runModal]; return;
+                bad.informativeText = [NSString stringWithFormat:BCTr(@"El archivo %@ no es JSON válido. No se ha tocado."), file]; [bad runModal]; return;
             }
             cfg = parsed;
             [old writeToFile:[file stringByAppendingString:@".antes-boigcaster"] atomically:YES];
@@ -726,14 +726,14 @@ static NSDictionary *BCMCPPickDevice(NSArray<NSDictionary *> *list, id want)
         NSData *out = [NSJSONSerialization dataWithJSONObject:cfg options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys | NSJSONWritingWithoutEscapingSlashes error:nil];
         BOOL written = [out writeToFile:file atomically:YES];
         NSAlert *done = [NSAlert new];
-        done.messageText = written ? @"Boig Caster Pro añadido a Claude Desktop" : @"No se pudo guardar la configuración de Claude";
-        done.informativeText = written ? @"Cierra Claude Desktop del todo (⌘Q) y vuelve a abrirlo. En una conversación nueva verás «boig-caster» entre las herramientas. Prueba: «¿Qué hay ahora en Programa en Boig Caster?»" : file;
+        done.messageText = written ? BCTr(@"Boig Caster Pro añadido a Claude Desktop") : BCTr(@"No se pudo guardar la configuración de Claude");
+        done.informativeText = written ? BCTr(@"Cierra Claude Desktop del todo (⌘Q) y vuelve a abrirlo. En una conversación nueva verás «boig-caster» entre las herramientas. Prueba: «¿Qué hay ahora en Programa en Boig Caster?»") : file;
         [done runModal];
     } else if (r == NSAlertSecondButtonReturn) {
         NSString *cmd = [NSString stringWithFormat:@"claude mcp add --scope user boig-caster -- \"%@\"", helper];
         [NSPasteboard.generalPasteboard clearContents]; [NSPasteboard.generalPasteboard setString:cmd forType:NSPasteboardTypeString];
         NSAlert *done = [NSAlert new]; done.messageText = BCTr(@"Orden copiada");
-        done.informativeText = [NSString stringWithFormat:@"Pégala en Terminal:\n\n%@", cmd]; [done runModal];
+        done.informativeText = [NSString stringWithFormat:BCTr(@"Pégala en Terminal:\n\n%@"), cmd]; [done runModal];
     }
 }
 @end

@@ -754,6 +754,9 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
 @property (strong) MRMainWindowController *wc;
 @end
 
+#if defined(BC_PANEL_TEST) && !defined(BC_RELEASE)
+#include "../i18n/panels.inc"
+#endif
 @implementation MRAppDelegate
 - (void)applicationDidFinishLaunching:(NSNotification *)n
 {
@@ -1952,6 +1955,9 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
             else [NSNotificationCenter.defaultCenter postNotificationName:@"BCDebugOpenSettings" object:inp userInfo:@{@"page":p.count>2?p[2]:@"Fuente"}];
         }
     });
+#if defined(BC_PANEL_TEST) && !defined(BC_RELEASE)
+    if ([args containsObject:@"--selftest-panels"]) { @try { testPanels(); } @catch(NSException *ex) { NSLog(@"Panel test failed %@", ex); exit(1); } }
+#endif
     if ([args containsObject:@"--selftest-license"]) { int rc=[BCLicense runSelfTest:args]; fprintf(stderr, "LICENCIA %s\n", rc ? "HAY FALLOS" : "TODO OK"); exit(rc); }
     NSUInteger i = [args indexOfObject:@"--selftest"];
     if (i != NSNotFound) {
@@ -2116,6 +2122,15 @@ int main(int argc, const char *argv[])
             return 0;
         }
 #endif
+        // Match AppKit menus and dialogs for this process only. Do not write AppleLanguages.
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSString *chosen = [defaults stringForKey:@"BCProInterfaceLanguage"];
+        if (([chosen isEqual:@"en"] || [chosen isEqual:@"es"]) && ![NSProcessInfo.processInfo.arguments containsObject:@"--solo-dj"] &&
+            !NSProcessInfo.processInfo.environment[@"BC_SOLO_DJ"] && ![[NSBundle.mainBundle objectForInfoDictionaryKey:@"BCSoloDJ"] boolValue]) {
+            NSMutableDictionary *args = [[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
+            args[@"AppleLanguages"] = @[chosen];
+            [defaults setVolatileDomain:args forName:NSArgumentDomain];
+        }
         NSApplication *app = [NSApplication sharedApplication];
         BCThemeInstall();   // apariencia oscura y tema de DJ Caster en todas las ventanas y menús
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];

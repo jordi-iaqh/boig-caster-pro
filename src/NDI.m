@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "NDI.h"
 #import "Engine.h"
 #include <obs.h>
@@ -75,7 +76,7 @@ static BOOL loadNDI(void) {
     return N.ready;
 }
 BOOL BCNDIAvailable(void) { return loadNDI(); }
-NSString *BCNDIMissingHint(void) { return @"Instala NDI Tools (gratis, en ndi.video/tools) y vuelve a abrir Boig Caster Pro."; }
+NSString *BCNDIMissingHint(void) { return BCTr(@"Instala NDI Tools (gratis, en ndi.video/tools) y vuelve a abrir Boig Caster Pro."); }
 
 #pragma mark - Fuente de entrada NDI
 
@@ -260,18 +261,18 @@ void BCRegisterNDI(void) {
     if (_out) return YES;
     if (!loadNDI()) { if (error) *error = BCNDIMissingHint(); return NO; }
     obs_canvas_t *canvas = MREngine.shared.programCanvas; struct obs_video_info ovi;
-    if (!canvas || !obs_canvas_get_video_info(canvas, &ovi)) { if (error) *error = @"El lienzo de Programa no está listo."; return NO; }
+    if (!canvas || !obs_canvas_get_video_info(canvas, &ovi)) { if (error) *error = BCTr(@"El lienzo de Programa no está listo."); return NO; }
     NDISendCreate sc = {name.UTF8String, NULL, false, false};
     void *sender = N.send_create(&sc);
-    if (!sender) { if (error) *error = @"NDI no pudo crear la salida. Comprueba que no haya otra con el mismo nombre."; return NO; }
+    if (!sender) { if (error) *error = BCTr(@"NDI no pudo crear la salida. Comprueba que no haya otra con el mismo nombre."); return NO; }
     _out = obs_output_create("boig_ndi_output", "NDI · Programa", NULL, NULL);
-    if (!_out) { N.send_destroy(sender); if (error) *error = @"No se pudo crear la salida."; return NO; }
+    if (!_out) { N.send_destroy(sender); if (error) *error = BCTr(@"No se pudo crear la salida."); return NO; }
     NDIOut *n = obs_obj_get_data(_out);
     pthread_mutex_lock(&n->lock); n->sender = sender; n->fpsN = (int)ovi.fps_num; n->fpsD = (int)ovi.fps_den; pthread_mutex_unlock(&n->lock);
     struct video_scale_info conv = {.format = VIDEO_FORMAT_UYVY, .width = ovi.output_width, .height = ovi.output_height, .colorspace = VIDEO_CS_709, .range = VIDEO_RANGE_PARTIAL};
     obs_output_set_media(_out, obs_canvas_get_video(canvas), NULL);
     obs_output_set_video_conversion(_out, &conv);
-    if (!obs_output_start(_out)) { [self stopOutput]; if (error) *error = @"No se pudo conectar la salida NDI al lienzo de Programa."; return NO; }
+    if (!obs_output_start(_out)) { [self stopOutput]; if (error) *error = BCTr(@"No se pudo conectar la salida NDI al lienzo de Programa."); return NO; }
     struct audio_convert_info ac = {.samples_per_sec = 48000, .speakers = SPEAKERS_STEREO, .format = AUDIO_FORMAT_FLOAT_PLANAR};
     _audioConnected = audio_output_connect(obs_get_audio(), 0, &ac, ndiOutAudio, n);
     _outputName = [name copy];

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "Compositions.h"
 #import "BrandKit.h"
 
@@ -25,7 +26,7 @@ static NSDictionary *mirroredTemplate(NSDictionary *t, NSString *tid, NSString *
 NSArray<NSDictionary *> *BCCompositionScreenChoices(void) {
     NSMutableArray *out = [NSMutableArray array]; NSInteger k = 0;
     for (NSDictionary *d in [MREngine.shared availableDevicesForKind:MRInputKindScreen])
-        [out addObject:@{@"name":[NSString stringWithFormat:@"🖥 Capturar pantalla · %@", d[@"name"]], @"value":@(-(++k)), @"id":d[@"id"], @"screen":d[@"name"]}];
+        [out addObject:@{@"name":[NSString stringWithFormat:BCTr(@"🖥 Capturar pantalla · %@"), d[@"name"]], @"value":@(-(++k)), @"id":d[@"id"], @"screen":d[@"name"]}];
     return out;
 }
 NSInteger BCCompositionResolveSlot(NSInteger value) {
@@ -35,7 +36,7 @@ NSInteger BCCompositionResolveSlot(NSInteger value) {
         for (MRInput *i in e.inputs)
             if (i.kind == MRInputKindScreen && [i.settingsSnapshot[@"display_uuid"] isEqual:c[@"id"]]) return i.number;
         if (!CGPreflightScreenCaptureAccess()) CGRequestScreenCaptureAccess();
-        MRInput *n = [e addInputKind:MRInputKindScreen title:[NSString stringWithFormat:@"Escritorio · %@", c[@"screen"]]
+        MRInput *n = [e addInputKind:MRInputKindScreen title:[NSString stringWithFormat:BCTr(@"Escritorio · %@"), c[@"screen"]]
                             settings:@{@"display_uuid":c[@"id"], @"show_cursor":@YES}];
         if (n) [NSNotificationCenter.defaultCenter postNotificationName:@"BCInputsChanged" object:nil];
         return n ? n.number : 0;
@@ -71,83 +72,83 @@ NSArray<NSDictionary *> *BCCompositionTemplates(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         all = @[
-            @{@"id":@"podcast2", @"name":@"Podcast a dos", @"slots":@2, @"about":@"Conductor (A) e invitado (B).",
-              @"shots":@[shot(@"Los dos", @[box(@"A",72,72,876,936), box(@"B",972,72,876,936)]),
-                         shot(@"A destacado", @[box(@"A",72,72,1200,936), box(@"B",1320,188,528,704)]),
-                         shot(@"B destacado", @[box(@"A",72,188,528,704), box(@"B",648,72,1200,936)]),
-                         shot(@"Lado a lado 16:9", @[box(@"A",72,294,876,493), box(@"B",972,294,876,493)])]},
-            @{@"id":@"podcast3", @"name":@"Podcast a tres", @"slots":@3, @"about":@"Conductor (A) y dos invitados (B, C).",
-              @"shots":@[shot(@"Los tres", @[box(@"A",72,72,576,936), box(@"B",672,72,576,936), box(@"C",1272,72,576,936)]),
-                         shot(@"A al centro", @[box(@"B",72,188,408,704), box(@"A",504,72,912,936), box(@"C",1440,188,408,704)]),
-                         shot(@"A grande + B y C", @[box(@"A",72,72,1200,936), box(@"B",1296,72,552,456), box(@"C",1296,552,552,456)]),
-                         shot(@"Pirámide 16:9", @[box(@"B",137,72,811,456), box(@"C",972,72,811,456), box(@"A",554,552,811,456)])]},
-            @{@"id":@"mesa4", @"name":@"Mesa de cuatro", @"slots":@4, @"about":@"Cuatro personas: tertulia o mesa redonda.",
-              @"shots":@[shot(@"Cuadrícula", @[box(@"A",72,72,876,456), box(@"B",972,72,876,456), box(@"C",72,552,876,456), box(@"D",972,552,876,456)]),
-                         shot(@"Fila de cuatro", @[box(@"A",72,160,426,760), box(@"B",522,160,426,760), box(@"C",972,160,426,760), box(@"D",1422,160,426,760)]),
-                         shot(@"A destacado + 3", @[box(@"A",72,72,1200,936), box(@"B",1296,72,552,296), box(@"C",1296,392,552,296), box(@"D",1296,712,552,296)])]},
-            @{@"id":@"panel5", @"name":@"Panel de cinco", @"slots":@5, @"about":@"Moderador (A) y cuatro ponentes.",
-              @"shots":@[shot(@"Moderador + 4", @[box(@"A",72,72,864,936), box(@"B",960,72,432,456), box(@"C",1416,72,432,456), box(@"D",960,552,432,456), box(@"E",1416,552,432,456)]),
-                         shot(@"Dos arriba, tres abajo", @[box(@"A",72,72,876,456), box(@"B",972,72,876,456), box(@"C",72,552,576,456), box(@"D",672,552,576,456), box(@"E",1272,552,576,456)]),
-                         shot(@"Fila de cinco", @[box(@"A",72,160,336,760), box(@"B",432,160,336,760), box(@"C",792,160,336,760), box(@"D",1152,160,336,760), box(@"E",1512,160,336,760)])]},
-            @{@"id":@"panel6", @"name":@"Panel de seis", @"slots":@6, @"about":@"Hasta seis personas: A modera.",
-              @"shots":@[shot(@"Cuadrícula 3 × 2", @[box(@"A",72,72,576,456), box(@"B",672,72,576,456), box(@"C",1272,72,576,456),
+            @{@"id":@"podcast2", @"name":BCTr(@"Podcast a dos"), @"slots":@2, @"about":BCTr(@"Conductor (A) e invitado (B)."),
+              @"shots":@[shot(BCTr(@"Los dos"), @[box(@"A",72,72,876,936), box(@"B",972,72,876,936)]),
+                         shot(BCTr(@"A destacado"), @[box(@"A",72,72,1200,936), box(@"B",1320,188,528,704)]),
+                         shot(BCTr(@"B destacado"), @[box(@"A",72,188,528,704), box(@"B",648,72,1200,936)]),
+                         shot(BCTr(@"Lado a lado 16:9"), @[box(@"A",72,294,876,493), box(@"B",972,294,876,493)])]},
+            @{@"id":@"podcast3", @"name":BCTr(@"Podcast a tres"), @"slots":@3, @"about":BCTr(@"Conductor (A) y dos invitados (B, C)."),
+              @"shots":@[shot(BCTr(@"Los tres"), @[box(@"A",72,72,576,936), box(@"B",672,72,576,936), box(@"C",1272,72,576,936)]),
+                         shot(BCTr(@"A al centro"), @[box(@"B",72,188,408,704), box(@"A",504,72,912,936), box(@"C",1440,188,408,704)]),
+                         shot(BCTr(@"A grande + B y C"), @[box(@"A",72,72,1200,936), box(@"B",1296,72,552,456), box(@"C",1296,552,552,456)]),
+                         shot(BCTr(@"Pirámide 16:9"), @[box(@"B",137,72,811,456), box(@"C",972,72,811,456), box(@"A",554,552,811,456)])]},
+            @{@"id":@"mesa4", @"name":BCTr(@"Mesa de cuatro"), @"slots":@4, @"about":BCTr(@"Cuatro personas: tertulia o mesa redonda."),
+              @"shots":@[shot(BCTr(@"Cuadrícula"), @[box(@"A",72,72,876,456), box(@"B",972,72,876,456), box(@"C",72,552,876,456), box(@"D",972,552,876,456)]),
+                         shot(BCTr(@"Fila de cuatro"), @[box(@"A",72,160,426,760), box(@"B",522,160,426,760), box(@"C",972,160,426,760), box(@"D",1422,160,426,760)]),
+                         shot(BCTr(@"A destacado + 3"), @[box(@"A",72,72,1200,936), box(@"B",1296,72,552,296), box(@"C",1296,392,552,296), box(@"D",1296,712,552,296)])]},
+            @{@"id":@"panel5", @"name":BCTr(@"Panel de cinco"), @"slots":@5, @"about":BCTr(@"Moderador (A) y cuatro ponentes."),
+              @"shots":@[shot(BCTr(@"Moderador + 4"), @[box(@"A",72,72,864,936), box(@"B",960,72,432,456), box(@"C",1416,72,432,456), box(@"D",960,552,432,456), box(@"E",1416,552,432,456)]),
+                         shot(BCTr(@"Dos arriba, tres abajo"), @[box(@"A",72,72,876,456), box(@"B",972,72,876,456), box(@"C",72,552,576,456), box(@"D",672,552,576,456), box(@"E",1272,552,576,456)]),
+                         shot(BCTr(@"Fila de cinco"), @[box(@"A",72,160,336,760), box(@"B",432,160,336,760), box(@"C",792,160,336,760), box(@"D",1152,160,336,760), box(@"E",1512,160,336,760)])]},
+            @{@"id":@"panel6", @"name":BCTr(@"Panel de seis"), @"slots":@6, @"about":BCTr(@"Hasta seis personas: A modera."),
+              @"shots":@[shot(BCTr(@"Cuadrícula 3 × 2"), @[box(@"A",72,72,576,456), box(@"B",672,72,576,456), box(@"C",1272,72,576,456),
                                                       box(@"D",72,552,576,456), box(@"E",672,552,576,456), box(@"F",1272,552,576,456)]),
-                         shot(@"Moderador + 5", @[box(@"A",432,72,1056,594), box(@"B",72,690,336,318), box(@"C",432,690,336,318),
+                         shot(BCTr(@"Moderador + 5"), @[box(@"A",432,72,1056,594), box(@"B",72,690,336,318), box(@"C",432,690,336,318),
                                                   box(@"D",792,690,336,318), box(@"E",1152,690,336,318), box(@"F",1512,690,336,318)]),
-                         shot(@"Dos filas 16:9", @[box(@"A",24,187,613,345), box(@"B",653,187,613,345), box(@"C",1282,187,613,345),
+                         shot(BCTr(@"Dos filas 16:9"), @[box(@"A",24,187,613,345), box(@"B",653,187,613,345), box(@"C",1282,187,613,345),
                                                    box(@"D",24,548,613,345), box(@"E",653,548,613,345), box(@"F",1282,548,613,345)])]},
-            @{@"id":@"pantalla", @"name":@"Presentador y pantalla", @"slots":@2, @"about":@"Presentador (A) y pantalla compartida o diapositivas (B).",
-              @"shots":@[shot(@"Pantalla + A", @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
-                         shot(@"Pantalla completa + A", @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
-                         shot(@"A + pantalla", @[box(@"A",72,72,876,936), box(@"B",972,294,876,493)])]},
-            @{@"id":@"diapos", @"name":@"Presentación · cámara a la derecha", @"slots":@2, @"about":@"Tu cámara (A) a la derecha y las diapositivas (B) a la izquierda. Hay versión con la cámara a la izquierda.",
-              @"shots":@[shot(@"Diapositivas + cámara", @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
-                         shot(@"Diapositivas + cámara grande", @[box(@"B",72,250,1032,581), box(@"A",1128,72,720,936)]),
-                         shot(@"Mitad y mitad", @[box(@"B",72,294,876,493), box(@"A",972,72,876,936)]),
-                         shot(@"Diapositivas completas + cámara", @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
-                         shot(@"Solo diapositivas", @[box(@"B",0,0,1920,1080)])]},
-            @{@"id":@"diapos2", @"name":@"Presentación a dos · cámaras a la derecha", @"slots":@3, @"about":@"Tú (A), invitado (B) y diapositivas (C), con las cámaras a la derecha. Hay versión con las cámaras a la izquierda.",
-              @"shots":@[shot(@"Diapositivas + dos cámaras", @[box(@"C",72,162,1344,756), box(@"A",1440,72,408,456), box(@"B",1440,552,408,456)]),
-                         shot(@"Dos cámaras grandes + diapositivas", @[box(@"C",72,294,876,493), box(@"A",972,72,876,456), box(@"B",972,552,876,456)]),
-                         shot(@"Tú · diapositivas · invitado", @[box(@"A",72,268,408,544), box(@"C",504,282,912,513), box(@"B",1440,268,408,544)]),
-                         shot(@"Diapositivas completas + dos cámaras", @[box(@"C",0,0,1920,1080), box(@"A",1488,560,360,216), box(@"B",1488,800,360,216)])]},
-            @{@"id":@"camweb", @"name":@"Cámara y navegador", @"slots":@2, @"about":@"Cámara (A) y navegador web (B): se navega y se dibuja desde ⤢.",
-              @"shots":@[shot(@"Navegador + cámara", @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
-                         shot(@"Navegador completo + cámara", @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
-                         shot(@"Cámara + navegador", @[box(@"A",72,72,876,936), box(@"B",972,294,876,493)]),
-                         shot(@"Cámara grande + navegador", @[box(@"A",0,0,1920,1080), box(@"B",1224,72,624,351)])]},
-            @{@"id":@"camdesk", @"name":@"Cámara y escritorio", @"slots":@2, @"about":@"Cámara (A) y captura del escritorio o de una ventana (B).",
-              @"shots":@[shot(@"Escritorio + cámara", @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
-                         shot(@"Escritorio completo + cámara", @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
-                         shot(@"Cámara + escritorio", @[box(@"A",72,72,876,936), box(@"B",972,294,876,493)]),
-                         shot(@"Cámara grande + escritorio", @[box(@"A",0,0,1920,1080), box(@"B",1224,72,624,351)]),
-                         shot(@"Cámara principal + escritorio", @[box(@"A",72,72,1128,936), box(@"B",1224,337,624,351)])]},
-            @{@"id":@"camipad", @"name":@"Cámara e iPad", @"slots":@2, @"about":@"Cámara (A) e iPad por cable o AirPlay (B), en horizontal o en vertical.",
-              @"shots":@[shot(@"iPad horizontal + cámara", @[box(@"B",72,72,1248,936), box(@"A",1344,236,504,608)]),
-                         shot(@"iPad vertical + cámara", @[box(@"A",72,72,1060,936), box(@"B",1156,72,692,936)]),
-                         shot(@"iPad completo + cámara", @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
-                         shot(@"Cámara + iPad horizontal", @[box(@"A",72,72,876,936), box(@"B",972,215,876,650)])]},
-            @{@"id":@"evento", @"name":@"Evento en directo", @"slots":@3, @"about":@"Plano general (A), ponente (B) y diapositivas (C).",
-              @"shots":@[shot(@"Ponente + diapositivas", @[box(@"B",72,72,576,936), box(@"C",672,209,1176,662)]),
-                         shot(@"Diapositivas + ponente", @[box(@"C",0,0,1920,1080), box(@"B",1488,560,360,448)]),
-                         shot(@"General + ponente", @[box(@"A",0,0,1920,1080), box(@"B",1368,738,480,270)]),
-                         shot(@"General y diapositivas", @[box(@"A",72,294,876,493), box(@"C",972,294,876,493)])]},
+            @{@"id":@"pantalla", @"name":BCTr(@"Presentador y pantalla"), @"slots":@2, @"about":BCTr(@"Presentador (A) y pantalla compartida o diapositivas (B)."),
+              @"shots":@[shot(BCTr(@"Pantalla + A"), @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
+                         shot(BCTr(@"Pantalla completa + A"), @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
+                         shot(BCTr(@"A + pantalla"), @[box(@"A",72,72,876,936), box(@"B",972,294,876,493)])]},
+            @{@"id":@"diapos", @"name":BCTr(@"Presentación · cámara a la derecha"), @"slots":@2, @"about":BCTr(@"Tu cámara (A) a la derecha y las diapositivas (B) a la izquierda. Hay versión con la cámara a la izquierda."),
+              @"shots":@[shot(BCTr(@"Diapositivas + cámara"), @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
+                         shot(BCTr(@"Diapositivas + cámara grande"), @[box(@"B",72,250,1032,581), box(@"A",1128,72,720,936)]),
+                         shot(BCTr(@"Mitad y mitad"), @[box(@"B",72,294,876,493), box(@"A",972,72,876,936)]),
+                         shot(BCTr(@"Diapositivas completas + cámara"), @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
+                         shot(BCTr(@"Solo diapositivas"), @[box(@"B",0,0,1920,1080)])]},
+            @{@"id":@"diapos2", @"name":BCTr(@"Presentación a dos · cámaras a la derecha"), @"slots":@3, @"about":BCTr(@"Tú (A), invitado (B) y diapositivas (C), con las cámaras a la derecha. Hay versión con las cámaras a la izquierda."),
+              @"shots":@[shot(BCTr(@"Diapositivas + dos cámaras"), @[box(@"C",72,162,1344,756), box(@"A",1440,72,408,456), box(@"B",1440,552,408,456)]),
+                         shot(BCTr(@"Dos cámaras grandes + diapositivas"), @[box(@"C",72,294,876,493), box(@"A",972,72,876,456), box(@"B",972,552,876,456)]),
+                         shot(BCTr(@"Tú · diapositivas · invitado"), @[box(@"A",72,268,408,544), box(@"C",504,282,912,513), box(@"B",1440,268,408,544)]),
+                         shot(BCTr(@"Diapositivas completas + dos cámaras"), @[box(@"C",0,0,1920,1080), box(@"A",1488,560,360,216), box(@"B",1488,800,360,216)])]},
+            @{@"id":@"camweb", @"name":BCTr(@"Cámara y navegador"), @"slots":@2, @"about":BCTr(@"Cámara (A) y navegador web (B): se navega y se dibuja desde ⤢."),
+              @"shots":@[shot(BCTr(@"Navegador + cámara"), @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
+                         shot(BCTr(@"Navegador completo + cámara"), @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
+                         shot(BCTr(@"Cámara + navegador"), @[box(@"A",72,72,876,936), box(@"B",972,294,876,493)]),
+                         shot(BCTr(@"Cámara grande + navegador"), @[box(@"A",0,0,1920,1080), box(@"B",1224,72,624,351)])]},
+            @{@"id":@"camdesk", @"name":BCTr(@"Cámara y escritorio"), @"slots":@2, @"about":BCTr(@"Cámara (A) y captura del escritorio o de una ventana (B)."),
+              @"shots":@[shot(BCTr(@"Escritorio + cámara"), @[box(@"B",72,162,1344,756), box(@"A",1440,268,408,544)]),
+                         shot(BCTr(@"Escritorio completo + cámara"), @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
+                         shot(BCTr(@"Cámara + escritorio"), @[box(@"A",72,72,876,936), box(@"B",972,294,876,493)]),
+                         shot(BCTr(@"Cámara grande + escritorio"), @[box(@"A",0,0,1920,1080), box(@"B",1224,72,624,351)]),
+                         shot(BCTr(@"Cámara principal + escritorio"), @[box(@"A",72,72,1128,936), box(@"B",1224,337,624,351)])]},
+            @{@"id":@"camipad", @"name":BCTr(@"Cámara e iPad"), @"slots":@2, @"about":BCTr(@"Cámara (A) e iPad por cable o AirPlay (B), en horizontal o en vertical."),
+              @"shots":@[shot(BCTr(@"iPad horizontal + cámara"), @[box(@"B",72,72,1248,936), box(@"A",1344,236,504,608)]),
+                         shot(BCTr(@"iPad vertical + cámara"), @[box(@"A",72,72,1060,936), box(@"B",1156,72,692,936)]),
+                         shot(BCTr(@"iPad completo + cámara"), @[box(@"B",0,0,1920,1080), box(@"A",1488,744,360,264)]),
+                         shot(BCTr(@"Cámara + iPad horizontal"), @[box(@"A",72,72,876,936), box(@"B",972,215,876,650)])]},
+            @{@"id":@"evento", @"name":BCTr(@"Evento en directo"), @"slots":@3, @"about":BCTr(@"Plano general (A), ponente (B) y diapositivas (C)."),
+              @"shots":@[shot(BCTr(@"Ponente + diapositivas"), @[box(@"B",72,72,576,936), box(@"C",672,209,1176,662)]),
+                         shot(BCTr(@"Diapositivas + ponente"), @[box(@"C",0,0,1920,1080), box(@"B",1488,560,360,448)]),
+                         shot(BCTr(@"General + ponente"), @[box(@"A",0,0,1920,1080), box(@"B",1368,738,480,270)]),
+                         shot(BCTr(@"General y diapositivas"), @[box(@"A",72,294,876,493), box(@"C",972,294,876,493)])]},
         ];
         // Versiones con la cámara al lado contrario, para cuando el monitor de referencia queda al otro lado.
         NSMutableArray *more = [all mutableCopy]; NSUInteger at = 0;
         for (NSUInteger k = 0; k < all.count; k++) if ([@[@"camweb",@"camdesk",@"camipad"] containsObject:all[k][@"id"]]) at = k + 1;
         NSDictionary *(^byId)(NSString *) = ^NSDictionary *(NSString *i) { for (NSDictionary *t in all) if ([t[@"id"] isEqual:i]) return t; return nil; };
         NSArray *extra = @[
-            mirroredTemplate(byId(@"diapos"), @"diapos_l", @"Presentación · cámara a la izquierda", @"Tu cámara (A) a la izquierda y las diapositivas (B) a la derecha.",
-                             @[@"Cámara + diapositivas", @"Cámara grande + diapositivas", @"Mitad y mitad", @"Cámara + diapositivas completas", @"Solo diapositivas"]),
-            mirroredTemplate(byId(@"diapos2"), @"diapos2_l", @"Presentación a dos · cámaras a la izquierda", @"Tú (A), invitado (B) y diapositivas (C), con las cámaras a la izquierda.",
-                             @[@"Dos cámaras + diapositivas", @"Dos cámaras grandes + diapositivas", @"Invitado · diapositivas · tú", @"Dos cámaras + diapositivas completas"]),
-            mirroredTemplate(byId(@"camweb"), @"camweb_l", @"Cámara y navegador · cámara a la izquierda", @"Como «Cámara y navegador», pero en espejo: la cámara (A) a la izquierda y el navegador (B) a la derecha.",
-                             @[@"Cámara izq. + navegador", @"Navegador completo + cámara izq.", @"Navegador + cámara dcha.", @"Cámara grande + navegador izq."]),
-            mirroredTemplate(byId(@"camdesk"), @"camdesk_l", @"Cámara y escritorio · cámara a la izquierda", @"Como «Cámara y escritorio», pero en espejo: la cámara (A) a la izquierda y el escritorio (B) a la derecha.",
-                             @[@"Cámara izq. + escritorio", @"Escritorio completo + cámara izq.", @"Escritorio + cámara dcha.", @"Cámara grande + escritorio izq.", @"Escritorio + cámara principal dcha."]),
-            mirroredTemplate(byId(@"camipad"), @"camipad_l", @"Cámara e iPad · cámara a la izquierda", @"Como «Cámara e iPad», pero en espejo: la cámara (A) a la izquierda y el iPad (B) a la derecha.",
-                             @[@"Cámara izq. + iPad horizontal", @"iPad vertical + cámara dcha.", @"iPad completo + cámara izq.", @"iPad horizontal + cámara dcha."]),
+            mirroredTemplate(byId(@"diapos"), @"diapos_l", BCTr(@"Presentación · cámara a la izquierda"), BCTr(@"Tu cámara (A) a la izquierda y las diapositivas (B) a la derecha."),
+                             @[BCTr(@"Cámara + diapositivas"), BCTr(@"Cámara grande + diapositivas"), BCTr(@"Mitad y mitad"), BCTr(@"Cámara + diapositivas completas"), BCTr(@"Solo diapositivas")]),
+            mirroredTemplate(byId(@"diapos2"), @"diapos2_l", BCTr(@"Presentación a dos · cámaras a la izquierda"), BCTr(@"Tú (A), invitado (B) y diapositivas (C), con las cámaras a la izquierda."),
+                             @[BCTr(@"Dos cámaras + diapositivas"), BCTr(@"Dos cámaras grandes + diapositivas"), BCTr(@"Invitado · diapositivas · tú"), BCTr(@"Dos cámaras + diapositivas completas")]),
+            mirroredTemplate(byId(@"camweb"), @"camweb_l", BCTr(@"Cámara y navegador · cámara a la izquierda"), BCTr(@"Como «Cámara y navegador», pero en espejo: la cámara (A) a la izquierda y el navegador (B) a la derecha."),
+                             @[BCTr(@"Cámara izq. + navegador"), BCTr(@"Navegador completo + cámara izq."), BCTr(@"Navegador + cámara dcha."), BCTr(@"Cámara grande + navegador izq.")]),
+            mirroredTemplate(byId(@"camdesk"), @"camdesk_l", BCTr(@"Cámara y escritorio · cámara a la izquierda"), BCTr(@"Como «Cámara y escritorio», pero en espejo: la cámara (A) a la izquierda y el escritorio (B) a la derecha."),
+                             @[BCTr(@"Cámara izq. + escritorio"), BCTr(@"Escritorio completo + cámara izq."), BCTr(@"Escritorio + cámara dcha."), BCTr(@"Cámara grande + escritorio izq."), BCTr(@"Escritorio + cámara principal dcha.")]),
+            mirroredTemplate(byId(@"camipad"), @"camipad_l", BCTr(@"Cámara e iPad · cámara a la izquierda"), BCTr(@"Como «Cámara e iPad», pero en espejo: la cámara (A) a la izquierda y el iPad (B) a la derecha."),
+                             @[BCTr(@"Cámara izq. + iPad horizontal"), BCTr(@"iPad vertical + cámara dcha."), BCTr(@"iPad completo + cámara izq."), BCTr(@"iPad horizontal + cámara dcha.")]),
         ];
         [more insertObjects:extra atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(at, extra.count)]];
         all = more;

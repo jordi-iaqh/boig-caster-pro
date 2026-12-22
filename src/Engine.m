@@ -534,7 +534,7 @@ static struct obs_video_info make_ovi(uint32_t w, uint32_t h)
     struct obs_video_info po = make_ovi(pW, pH);
     _program = obs_canvas_create_private("Programa", &po, ACTIVATE | SCENE_REF);
     if (!_program) {
-        if (err) *err = @"No se pudo crear el lienzo de programa";
+        if (err) *err = BCTr(@"No se pudo crear el lienzo de programa");
         return NO;
     }
     BCProgramFeed.shared.video = obs_canvas_get_video(_program);
@@ -1092,7 +1092,7 @@ static NSString *kindName(MRInputKind k);
                                                                                                           mediaType:AVMediaTypeMuxed position:AVCaptureDevicePositionUnspecified];
             for (AVCaptureDevice *d in ios.devices)
                 if (![[out valueForKey:@"id"] containsObject:d.uniqueID])
-                    [out addObject:@{@"name": [NSString stringWithFormat:@"📱 %@ (pantalla por cable)", d.localizedName ?: @"iPad"], @"id": d.uniqueID}];
+                    [out addObject:@{@"name": [NSString stringWithFormat:BCTr(@"📱 %@ (pantalla por cable)"), d.localizedName ?: @"iPad"], @"id": d.uniqueID}];
         }
     } else if (kind == MRInputKindAudio) {
         AudioObjectPropertyAddress a = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
@@ -1903,7 +1903,7 @@ static obs_encoder_t *fileAudio(BOOL mp4, NSString *name, audio_t *audio, size_t
 {
     if (_recOut) return YES;
     if (![NSFileManager.defaultManager isWritableFileAtPath:self.recordDir]) {
-        if (err) *err=@"La carpeta de grabación no está disponible para escritura.";
+        if (err) *err=BCTr(@"La carpeta de grabación no está disponible para escritura.");
         return NO;
     }
     video_t *pv = obs_canvas_get_video(_program);
@@ -1928,7 +1928,7 @@ static obs_encoder_t *fileAudio(BOOL mp4, NSString *name, audio_t *audio, size_t
     path=BCSequenceStart(path,seconds);
     _recOut=BCCreateFileOutput(path,seconds,"rec_pgm");
     if (!_recV || !_recA || !_recOut) {
-        if (err) *err = @"No se pudo preparar el formato de grabación.";
+        if (err) *err = BCTr(@"No se pudo preparar el formato de grabación.");
         [self releaseRecording];
         return NO;
     }
@@ -1956,7 +1956,7 @@ static void recordingStopped(void *ctx, calldata_t *data)
     signal_handler_connect(obs_output_get_signal_handler(_recOut),"stop",recordingStopped,(__bridge void *)self);
     NSString *path = self.lastRecordingPath;
     if (!obs_output_start(_recOut)) {
-        if (err) *err = [NSString stringWithFormat:@"La grabación no arrancó: %s", obs_output_get_last_error(_recOut) ?: "?"];
+        if (err) *err = [NSString stringWithFormat:BCTr(@"La grabación no arrancó: %s"), obs_output_get_last_error(_recOut) ?: "?"];
         [self releaseRecording];
         return NO;
     }
@@ -2024,11 +2024,11 @@ static void recordingStopped(void *ctx, calldata_t *data)
     BOOL audioBuses=NO;
     for(NSString *bus in BCBusOutputs.busNames) audioBuses|=[options[[@"wave" stringByAppendingString:bus]] boolValue];
     if (!self.multicorderInputs.count && !audioBuses) {
-        if (err) *err = @"Marca al menos una entrada para el MultiCorder";
+        if (err) *err = BCTr(@"Marca al menos una entrada para el MultiCorder");
         return NO;
     }
     if (![NSFileManager.defaultManager isWritableFileAtPath:self.recordDir]) {
-        if (err) *err=@"La carpeta de MultiCorder no está disponible para escritura.";
+        if (err) *err=BCTr(@"La carpeta de MultiCorder no está disponible para escritura.");
         return NO;
     }
     NSDateFormatter *df = [NSDateFormatter new];
@@ -2052,13 +2052,13 @@ static void recordingStopped(void *ctx, calldata_t *data)
         if([inp.isoFormat isEqual:@"WAV · solo audio"]) {
             NSString *wavePath=[path.stringByDeletingPathExtension stringByAppendingPathExtension:@"wav"];
             BCWaveRecorder *wave=audio?[[BCWaveRecorder alloc] initWithAudio:audio.output mix:0 path:wavePath segmentSeconds:seconds]:nil;
-            if(!wave) { if(err) *err=@"No se pudo preparar la pista WAV."; [self releaseISOs]; return NO; }
+            if(!wave) { if(err) *err=BCTr(@"No se pudo preparar la pista WAV."); [self releaseISOs]; return NO; }
             [_isoAudio addObject:audio]; [_waves addObject:wave]; continue;
         }
         struct obs_video_info o = make_ovi(pW, pH);
         obs_canvas_t *c = obs_canvas_create_private(cn.UTF8String, &o, ACTIVATE);
         if (!c) {
-            if (err) *err=@"No se pudo preparar el lienzo de una ISO.";
+            if (err) *err=BCTr(@"No se pudo preparar el lienzo de una ISO.");
             [self releaseISOs]; return NO;
         }
         obs_canvas_set_channel(c, 0, inp.sceneSource);
@@ -2072,7 +2072,7 @@ static void recordingStopped(void *ctx, calldata_t *data)
         if (!out || !ve || !ae) {
             obs_output_release(out); obs_encoder_release(ve); obs_encoder_release(ae);
             obs_canvas_set_channel(c,0,NULL); obs_canvas_remove(c); obs_canvas_release(c);
-            if (err) *err=@"No se pudo preparar la grabación de una ISO.";
+            if (err) *err=BCTr(@"No se pudo preparar la grabación de una ISO.");
             [self releaseISOs]; return NO;
         }
         obs_output_set_video_encoder(out, ve);
@@ -2090,10 +2090,10 @@ static void recordingStopped(void *ctx, calldata_t *data)
     for(NSUInteger i=0;i<buses.count;i++) if([options[[@"wave" stringByAppendingString:buses[i]]] boolValue]) {
         NSString *path=[self.recordDir stringByAppendingPathComponent:[NSString stringWithFormat:@"%@_Bus-%@.wav",stamp,buses[i]]];
         BCWaveRecorder *wave=[[BCWaveRecorder alloc] initWithAudio:obs_get_audio() mix:i path:path segmentSeconds:seconds];
-        if(!wave) { if(err) *err=@"No se pudo abrir la grabación WAV del bus."; [self releaseISOs]; return NO; } [_waves addObject:wave];
+        if(!wave) { if(err) *err=BCTr(@"No se pudo abrir la grabación WAV del bus."); [self releaseISOs]; return NO; } [_waves addObject:wave];
     }
     if (!toStart.count && !_waves.count) {
-        if (err) *err = @"Las entradas marcadas ya no están en la mesa.";
+        if (err) *err = BCTr(@"Las entradas marcadas ya no están en la mesa.");
         return NO;
     }
     // El programa se graba también (si no está ya), para tener PGM + ISO con el mismo reloj.
@@ -2111,11 +2111,11 @@ static void recordingStopped(void *ctx, calldata_t *data)
         return NO;
     }
     for(BCWaveRecorder *wave in _waves) if(![wave start]) {
-        if(err) *err=@"No se pudo conectar una pista WAV."; [self releaseISOs]; if(_multiOwnsProgram) [self stopRecording]; return NO;
+        if(err) *err=BCTr(@"No se pudo conectar una pista WAV."); [self releaseISOs]; if(_multiOwnsProgram) [self stopRecording]; return NO;
     }
     for (NSValue *v in toStart)
         if (!obs_output_start(v.pointerValue)) {
-            if (err) *err = [NSString stringWithFormat:@"Una ISO no arrancó: %s", obs_output_get_last_error(v.pointerValue) ?: "?"];
+            if (err) *err = [NSString stringWithFormat:BCTr(@"Una ISO no arrancó: %s"), obs_output_get_last_error(v.pointerValue) ?: "?"];
             [self releaseISOs];
             if (!wasRecording) [self stopRecording];
             return NO;
@@ -2182,9 +2182,9 @@ static void recordingStopped(void *ctx, calldata_t *data)
     if (self.streaming) {
         NSInteger total = 0;
         for (MRStreamOutput *out in self.streams) total += out.dropped;
-        sdrop = [NSString stringWithFormat:@"  Stream perdidos: %ld", (long)total];
+        sdrop = [NSString stringWithFormat:BCTr(@"  Stream perdidos: %ld"), (long)total];
     }
-    return [NSString stringWithFormat:@"%up%.2f   FPS: %.2f   Render: %.1f ms   Retrasados: %u/%u   Rec perdidos: %d%@", outputHeight,(double)fpsNum/fpsDen,fps, rt,
+    return [NSString stringWithFormat:BCTr(@"%up%.2f   FPS: %.2f   Render: %.1f ms   Retrasados: %u/%u   Rec perdidos: %d%@"), outputHeight,(double)fpsNum/fpsDen,fps, rt,
                                       lag, tot, dropped, sdrop];
 }
 
@@ -2528,10 +2528,10 @@ static void draw_cb(void *param, uint32_t cx, uint32_t cy)
 - (void)setRangeFor:(MRInput *)input start:(int64_t)start end:(int64_t)end completion:(void (^)(NSString *))done
 {
     NSString *file=input.settingsDict[@"local_file"];
-    if (!file.length || input.kind!=MRInputKindVideoFile || input.listFiles.count) {done(@"Selecciona una entrada de archivo individual.");return;}
+    if (!file.length || input.kind!=MRInputKindVideoFile || input.listFiles.count) {done(BCTr(@"Selecciona una entrada de archivo individual."));return;}
     NSUInteger generation=++input.rangeGeneration;
     void (^apply)(NSString *,NSString *)=^(NSString *path,NSString *error){
-        if (![self.inputs containsObject:input] || generation!=input.rangeGeneration) {done(@"La entrada ha cambiado.");return;}
+        if (![self.inputs containsObject:input] || generation!=input.rangeGeneration) {done(BCTr(@"La entrada ha cambiado."));return;}
         if (!path) {done(error);return;}
         input.markIn=start;input.markOut=end;
         obs_data_t *s=dict_to_data(@{@"local_file":path});
@@ -2686,10 +2686,10 @@ static BCUndoManager *gUndo;
 // Si el último cambio aún no se ha anotado (pasó hace un instante), se anota antes de deshacer.
 - (BOOL)canUndo { [MREngine.shared commitPendingUndo]; return [super canUndo]; }
 - (void)undo { [MREngine.shared commitPendingUndo]; [super undo]; }
-- (NSString *)undoMenuItemTitle { return @"Deshacer"; }
-- (NSString *)redoMenuItemTitle { return @"Rehacer"; }
-- (NSString *)undoMenuTitleForUndoActionName:(NSString *)name { return @"Deshacer"; }
-- (NSString *)redoMenuTitleForUndoActionName:(NSString *)name { return @"Rehacer"; }
+- (NSString *)undoMenuItemTitle { return BCTr(@"Deshacer"); }
+- (NSString *)redoMenuItemTitle { return BCTr(@"Rehacer"); }
+- (NSString *)undoMenuTitleForUndoActionName:(NSString *)name { return BCTr(@"Deshacer"); }
+- (NSString *)redoMenuTitleForUndoActionName:(NSString *)name { return BCTr(@"Rehacer"); }
 @end
 
 #import <objc/runtime.h>

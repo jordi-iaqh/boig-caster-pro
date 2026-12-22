@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "PreviewGuides.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -35,7 +36,7 @@
 }
 - (NSMenu *)menuForEvent:(NSEvent *)event {
     NSMenu *menu=[NSMenu new];
-    for(NSString *title in @[@"Regla de los tercios",@"Áreas seguras · acción y títulos"]){
+    for(NSString *title in @[BCTr(@"Regla de los tercios"),BCTr(@"Áreas seguras · acción y títulos")]){
         NSMenuItem *item=[menu addItemWithTitle:title action:@selector(changeGuide:) keyEquivalent:@""];
         item.tag=menu.numberOfItems;item.target=self;item.state=(item.tag==1?_guides.thirds:_guides.safe);
     }

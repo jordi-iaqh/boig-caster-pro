@@ -169,10 +169,10 @@ static NSArray<NSArray<NSString *> *> *wrapWords(NSArray<NSString *> *words, NSI
 - (instancetype)init {
     if (!(self = [super init])) return nil;
     _style = [@{@"font":@"Helvetica Neue", @"size":@46, @"bold":@YES, @"fg":@"#FFFFFF", @"bg":@"#000000", @"bgAlpha":@.72, @"outline":@NO,
-                @"lines":@2, @"chars":@42, @"position":@0, @"margin":@.07, @"align":@0, @"upper":@NO, @"mic":@"", @"lang":@"es-ES", @"srtAuto":@YES} mutableCopy];
+                @"lines":@2, @"chars":@42, @"position":@0, @"margin":@.07, @"align":@0, @"upper":@NO, @"mic":@"", @"lang":(BCUsesEnglish()?@"en-US":@"es-ES"), @"srtAuto":@YES} mutableCopy];
     NSDictionary *saved = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:[BCCaptions.dir stringByAppendingPathComponent:@"ajustes.json"]] ?: NSData.data options:0 error:nil];
     if ([saved isKindOfClass:NSDictionary.class]) [_style addEntriesFromDictionary:saved];
-    _cues = [NSMutableArray array]; _words = @[]; _shown = @[]; _status = @"Apagados";
+    _cues = [NSMutableArray array]; _words = @[]; _shown = @[]; _status = BCTr(@"Apagados");
     _timer = [NSTimer timerWithTimeInterval:.5 repeats:YES block:^(NSTimer *t) { [self tick]; }];
     [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
     return self;
@@ -197,19 +197,19 @@ static NSArray<NSArray<NSString *> *> *wrapWords(NSArray<NSString *> *words, NSI
             _ear.onStatus = ^(NSString *s, BOOL ok) { BCCaptions *me = ws; if (!me) return; me->_status = s; me->_state.stringValue = s;
                 me->_state.textColor = ok ? NSColor.systemGreenColor : NSColor.systemOrangeColor; if (!ok) { me->_active = NO; [me refreshToggle]; } };
         }
-        _status = @"Preparando el reconocimiento…"; _state.stringValue = _status; _state.textColor = NSColor.secondaryLabelColor;
+        _status = BCTr(@"Preparando el reconocimiento…"); _state.stringValue = _status; _state.textColor = NSColor.secondaryLabelColor;
         [_ear startWithDevice:_style[@"mic"] locale:_style[@"lang"]];
         MRLog(@"Subtítulos en directo: activados (%@)", _style[@"lang"]);
     } else {
         [_ear finishThenStop];
         _words = @[]; _blockStart = 0; [self show:@[]];
-        _status = @"Apagados"; _state.stringValue = _status; _state.textColor = NSColor.secondaryLabelColor;
+        _status = BCTr(@"Apagados"); _state.stringValue = _status; _state.textColor = NSColor.secondaryLabelColor;
         MRLog(@"Subtítulos en directo: desactivados");
     }
     [self refreshToggle];
 }
 - (void)refreshToggle {
-    _toggle.title = _active ? @"■  Quitar subtítulos de Programa" : @"●  Poner subtítulos en Programa";
+    _toggle.title = _active ? BCTr(@"■  Quitar subtítulos de Programa") : BCTr(@"●  Poner subtítulos en Programa");
     _toggle.bezelColor = _active ? NSColor.systemRedColor : NSColor.systemGreenColor;
 }
 
@@ -297,7 +297,7 @@ static NSString *srtTime(double s) {
     return [out componentsJoinedByString:@"\n"];
 }
 - (NSString *)exportSRTTo:(NSString *)path {
-    if (!_cues.count) return @"Todavía no hay frases terminadas en esta sesión.";
+    if (!_cues.count) return BCTr(@"Todavía no hay frases terminadas en esta sesión.");
     NSTimeInterval from = [[_cues valueForKeyPath:@"@min.start"] doubleValue];
     NSError *err = nil;
     return [[self srtFrom:from to:DBL_MAX] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&err] ? nil : err.localizedDescription;
@@ -333,42 +333,42 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
     w.title = BCTr(@"Subtítulos en directo"); w.releasedWhenClosed = NO; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; [w center]; w.delegate = self;
     NSView *v = w.contentView;
     _toggle = [NSButton buttonWithTitle:@"" target:self action:@selector(toggleClicked:)]; _toggle.frame = NSMakeRect(16, 546, 300, 36); [v addSubview:_toggle];
-    _state = label(v, @"Apagados", NSMakeRect(330, 554, 414, 20));
+    _state = label(v, BCTr(@"Apagados"), NSMakeRect(330, 554, 414, 20));
     _preview = [[NSImageView alloc] initWithFrame:NSMakeRect(16, 330, 728, 205)]; _preview.imageScaling = NSImageScaleProportionallyUpOrDown;
     _preview.wantsLayer = YES; _preview.layer.backgroundColor = [NSColor colorWithWhite:.22 alpha:1].CGColor; _preview.layer.cornerRadius = 6; [v addSubview:_preview];
     CGFloat y = 290;
-    label(v, @"Micrófono", NSMakeRect(16, y + 4, 100, 18)); _mic = [self popup:v frame:NSMakeRect(110, y, 250, 26) items:@[@"El del sistema"]]; _mic.lastItem.representedObject = @"";
+    label(v, BCTr(@"Micrófono"), NSMakeRect(16, y + 4, 100, 18)); _mic = [self popup:v frame:NSMakeRect(110, y, 250, 26) items:@[BCTr(@"El del sistema")]]; _mic.lastItem.representedObject = @"";
     for (NSDictionary *d in [MREngine.shared availableDevicesForKind:MRInputKindAudio]) { [_mic addItemWithTitle:d[@"name"]]; _mic.lastItem.representedObject = d[@"id"]; }
-    label(v, @"Idioma", NSMakeRect(390, y + 4, 60, 18)); _lang = [self popup:v frame:NSMakeRect(450, y, 294, 26) items:@[]];
-    for (NSArray *l in @[@[@"es-ES",@"Español (España)"], @[@"es-MX",@"Español (México)"], @[@"es-US",@"Español (EE. UU.)"], @[@"es-CO",@"Español (Colombia)"],
-                         @[@"es-AR",@"Español (Argentina)"], @[@"en-US",@"Inglés (EE. UU.)"], @[@"en-GB",@"Inglés (Reino Unido)"], @[@"ca-ES",@"Catalán"], @[@"pt-BR",@"Portugués (Brasil)"]]) {
+    label(v, BCTr(@"Idioma"), NSMakeRect(390, y + 4, 60, 18)); _lang = [self popup:v frame:NSMakeRect(450, y, 294, 26) items:@[]];
+    for (NSArray *l in @[@[@"es-ES",BCTr(@"Español (España)")], @[@"es-MX",BCTr(@"Español (México)")], @[@"es-US",BCTr(@"Español (EE. UU.)")], @[@"es-CO",BCTr(@"Español (Colombia)")],
+                         @[@"es-AR",BCTr(@"Español (Argentina)")], @[@"en-US",BCTr(@"Inglés (EE. UU.)")], @[@"en-GB",BCTr(@"Inglés (Reino Unido)")], @[@"ca-ES",BCTr(@"Catalán")], @[@"pt-BR",BCTr(@"Portugués (Brasil)")]]) {
         [_lang addItemWithTitle:l[1]]; _lang.lastItem.representedObject = l[0];
     }
     y -= 38;
-    label(v, @"Líneas", NSMakeRect(16, y + 4, 100, 18)); _lines = [self popup:v frame:NSMakeRect(110, y, 120, 26) items:@[@"1 línea", @"2 líneas"]];
-    label(v, @"Caracteres por línea", NSMakeRect(250, y + 4, 140, 18)); _chars = [self slider:v frame:NSMakeRect(390, y + 2, 300, 22) min:20 max:64]; _charsL = label(v, @"", NSMakeRect(700, y + 4, 44, 18));
+    label(v, BCTr(@"Líneas"), NSMakeRect(16, y + 4, 100, 18)); _lines = [self popup:v frame:NSMakeRect(110, y, 120, 26) items:@[BCTr(@"1 línea"), BCTr(@"2 líneas")]];
+    label(v, BCTr(@"Caracteres por línea"), NSMakeRect(250, y + 4, 140, 18)); _chars = [self slider:v frame:NSMakeRect(390, y + 2, 300, 22) min:20 max:64]; _charsL = label(v, @"", NSMakeRect(700, y + 4, 44, 18));
     y -= 38;
-    label(v, @"Fuente", NSMakeRect(16, y + 4, 100, 18)); _font = [self popup:v frame:NSMakeRect(110, y, 220, 26) items:@[]];
+    label(v, (BCUsesEnglish()?@"Font":@"Fuente"), NSMakeRect(16, y + 4, 100, 18)); _font = [self popup:v frame:NSMakeRect(110, y, 220, 26) items:@[]];
     for (NSString *f in [NSFontManager.sharedFontManager.availableFontFamilies sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) [_font addItemWithTitle:f];
     _bold = [self check:v title:BCTr(@"Negrita") frame:NSMakeRect(345, y + 2, 90, 22)];
     _upper = [self check:v title:BCTr(@"MAYÚSCULAS") frame:NSMakeRect(440, y + 2, 140, 22)];
     _outline = [self check:v title:BCTr(@"Contorno") frame:NSMakeRect(590, y + 2, 120, 22)];
     y -= 38;
-    label(v, @"Tamaño", NSMakeRect(16, y + 4, 100, 18)); _size = [self slider:v frame:NSMakeRect(110, y + 2, 300, 22) min:24 max:96]; _sizeL = label(v, @"", NSMakeRect(420, y + 4, 40, 18));
-    label(v, @"Alineación", NSMakeRect(480, y + 4, 80, 18)); _align = [self popup:v frame:NSMakeRect(560, y, 184, 26) items:@[@"Centrada", @"A la izquierda"]];
+    label(v, BCTr(@"Tamaño"), NSMakeRect(16, y + 4, 100, 18)); _size = [self slider:v frame:NSMakeRect(110, y + 2, 300, 22) min:24 max:96]; _sizeL = label(v, @"", NSMakeRect(420, y + 4, 40, 18));
+    label(v, BCTr(@"Alineación"), NSMakeRect(480, y + 4, 80, 18)); _align = [self popup:v frame:NSMakeRect(560, y, 184, 26) items:@[BCTr(@"Centrada"), BCTr(@"A la izquierda")]];
     y -= 38;
-    label(v, @"Colores", NSMakeRect(16, y + 4, 100, 18));
+    label(v, BCTr(@"Colores"), NSMakeRect(16, y + 4, 100, 18));
     label(v, @"texto", NSMakeRect(110, y + 5, 40, 16)); _fg = [self well:v frame:NSMakeRect(150, y, 44, 24)];
     label(v, @"caja", NSMakeRect(214, y + 5, 36, 16)); _bg = [self well:v frame:NSMakeRect(250, y, 44, 24)];
-    label(v, @"opacidad de la caja", NSMakeRect(310, y + 4, 130, 18)); _bgAlpha = [self slider:v frame:NSMakeRect(440, y + 2, 140, 22) min:0 max:1];
+    label(v, BCTr(@"opacidad de la caja"), NSMakeRect(310, y + 4, 130, 18)); _bgAlpha = [self slider:v frame:NSMakeRect(440, y + 2, 140, 22) min:0 max:1];
     NSButton *brand = [NSButton buttonWithTitle:BCTr(@"Colores de mi marca") target:self action:@selector(brandColors:)]; brand.frame = NSMakeRect(588, y - 4, 160, 32); [v addSubview:brand];
     y -= 38;
-    label(v, @"Posición", NSMakeRect(16, y + 4, 100, 18)); _position = [self popup:v frame:NSMakeRect(110, y, 120, 26) items:@[@"Abajo", @"Arriba"]];
-    label(v, @"Separación del borde", NSMakeRect(250, y + 4, 140, 18)); _margin = [self slider:v frame:NSMakeRect(390, y + 2, 300, 22) min:.02 max:.3];
+    label(v, BCTr(@"Posición"), NSMakeRect(16, y + 4, 100, 18)); _position = [self popup:v frame:NSMakeRect(110, y, 120, 26) items:@[BCTr(@"Abajo"), BCTr(@"Arriba")]];
+    label(v, BCTr(@"Separación del borde"), NSMakeRect(250, y + 4, 140, 18)); _margin = [self slider:v frame:NSMakeRect(390, y + 2, 300, 22) min:.02 max:.3];
     y -= 42;
     _srtAuto = [self check:v title:BCTr(@"Guardar un .srt junto a cada grabación (mismo nombre)") frame:NSMakeRect(16, y + 2, 420, 22)];
     NSButton *b = [NSButton buttonWithTitle:BCTr(@"Guardar .srt de la sesión…") target:self action:@selector(exportClicked:)]; b.frame = NSMakeRect(500, y - 4, 248, 32); [v addSubview:b];
-    label(v, @"Se reconoce en este Mac. Lo que aparece queda grabado en Programa, en la grabación y en las emisiones. Tras unos segundos de silencio, el subtítulo se borra.",
+    label(v, BCTr(@"Se reconoce en este Mac. Lo que aparece queda grabado en Programa, en la grabación y en las emisiones. Tras unos segundos de silencio, el subtítulo se borra."),
           NSMakeRect(16, 12, 728, 34)).maximumNumberOfLines = 2;
     _panel = w;
 }
@@ -388,7 +388,7 @@ static NSTextField *label(NSView *v, NSString *t, NSRect r) { NSTextField *l = [
 - (void)refreshLabels {
     _sizeL.stringValue = [NSString stringWithFormat:@"%.0f", _size.doubleValue]; _charsL.stringValue = [NSString stringWithFormat:@"%.0f", _chars.doubleValue];
     // Vista previa sobre un fotograma gris, a escala 1080p.
-    NSArray *sample = [_style[@"lines"] integerValue] == 1 ? @[@"Así se verán tus subtítulos en directo"] : @[@"Así se verán tus subtítulos en directo,", @"con dos líneas como máximo"];
+    NSArray *sample = [_style[@"lines"] integerValue] == 1 ? @[BCTr(@"Así se verán tus subtítulos en directo")] : @[BCTr(@"Así se verán tus subtítulos en directo,"), BCTr(@"con dos líneas como máximo")];
     if ([_style[@"upper"] boolValue]) { NSMutableArray *u = [NSMutableArray array]; for (NSString *s in sample) [u addObject:s.uppercaseString]; sample = u; }
     int w, h, y; NSData *d = renderLines(sample, _style, 1, &w, &h, &y);
     NSImage *img = [NSImage imageWithSize:NSMakeSize(1920, 1080) flipped:YES drawingHandler:^BOOL(NSRect r) {

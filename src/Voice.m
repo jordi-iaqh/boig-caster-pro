@@ -29,11 +29,11 @@ static const int kOwnPort = 8188;
 - (void)changed { [NSNotificationCenter.defaultCenter postNotificationName:BCVoiceChanged object:self]; }
 
 - (NSString *)unavailableReason {
-    if ([BCAssistant productionIsLive]) return @"La voz se pausa mientras emites o grabas, para no restar potencia al directo.";
-    if (BCAIModels.shared.downloading) return @"La IA local se está descargando todavía.";
+    if ([BCAssistant productionIsLive]) return BCTr(@"La voz se pausa mientras emites o grabas, para no restar potencia al directo.");
+    if (BCAIModels.shared.downloading) return BCTr(@"La IA local se está descargando todavía.");
     if (_task.isRunning || (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort])) return nil;
-    if (!BCAIModels.whisperPath) return @"El modelo de voz no está instalado. Puedes descargarlo desde el menú Asistente ▸ IA local.";
-    if (![BCAIModels binary:@"whisper-server"]) return @"No se encuentra el motor whisper-server.";
+    if (!BCAIModels.whisperPath) return BCTr(@"El modelo de voz no está instalado. Puedes descargarlo desde el menú Asistente ▸ IA local.");
+    if (![BCAIModels binary:@"whisper-server"]) return BCTr(@"No se encuentra el motor whisper-server.");
     return nil;
 }
 
@@ -48,17 +48,17 @@ static NSData *wavFrom(NSData *pcm);
     AVAuthorizationStatus st = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
     if (st == AVAuthorizationStatusNotDetermined) {
         [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL ok) {
-            dispatch_async(dispatch_get_main_queue(), ^{ if (ok) [self startListening:started]; else started(@"Sin permiso para usar el micrófono."); });
+            dispatch_async(dispatch_get_main_queue(), ^{ if (ok) [self startListening:started]; else started(BCTr(@"Sin permiso para usar el micrófono.")); });
         }];
         return;
     }
-    if (st != AVAuthorizationStatusAuthorized) { started(@"Boig Caster no tiene permiso de micrófono (Ajustes del Sistema ▸ Privacidad ▸ Micrófono)."); return; }
+    if (st != AVAuthorizationStatusAuthorized) { started(BCTr(@"Boig Caster no tiene permiso de micrófono (Ajustes del Sistema ▸ Privacidad ▸ Micrófono).")); return; }
     // Calienta el servidor mientras se habla, así la transcripción es inmediata.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ NSString *e; [self readyPort:&e]; });
     _engine = [AVAudioEngine new];
     AVAudioInputNode *in = _engine.inputNode;
     AVAudioFormat *fmt = [in outputFormatForBus:0];
-    if (fmt.sampleRate <= 0 || fmt.channelCount == 0) { _engine = nil; started(@"No hay ningún micrófono disponible."); return; }
+    if (fmt.sampleRate <= 0 || fmt.channelCount == 0) { _engine = nil; started(BCTr(@"No hay ningún micrófono disponible.")); return; }
     _target = [[AVAudioFormat alloc] initWithCommonFormat:AVAudioPCMFormatInt16 sampleRate:16000 channels:1 interleaved:YES];
     _conv = [[AVAudioConverter alloc] initFromFormat:fmt toFormat:_target];
     _pcm = [NSMutableData data];
@@ -129,7 +129,7 @@ static NSData *wavFrom(NSData *pcm) {  // 16 kHz mono 16 bits
 - (void)stopAndTranscribe:(void (^)(NSString *, NSString *))done {
     if (!_listening) { done(nil, nil); return; }
     NSData *pcm = _pcm; _pcm = nil; BOOL heard = _heard; _session++; [self stopEngine];
-    if (pcm.length < 16000 || !heard) { [self changed]; done(nil, @"No te he oído: habla un poco más cerca del micrófono y vuelve a pulsar 🎙."); return; }   // < 0,5 s o silencio
+    if (pcm.length < 16000 || !heard) { [self changed]; done(nil, BCTr(@"No te he oído: habla un poco más cerca del micrófono y vuelve a pulsar 🎙.")); return; }   // < 0,5 s o silencio
     [self transcribeWAV:wavFrom(pcm) done:^(NSString *t, NSString *e) { done(t ? [BCVoice applyDictionary:t] : nil, e); }];
 }
 
@@ -171,9 +171,9 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
     return t;
 }
 + (NSString *)vocabularyPrompt {
-    NSMutableOrderedSet *w = [NSMutableOrderedSet orderedSetWithArray:@[@"Boig Caster", @"Boig Titler", @"entrada", @"previo", @"programa", @"overlay", @"MultiCorder", @"rótulo", @"cámara", @"LUT", @"bus A", @"Master"]];
+    NSMutableOrderedSet *w = [NSMutableOrderedSet orderedSetWithArray:@[@"Boig Caster", @"Boig Titler", BCTr(@"entrada"), @"previo", @"programa", @"overlay", @"MultiCorder", @"rótulo", @"cámara", @"LUT", @"bus A", @"Master"]];
     for (NSArray *rule in [self rules]) { NSString *x = rule.lastObject; if (x.length && x.length < 40) [w addObject:x]; }
-    [w removeObjectsInArray:@[@"Boig Caster", @"Boig Titler", @"entrada", @"previo", @"programa", @"overlay", @"MultiCorder", @"rótulo", @"cámara", @"LUT", @"bus A", @"Master"]];
+    [w removeObjectsInArray:@[@"Boig Caster", @"Boig Titler", BCTr(@"entrada"), @"previo", @"programa", @"overlay", @"MultiCorder", @"rótulo", @"cámara", @"LUT", @"bus A", @"Master"]];
     NSArray *all = w.array; if (all.count > 40) all = [all subarrayWithRange:NSMakeRange(0, 40)];
     // Una frase normal, no una lista: con una lista Whisper tiende a escribir palabras sueltas separadas por comas.
     NSString *base = @"Organízame la mesa de Boig Caster: pon la cámara 1 en previo y córtala a programa, saca el rótulo del Boig Titler por el overlay, activa el MultiCorder y manda el audio al Master.";
@@ -197,19 +197,19 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
         if (_task.isRunning && [self healthy:kOwnPort]) return kOwnPort;
         if (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort]) return kSharedPort;
         NSString *model = BCAIModels.whisperPath, *bin = [BCAIModels binary:@"whisper-server"];
-        if (!model || !bin) { *error = [self unavailableReason] ?: @"Voz no disponible."; return 0; }
+        if (!model || !bin) { *error = [self unavailableReason] ?: BCTr(@"Voz no disponible."); return 0; }
         if (!_task.isRunning) {
             NSTask *kill = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/pkill" arguments:@[@"-f", [NSString stringWithFormat:@"whisper-server.*--port %d", kOwnPort]]];
             [kill waitUntilExit];
-            NSTask *t = [BCAIModels launchServer:bin arguments:@[@"-m", model, @"--host", @"127.0.0.1", @"--port", @(kOwnPort).stringValue, @"-t", @"4", @"-l", @"es"]];
-            if (!t) { *error = @"No se pudo arrancar whisper-server."; return 0; }
+            NSTask *t = [BCAIModels launchServer:bin arguments:@[@"-m", model, @"--host", @"127.0.0.1", @"--port", @(kOwnPort).stringValue, @"-t", @"4", @"-l", (BCUsesEnglish()?@"en":@"es")]];
+            if (!t) { *error = BCTr(@"No se pudo arrancar whisper-server."); return 0; }
             _task = t;
         }
         for (int i = 0; i < 60 && _task.isRunning; i++) {   // hasta 30 s
             if ([self healthy:kOwnPort]) return kOwnPort;
             [NSThread sleepForTimeInterval:0.5];
         }
-        *error = @"El reconocimiento de voz no respondió a tiempo."; return 0;
+        *error = BCTr(@"El reconocimiento de voz no respondió a tiempo."); return 0;
     }
 }
 - (void)transcribeWAV:(NSData *)wav done:(void (^)(NSString *, NSString *))done {
@@ -231,9 +231,9 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
         void (^field)(NSString *, NSString *) = ^(NSString *k, NSString *v) {
             [body appendData:[[NSString stringWithFormat:@"--%@\r\nContent-Disposition: form-data; name=\"%@\"\r\n\r\n%@\r\n", boundary, k, v] dataUsingEncoding:NSUTF8StringEncoding]];
         };
-        field(@"response_format", @"json"); field(@"language", @"es"); field(@"temperature", @"0");
+        field(@"response_format", @"json"); field(@"language", BCUsesEnglish()?@"en":@"es"); field(@"temperature", @"0");
         // Vocabulario de la mesa: ayuda a Whisper con nombres propios del programa.
-        field(@"prompt", [BCVoice vocabularyPrompt]);
+        field(@"prompt", BCUsesEnglish()?@"Boig Caster Pro, Boig Titler, Boig Call, MultiCorder, Preview, Program, overlay, lower third, audio bus, LUT.":[BCVoice vocabularyPrompt]);
         [body appendData:[[NSString stringWithFormat:@"--%@\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voz.wav\"\r\nContent-Type: audio/wav\r\n\r\n", boundary] dataUsingEncoding:NSUTF8StringEncoding]];
         [body appendData:wav]; [body appendData:[[NSString stringWithFormat:@"\r\n--%@--\r\n", boundary] dataUsingEncoding:NSUTF8StringEncoding]];
         NSMutableURLRequest *r = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%d/inference", port]]];
@@ -242,11 +242,11 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
         [[NSURLSession.sharedSession dataTaskWithRequest:r completionHandler:^(NSData *d, NSURLResponse *resp, NSError *e) {
             NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
             NSString *text = [j isKindOfClass:NSDictionary.class] ? j[@"text"] : nil;
-            if (![text isKindOfClass:NSString.class]) { finish(nil, @"No se pudo transcribir la voz."); return; }
+            if (![text isKindOfClass:NSString.class]) { finish(nil, BCTr(@"No se pudo transcribir la voz.")); return; }
             text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
             // Whisper a veces «oye» frases típicas de subtítulos en el silencio.
             NSString *low = text.lowercaseString;
-            if (!text.length || [low containsString:@"subtítulos"] || [low containsString:@"amara.org"] || [low isEqual:@"gracias."] || [low containsString:@"gracias por ver"] || [low containsString:@"suscríbete"]) { finish(nil, @"No te he entendido. Prueba otra vez."); return; }
+            if (!text.length || [low containsString:@"subtítulos"] || [low containsString:@"amara.org"] || [low isEqual:@"gracias."] || [low containsString:@"gracias por ver"] || [low containsString:@"suscríbete"]) { finish(nil, BCTr(@"No te he entendido. Prueba otra vez.")); return; }
             finish(text, nil);
         }] resume];
     });
@@ -265,7 +265,7 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
 - (instancetype)initWithFrame:(NSRect)f {
     if (!(self = [super initWithFrame:f])) return nil;
     self.bezelStyle = NSBezelStyleRounded; self.title = @"";
-    self.image = [NSImage imageWithSystemSymbolName:@"mic.fill" accessibilityDescription:@"Hablar"];
+    self.image = [NSImage imageWithSystemSymbolName:@"mic.fill" accessibilityDescription:BCTr(@"Hablar")];
     self.toolTip = BCTr(@"Hablar: pulsa y di lo que quieres; al callar un momento se para sola y el texto queda en la caja para revisarlo (también ⌥⌘V con el asistente abierto)");
     self.target = self; self.action = @selector(pressed:);
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:BCVoiceChanged object:nil];
@@ -275,13 +275,13 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
 - (void)refresh {
     BCVoice *v = BCVoice.shared;
     self.contentTintColor = v.listening ? [NSColor colorWithRed:1 green:.25 blue:.25 alpha:.55 + .45 * MIN(1, v.level * 4)] : nil;
-    self.image = [NSImage imageWithSystemSymbolName:v.listening ? @"stop.circle.fill" : v.transcribing ? @"ellipsis.circle" : @"mic.fill" accessibilityDescription:@"Hablar"];
+    self.image = [NSImage imageWithSystemSymbolName:v.listening ? @"stop.circle.fill" : v.transcribing ? @"ellipsis.circle" : @"mic.fill" accessibilityDescription:BCTr(@"Hablar")];
     self.enabled = !v.transcribing;
 }
 - (void)pressed:(id)sender {
     BCVoice *v = BCVoice.shared;
     if (v.listening) {
-        if (self.onState) self.onState(@"Transcribiendo…");
+        if (self.onState) self.onState(BCTr(@"Transcribiendo…"));
         v.onPartial = nil;
         [v stopAndTranscribe:^(NSString *text, NSString *error) {
             if (self.onState) self.onState(nil);
@@ -293,7 +293,7 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
     __weak BCVoiceButton *ws = self;
     [v startListening:^(NSString *error) {
         if (error) { if (ws.onError) ws.onError(error); return; }
-        if (ws.onState) ws.onState(@"Escuchando… habla y calla un momento al terminar (o pulsa ■)");
+        if (ws.onState) ws.onState(BCTr(@"Escuchando… habla y calla un momento al terminar (o pulsa ■)"));
         v.onTimeLimit = ^{ [ws pressed:nil]; };
         v.onPartial = ^(NSString *t) { if (ws.onPartial) ws.onPartial(t); };
     }];

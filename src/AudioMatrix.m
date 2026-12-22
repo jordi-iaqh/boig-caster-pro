@@ -34,7 +34,7 @@
     NSArray *titles=@[@"Entrada",@"L → L",@"R → L",@"L → R",@"R → R",@"Master",@"Bus A",@"Bus B",@"Bus C",@"Bus D",@"Bus E",@"Auriculares"];
     for (NSInteger i=0;i<titles.count;i++) {
         NSTableColumn *col=[[NSTableColumn alloc] initWithIdentifier:[@(i) stringValue]];
-        col.title=titles[i];col.width=i?(i==11?84:64):230;col.minWidth=i?(i==11?78:54):145;
+        col.title=BCTr(titles[i]);col.width=i?(i==11?84:64):230;col.minWidth=i?(i==11?78:54):145;
         [_table addTableColumn:col];
     }
     _table.delegate=self;_table.dataSource=self;
@@ -54,7 +54,7 @@
     }
     if([state isEqual:_state]) return;
     _inputs=inputs.copy; _state=state.copy; [_table reloadData];
-    _note.stringValue=inputs.count?@"Las flechas conectan un canal de origen con un canal de salida. Dos canales en una salida se mezclan al 50 %.\nEl mapeo se aplica también a la ISO de esa entrada. Master, A–E y Auriculares eligen a qué mezclas va cada entrada.":@"Añade una cámara con audio, un micrófono, un vídeo o un invitado para asignar sus canales.";
+    _note.stringValue=inputs.count?BCTr(@"Las flechas conectan un canal de origen con un canal de salida. Dos canales en una salida se mezclan al 50 %.\nEl mapeo se aplica también a la ISO de esa entrada. Master, A–E y Auriculares eligen a qué mezclas va cada entrada."):BCTr(@"Añade una cámara con audio, un micrófono, un vídeo o un invitado para asignar sus canales.");
 }
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)table { return _inputs.count; }
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)col row:(NSInteger)row {

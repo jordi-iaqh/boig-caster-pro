@@ -31,7 +31,7 @@ static NSString *randomToken(NSUInteger bytes) {
 }
 + (instancetype)shared { static BCMCPRelay *s; static dispatch_once_t once; dispatch_once(&once, ^{ s = [self new]; }); return s; }
 
-- (NSString *)status { return _status ?: @"Desactivado"; }
+- (NSString *)status { return _status ?: BCTr(BCTr(@"Desactivado")); }
 - (BOOL)enabled { return [NSUserDefaults.standardUserDefaults boolForKey:@"BCRelayEnabled"] || NSProcessInfo.processInfo.environment[@"BC_RELAY_ENABLE"].length > 0; }   // la variable, solo para pruebas
 - (NSString *)file { return [MREngine.shared.supportDir stringByAppendingPathComponent:@"relay.json"]; }
 - (NSString *)relay {
@@ -122,7 +122,7 @@ static NSString *randomToken(NSUInteger bytes) {
 
 - (void)connect {
     [self loadSecrets];
-    if (!_link) { self.status = @"No se pudo crear el enlace."; return; }
+    if (!_link) { self.status = BCTr(@"No se pudo crear el enlace."); return; }
     [self closeSocket];
     NSInteger gen = ++_generation;
     NSString *base = [[self.relay stringByReplacingOccurrencesOfString:@"https://" withString:@"wss://"] stringByReplacingOccurrencesOfString:@"http://" withString:@"ws://"];
@@ -131,7 +131,7 @@ static NSString *randomToken(NSUInteger bytes) {
     if (!_session) _session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration delegate:self delegateQueue:NSOperationQueue.mainQueue];
     _ws = [_session webSocketTaskWithRequest:req];
     _ws.maximumMessageSize = 16 << 20;
-    self.status = @"Conectando…";
+    self.status = BCTr(@"Conectando…");
     [_ws resume];
     [self receive:_ws generation:gen];
 }
@@ -143,7 +143,7 @@ static NSString *randomToken(NSUInteger bytes) {
 - (void)stop {
     _generation++;
     [self closeSocket]; [self stopHelper];
-    self.status = @"Desactivado";
+    self.status = BCTr(@"Desactivado");
 }
 - (void)sendJSON:(NSDictionary *)obj {
     if (!_ws || !_open) return;
@@ -165,7 +165,7 @@ static NSString *randomToken(NSUInteger bytes) {
 }
 - (void)URLSession:(NSURLSession *)session webSocketTask:(NSURLSessionWebSocketTask *)task didOpenWithProtocol:(NSString *)protocol {
     if (task != _ws) return;
-    _open = YES; _attempt = 0; self.status = @"Conectado";
+    _open = YES; _attempt = 0; self.status = BCTr(@"Conectado");
     NSLog(@"[relay] conectado al puente");
     [self toHelper:@{@"jsonrpc":@"2.0", @"id":@"boig-tools", @"method":@"tools/list"}];   // el puente guarda la lista de herramientas
     __weak BCMCPRelay *weakSelf = self;
@@ -174,14 +174,14 @@ static NSString *randomToken(NSUInteger bytes) {
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
     if (task != _ws) return;
     NSHTTPURLResponse *r = (NSHTTPURLResponse *)task.response;
-    NSString *why = r.statusCode == 403 ? @"El puente rechazó la clave de esta mesa (usa «Nuevo enlace»)." : error.localizedDescription ?: @"Conexión cerrada";
+    NSString *why = r.statusCode == 403 ? BCTr(@"El puente rechazó la clave de esta mesa (usa «Nuevo enlace»).") : error.localizedDescription ?: BCTr(@"Conexión cerrada");
     [self dropped:why generation:_generation];
 }
 - (void)dropped:(NSString *)why generation:(NSInteger)gen {
     if (gen != _generation || !self.enabled) return;
     [self closeSocket];
     NSInteger wait = MIN(30, 2 << MIN(_attempt, 4)); _attempt++;
-    self.status = [NSString stringWithFormat:@"Sin conexión (%@). Reintento en %ld s…", why, (long)wait];
+    self.status = [NSString stringWithFormat:BCTr(@"Sin conexión (%@). Reintento en %ld s…"), why, (long)wait];
     NSLog(@"[relay] %@", self.status);
     __weak BCMCPRelay *weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -195,17 +195,13 @@ static NSString *randomToken(NSUInteger bytes) {
     BCMCPRelay *r = self.shared;
     NSAlert *al = [NSAlert new];
     al.messageText = BCTr(@"Conectar con ChatGPT");
-    NSString *state = r.enabled ? [NSString stringWithFormat:@"Estado: %@", r.status] : @"Estado: desactivado";
-    al.informativeText = [NSString stringWithFormat:@"%@\n\n"
-        @"ChatGPT podrá ver y manejar la mesa a través de un puente seguro en internet. Tu Mac no abre ningún puerto: es la app la que se conecta al puente.\n\n"
-        @"En ChatGPT (web): Ajustes → Apps y conectores → Ajustes avanzados → activa «Modo de desarrollador». Luego «Crear» conector: "
-        @"nombre «Boig Caster Pro», pega este enlace como «URL del servidor MCP» y elige autenticación «Sin autenticación».\n\n"
-        @"El enlace es secreto: quien lo tenga puede manejar tu mesa mientras la app esté abierta. Si se filtra, pulsa «Nuevo enlace».", state];
-    NSTextField *field = [NSTextField textFieldWithString:r.enabled ? (r.chatGPTURL ?: @"") : @"(Actívalo para ver el enlace)"];
+    NSString *state = r.enabled ? [NSString stringWithFormat:BCTr(@"Estado: %@"), r.status] : BCTr(@"Estado: desactivado");
+    al.informativeText = [NSString stringWithFormat:BCTr(@"%@\n\nChatGPT podrá ver y manejar la mesa a través de un puente seguro en internet. Tu Mac no abre ningún puerto: es la app la que se conecta al puente.\n\nEn ChatGPT (web): Ajustes → Apps y conectores → Ajustes avanzados → activa «Modo de desarrollador». Luego «Crear» conector: nombre «Boig Caster Pro», pega este enlace como «URL del servidor MCP» y elige autenticación «Sin autenticación».\n\nEl enlace es secreto: quien lo tenga puede manejar tu mesa mientras la app esté abierta. Si se filtra, pulsa «Nuevo enlace»."), state];
+    NSTextField *field = [NSTextField textFieldWithString:r.enabled ? (r.chatGPTURL ?: @"") : BCTr(@"(Actívalo para ver el enlace)")];
     field.editable = NO; field.selectable = YES; field.frame = NSMakeRect(0, 0, 460, 22); field.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
     al.accessoryView = field;
-    [al addButtonWithTitle:r.enabled ? @"Copiar enlace" : @"Activar y copiar enlace"];
-    [al addButtonWithTitle:r.enabled ? @"Desactivar" : @"Cerrar"];
+    [al addButtonWithTitle:r.enabled ? BCTr(@"Copiar enlace") : BCTr(@"Activar y copiar enlace")];
+    [al addButtonWithTitle:r.enabled ? BCTr(@"Desactivar") : BCTr(@"Cerrar")];
     if (r.enabled) [al addButtonWithTitle:BCTr(@"Nuevo enlace")];
     [al addButtonWithTitle:BCTr(@"Cerrar")];
     NSModalResponse res = [al runModal];

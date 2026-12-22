@@ -369,10 +369,10 @@ static WKWebViewConfiguration *baseConfig(void) {
 - (void)webViewDidClose:(WKWebView *)v { NSUInteger i = [_tabs indexOfObject:v]; if (i != NSNotFound) [self closeTab:(NSInteger)i]; }
 - (NSWindow *)dialogWindow { return _stage.window; }
 - (void)webView:(WKWebView *)v runJavaScriptAlertPanelWithMessage:(NSString *)m initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(void))h {
-    NSAlert *a = [NSAlert new]; a.messageText = v.title ?: @"Página web"; a.informativeText = m; [a runModal]; h();
+    NSAlert *a = [NSAlert new]; a.messageText = v.title ?: BCTr(@"Página web"); a.informativeText = m; [a runModal]; h();
 }
 - (void)webView:(WKWebView *)v runJavaScriptConfirmPanelWithMessage:(NSString *)m initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(BOOL))h {
-    NSAlert *a = [NSAlert new]; a.messageText = v.title ?: @"Página web"; a.informativeText = m; [a addButtonWithTitle:BCTr(@"Aceptar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
+    NSAlert *a = [NSAlert new]; a.messageText = v.title ?: BCTr(@"Página web"); a.informativeText = m; [a addButtonWithTitle:BCTr(@"Aceptar")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     h([a runModal] == NSAlertFirstButtonReturn);
 }
 - (void)webView:(WKWebView *)v runJavaScriptTextInputPanelWithPrompt:(NSString *)p defaultText:(NSString *)t initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(NSString *))h {

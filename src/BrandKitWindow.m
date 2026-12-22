@@ -34,7 +34,7 @@ static NSString *S(id v) { return [v isKindOfClass:NSString.class] ? v : @""; }
 - (BOOL)isFlipped { return YES; }
 - (void)setPath:(NSString *)path {
     _path = [path copy]; _img = path ? [[NSImage alloc] initWithContentsOfFile:path] : nil;
-    self.toolTip = path ? @"Clic para cambiarlo · clic derecho para quitarlo" : @"Arrastra aquí el logotipo (PNG, SVG, PDF, JPG) o haz clic para elegirlo";
+    self.toolTip = path ? BCTr(@"Clic para cambiarlo · clic derecho para quitarlo") : BCTr(@"Arrastra aquí el logotipo (PNG, SVG, PDF, JPG) o haz clic para elegirlo");
     self.needsDisplay = YES;
 }
 - (void)drawRect:(NSRect)dirty {
@@ -48,7 +48,7 @@ static NSString *S(id v) { return [v isKindOfClass:NSString.class] ? v : @""; }
         [_img drawInRect:NSMakeRect(NSMidX(inner) - s.width / 2, NSMidY(inner) - s.height / 2, s.width, s.height) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
     } else {
         NSDictionary *a = @{NSFontAttributeName:[NSFont systemFontOfSize:11], NSForegroundColorAttributeName:self.darkBackdrop ? [NSColor colorWithWhite:1 alpha:.45] : [NSColor colorWithWhite:0 alpha:.4]};
-        NSString *t = @"Arrastra o haz clic";
+        NSString *t = BCTr(@"Arrastra o haz clic");
         NSSize ts = [t sizeWithAttributes:a];
         [t drawAtPoint:NSMakePoint(NSMidX(box) - ts.width / 2, NSMidY(box) - ts.height / 2) withAttributes:a];
     }
@@ -74,7 +74,7 @@ static NSString *S(id v) { return [v isKindOfClass:NSString.class] ? v : @""; }
 - (void)mouseDown:(NSEvent *)e {
     NSOpenPanel *p = NSOpenPanel.openPanel;
     p.allowedContentTypes = @[UTTypeImage, UTTypePDF];
-    p.message = [NSString stringWithFormat:@"Elige el logotipo: %@", self.title];
+    p.message = [NSString stringWithFormat:BCTr(@"Elige el logotipo: %@"), self.title];
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r == NSModalResponseOK && self.onFile) self.onFile(p.URL.path);
     }];
@@ -164,14 +164,14 @@ static void drawImageFit(NSImage *img, NSRect r) {
     [primary setFill]; NSRectFill(NSMakeRect(0, sh - 18.5, sw * .18, 18.5));
     drawText(brand.uppercaseString, NSMakeRect(0, sh - 18.5, sw * .18, 18.5), fontNamed(hf, 8.5, YES), on(@"primary"), NSTextAlignmentCenter);
     NSMutableArray *tick = [NSMutableArray array]; for (NSString *key in @[@"web", @"social", @"hashtag"]) if ([S(k[@"info"][key]) length]) [tick addObject:k[@"info"][key]];
-    drawText(tick.count ? [tick componentsJoinedByString:@"   •   "] : @"Noticias que pasan por la franja inferior", NSMakeRect(sw * .2, sh - 18.5, sw * .78, 18.5), fontNamed(bf, 9, NO), on(@"background"), NSTextAlignmentLeft);
+    drawText(tick.count ? [tick componentsJoinedByString:@"   •   "] : BCTr(@"Noticias que pasan por la franja inferior"), NSMakeRect(sw * .2, sh - 18.5, sw * .78, 18.5), fontNamed(bf, 9, NO), on(@"background"), NSTextAlignmentLeft);
     [NSGraphicsContext restoreGraphicsState];
     y += sh + pad;
 
     // 2 · Paleta
-    drawText(@"PALETA", NSMakeRect(0, y, W, 14), [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSColor.secondaryLabelColor, NSTextAlignmentLeft); y += 20;
+    drawText(BCTr(@"PALETA"), NSMakeRect(0, y, W, 14), [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSColor.secondaryLabelColor, NSTextAlignmentLeft); y += 20;
     NSArray *keys = @[@"primary", @"secondary", @"accent", @"background", @"surface", @"text"];
-    NSArray *names = @[@"Primario", @"Secundario", @"Acento", @"Fondo", @"Superficie", @"Texto"];
+    NSArray *names = @[BCTr(@"Primario"), BCTr(@"Secundario"), BCTr(@"Acento"), BCTr(@"Fondo"), BCTr(@"Superficie"), BCTr(@"Texto")];
     CGFloat cw = (W - 5 * 8) / 6;
     for (NSUInteger i = 0; i < keys.count; i++) {
         NSRect r = NSMakeRect(i * (cw + 8), y, cw, 54);
@@ -184,14 +184,14 @@ static void drawImageFit(NSImage *img, NSRect r) {
     y += 84;
 
     // 3 · Tipografías
-    drawText(@"TIPOGRAFÍAS", NSMakeRect(0, y, W, 14), [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSColor.secondaryLabelColor, NSTextAlignmentLeft); y += 18;
+    drawText(BCTr(@"TIPOGRAFÍAS"), NSMakeRect(0, y, W, 14), [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSColor.secondaryLabelColor, NSTextAlignmentLeft); y += 18;
     drawText(@"Aa", NSMakeRect(0, y, 70, 56), fontNamed(hf, 44, YES), NSColor.labelColor, NSTextAlignmentLeft);
     drawText([NSString stringWithFormat:BCTr(@"Títulos · %@"), hf], NSMakeRect(76, y + 4, W - 76, 20), fontNamed(hf, 16, YES), NSColor.labelColor, NSTextAlignmentLeft);
     drawText(@"ABCDEFGHIJKLMNÑOPQRSTUVWXYZ 0123456789", NSMakeRect(76, y + 28, W - 76, 18), fontNamed(hf, 12, NO), NSColor.secondaryLabelColor, NSTextAlignmentLeft);
     y += 62;
     drawText(@"Aa", NSMakeRect(0, y, 70, 50), fontNamed(bf, 40, NO), NSColor.labelColor, NSTextAlignmentLeft);
-    drawText([NSString stringWithFormat:@"Texto · %@", bf], NSMakeRect(76, y + 2, W - 76, 20), fontNamed(bf, 15, NO), NSColor.labelColor, NSTextAlignmentLeft);
-    drawText(@"El texto de los rótulos, cargos, redes y noticias.", NSMakeRect(76, y + 26, W - 76, 18), fontNamed(bf, 12, NO), NSColor.secondaryLabelColor, NSTextAlignmentLeft);
+    drawText([NSString stringWithFormat:BCTr(@"Texto · %@"), bf], NSMakeRect(76, y + 2, W - 76, 20), fontNamed(bf, 15, NO), NSColor.labelColor, NSTextAlignmentLeft);
+    drawText(BCTr(@"El texto de los rótulos, cargos, redes y noticias."), NSMakeRect(76, y + 26, W - 76, 18), fontNamed(bf, 12, NO), NSColor.secondaryLabelColor, NSTextAlignmentLeft);
 }
 @end
 
@@ -269,9 +269,9 @@ static void drawImageFit(NSImage *img, NSRect r) {
     _list.style = NSTableViewStyleSourceList;
     ls.documentView = _list; [side addSubview:ls];
 
-    NSSegmentedControl *pm = [NSSegmentedControl segmentedControlWithImages:@[[NSImage imageWithSystemSymbolName:@"plus" accessibilityDescription:@"Nuevo kit"],
-                                                                              [NSImage imageWithSystemSymbolName:@"minus" accessibilityDescription:@"Borrar kit"],
-                                                                              [NSImage imageWithSystemSymbolName:@"plus.square.on.square" accessibilityDescription:@"Duplicar"]]
+    NSSegmentedControl *pm = [NSSegmentedControl segmentedControlWithImages:@[[NSImage imageWithSystemSymbolName:@"plus" accessibilityDescription:BCTr(@"Nuevo kit")],
+                                                                              [NSImage imageWithSystemSymbolName:@"minus" accessibilityDescription:BCTr(@"Borrar kit")],
+                                                                              [NSImage imageWithSystemSymbolName:@"plus.square.on.square" accessibilityDescription:BCTr(@"Duplicar")]]
                                                              trackingMode:NSSegmentSwitchTrackingMomentary target:self action:@selector(listButtons:)];
     pm.frame = NSMakeRect(14, 50, 120, 26); [pm setToolTip:BCTr(@"Nuevo kit") forSegment:0]; [pm setToolTip:BCTr(@"Mover a la Papelera") forSegment:1]; [pm setToolTip:BCTr(@"Duplicar") forSegment:2];
     [side addSubview:pm];
@@ -289,19 +289,19 @@ static void drawImageFit(NSImage *img, NSRect r) {
     fromSource.frame = NSMakeRect(-4, y - 6, fw + 8, 32);
     fromSource.toolTip = BCTr(@"Brand Book en PDF, captura, logotipo o la dirección de tu web o landing: saca colores, tipografías, logotipo y textos y crea un kit nuevo");
     [form addSubview:fromSource]; y += 40;
-    [self section:@"Identidad" subtitle:@"Lo que aparece en rótulos, cartelas y tickers." in:form y:&y width:fw];
-    _name = [self field:@"Nombre del kit" placeholder:@"Mi marca" in:form x:0 y:y w:half];
-    _brand = [self field:@"Marca o programa" placeholder:@"Nombre que se ve en pantalla" in:form x:half + 14 y:y w:half]; y += 50;
-    _slogan = [self field:@"Eslogan" placeholder:@"Una frase corta que os defina" in:form x:0 y:y w:fw]; y += 50;
-    _web = [self field:@"Web" placeholder:@"tuweb.com" in:form x:0 y:y w:(fw - 28) / 3];
-    _social = [self field:@"Redes" placeholder:@"@tucanal" in:form x:(fw - 28) / 3 + 14 y:y w:(fw - 28) / 3];
-    _hashtag = [self field:@"Hashtag" placeholder:@"#TuDirecto" in:form x:2 * ((fw - 28) / 3 + 14) y:y w:(fw - 28) / 3]; y += 62;
+    [self section:BCTr(@"Identidad") subtitle:BCTr(@"Lo que aparece en rótulos, cartelas y tickers.") in:form y:&y width:fw];
+    _name = [self field:BCTr(@"Nombre del kit") placeholder:BCTr(@"Mi marca") in:form x:0 y:y w:half];
+    _brand = [self field:BCTr(@"Marca o programa") placeholder:BCTr(@"Nombre que se ve en pantalla") in:form x:half + 14 y:y w:half]; y += 50;
+    _slogan = [self field:BCTr(@"Eslogan") placeholder:BCTr(@"Una frase corta que os defina") in:form x:0 y:y w:fw]; y += 50;
+    _web = [self field:@"Web" placeholder:BCTr(@"tuweb.com") in:form x:0 y:y w:(fw - 28) / 3];
+    _social = [self field:BCTr(@"Redes") placeholder:BCTr(@"@tucanal") in:form x:(fw - 28) / 3 + 14 y:y w:(fw - 28) / 3];
+    _hashtag = [self field:@"Hashtag" placeholder:BCTr(@"#TuDirecto") in:form x:2 * ((fw - 28) / 3 + 14) y:y w:(fw - 28) / 3]; y += 62;
 
-    [self section:@"Colores" subtitle:@"El texto sobre cada color se elige solo para que siempre se lea bien." in:form y:&y width:fw];
+    [self section:BCTr(@"Colores") subtitle:BCTr(@"El texto sobre cada color se elige solo para que siempre se lea bien.") in:form y:&y width:fw];
     _wells = [NSMutableDictionary dictionary]; _hex = [NSMutableDictionary dictionary];
     NSArray *ck = @[@"primary", @"secondary", @"accent", @"background", @"surface", @"text"];
-    NSArray *cn = @[@"Primario", @"Secundario", @"Acento", @"Fondo", @"Superficie (placas)", @"Texto"];
-    NSArray *cd = @[@"Placas y bloques principales", @"Degradados y apoyos", @"Filetes, directo y detalles", @"Pantallas completas y franjas", @"Placas claras secundarias", @"Texto sobre el fondo"];
+    NSArray *cn = @[BCTr(@"Primario"), BCTr(@"Secundario"), BCTr(@"Acento"), BCTr(@"Fondo"), BCTr(@"Superficie (placas)"), BCTr(@"Texto")];
+    NSArray *cd = @[BCTr(@"Placas y bloques principales"), BCTr(@"Degradados y apoyos"), BCTr(@"Filetes, directo y detalles"), BCTr(@"Pantallas completas y franjas"), BCTr(@"Placas claras secundarias"), BCTr(@"Texto sobre el fondo")];
     for (NSUInteger i = 0; i < ck.count; i++) {
         CGFloat cx = (i % 2) * (half + 14), cy = y + (i / 2) * 58;
         BCColorWell *well = [[BCColorWell alloc] initWithFrame:NSMakeRect(cx, cy, 46, 46)];
@@ -328,7 +328,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
     _review.textColor = NSColor.secondaryLabelColor; [form addSubview:_review];
     y += 96;
 
-    [self section:@"Tipografías" subtitle:@"Fuentes instaladas en este Mac. La de títulos va en nombres y titulares." in:form y:&y width:fw];
+    [self section:BCTr(@"Tipografías") subtitle:BCTr(@"Fuentes instaladas en este Mac. La de títulos va en nombres y titulares.") in:form y:&y width:fw];
     NSArray *families = [NSFontManager.sharedFontManager.availableFontFamilies sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
     families = [families filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"NOT (SELF BEGINSWITH '.')"]];
     NSTextField *hl = label(BCTr(@"Títulos"), 11, NO); hl.textColor = NSColor.secondaryLabelColor; hl.frame = NSMakeRect(0, y, half, 14); [form addSubview:hl];
@@ -338,10 +338,10 @@ static void drawImageFit(NSImage *img, NSRect r) {
     for (NSPopUpButton *p in @[_headFont, _bodyFont]) { [p addItemsWithTitles:families]; p.target = self; p.action = @selector(changed:); [form addSubview:p]; }
     y += 62;
 
-    [self section:@"Logotipos" subtitle:@"Arrastra los archivos. Si solo tienes uno, ponlo en «Principal»." in:form y:&y width:fw];
+    [self section:BCTr(@"Logotipos") subtitle:BCTr(@"Arrastra los archivos. Si solo tienes uno, ponlo en «Principal».") in:form y:&y width:fw];
     _logos = [NSMutableDictionary dictionary];
     NSArray *slots = @[@"main", @"light", @"dark", @"icon"];
-    NSArray *titles = @[@"Principal", @"Para fondos oscuros", @"Para fondos claros", @"Símbolo / icono"];
+    NSArray *titles = @[BCTr(@"Principal"), BCTr(@"Para fondos oscuros"), BCTr(@"Para fondos claros"), BCTr(@"Símbolo / icono")];
     CGFloat lw = (fw - 3 * 12) / 4;
     for (NSUInteger i = 0; i < slots.count; i++) {
         BCLogoWell *lv = [[BCLogoWell alloc] initWithFrame:NSMakeRect(i * (lw + 12), y, lw, 104)];
@@ -362,12 +362,12 @@ static void drawImageFit(NSImage *img, NSRect r) {
         y += 172;
     }
 
-    [self section:@"Estilo" subtitle:@"Cómo se ven y cómo se mueven los rótulos de marca." in:form y:&y width:fw];
+    [self section:BCTr(@"Estilo") subtitle:BCTr(@"Cómo se ven y cómo se mueven los rótulos de marca.") in:form y:&y width:fw];
     NSTextField *cl = label(BCTr(@"Esquinas"), 11, NO); cl.textColor = NSColor.secondaryLabelColor; cl.frame = NSMakeRect(0, y, 200, 14); [form addSubview:cl];
     NSTextField *ml = label(BCTr(@"Movimiento"), 11, NO); ml.textColor = NSColor.secondaryLabelColor; ml.frame = NSMakeRect(half + 14, y, 200, 14); [form addSubview:ml];
-    _corners = [NSSegmentedControl segmentedControlWithLabels:@[@"Rectas", @"Suaves", @"Redondas"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(changed:)];
+    _corners = [NSSegmentedControl segmentedControlWithLabels:@[BCTr(@"Rectas"), BCTr(@"Suaves"), BCTr(@"Redondas")] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(changed:)];
     _corners.frame = NSMakeRect(0, y + 16, half, 26); [form addSubview:_corners];
-    _motion = [NSSegmentedControl segmentedControlWithLabels:@[@"Suave", @"Enérgico"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(changed:)];
+    _motion = [NSSegmentedControl segmentedControlWithLabels:@[BCTr(@"Suave"), BCTr(@"Enérgico")] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(changed:)];
     _motion.frame = NSMakeRect(half + 14, y + 16, half, 26); [form addSubview:_motion];
     y += 54;
     _shadow = [NSButton checkboxWithTitle:BCTr(@"Sombras suaves bajo las placas") target:self action:@selector(changed:)];
@@ -424,14 +424,14 @@ static void drawImageFit(NSImage *img, NSRect r) {
     NSAlert *a = [NSAlert new];
     a.messageText = BCTr(@"Crear una marca a partir de…");
     a.informativeText = BCTr(@"Pega la dirección de tu web o landing, o elige un archivo: Brand Book en PDF, una captura de pantalla o tu logotipo. Saco colores, tipografías, logotipo y textos, y creo un kit nuevo que puedes retocar.");
-    NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 360, 24)]; f.placeholderString = @"tuempresa.com";
+    NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 360, 24)]; f.placeholderString = BCTr(@"tuempresa.com");
     a.accessoryView = f; a.window.initialFirstResponder = f;
     [a addButtonWithTitle:BCTr(@"Usar esta web")]; [a addButtonWithTitle:BCTr(@"Elegir archivo…")]; [a addButtonWithTitle:BCTr(@"Cancelar")];
     [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r == NSAlertFirstButtonReturn) {
             NSString *u = [f.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
             if (!u.length) { [self say:BCTr(@"Escribe la dirección de la web.")]; return; }
-            [self say:[NSString stringWithFormat:@"Leyendo %@…", u]];
+            [self say:[NSString stringWithFormat:BCTr(@"Leyendo %@…"), u]];
             [BCBrandExtract gatherFromURL:u completion:^(NSDictionary *info, NSString *err) { [self gathered:info error:err]; }];
         } else if (r == NSAlertSecondButtonReturn) {
             dispatch_async(dispatch_get_main_queue(), ^{ [self chooseSourceFile]; });
@@ -439,19 +439,19 @@ static void drawImageFit(NSImage *img, NSRect r) {
     }];
 }
 - (void)chooseSourceFile {
-    NSOpenPanel *p = NSOpenPanel.openPanel; p.message = @"Elige un Brand Book (PDF), una captura o tu logotipo";
+    NSOpenPanel *p = NSOpenPanel.openPanel; p.message = BCTr(@"Elige un Brand Book (PDF), una captura o tu logotipo");
     p.allowedContentTypes = @[UTTypePDF, UTTypeImage];
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r != NSModalResponseOK || !p.URL) return;
-        [self say:[NSString stringWithFormat:@"Leyendo «%@»…", p.URL.lastPathComponent]];
+        [self say:[NSString stringWithFormat:BCTr(@"Leyendo «%@»…"), p.URL.lastPathComponent]];
         [BCBrandExtract gatherFromFile:p.URL.path completion:^(NSDictionary *info, NSString *err) { [self gathered:info error:err]; }];
     }];
 }
 - (void)gathered:(NSDictionary *)info error:(NSString *)err {
-    if (!info) { [self say:err ?: @"No se pudo leer."]; return; }
-    [self say:[NSString stringWithFormat:BCTr(@"Leído: %@. La IA está montando el kit…"), info[@"source"] ?: @"la fuente"]];
+    if (!info) { [self say:err ?: BCTr(@"No se pudo leer.")]; return; }
+    [self say:[NSString stringWithFormat:BCTr(@"Leído: %@. La IA está montando el kit…"), info[@"source"] ?: BCTr(@"la fuente")]];
     [BCBrandExtract proposeKitFrom:info completion:^(NSDictionary *pr) {
-        NSString *brand = [pr[@"info"][@"brand"] length] ? pr[@"info"][@"brand"] : (info[@"title"] ?: @"Mi marca");
+        NSString *brand = [pr[@"info"][@"brand"] length] ? pr[@"info"][@"brand"] : (info[@"title"] ?: BCTr(@"Mi marca"));
         if (brand.length > 40) brand = [brand substringToIndex:40];
         NSMutableDictionary *k = [BCBrandKit newKitNamed:brand];
         for (NSString *key in @[@"colors", @"fonts", @"info", @"style"]) {
@@ -464,7 +464,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
         [BCBrandKit saveKit:k];
         if (!self->_kits.count) [BCBrandKit setActiveKitId:k[@"id"]];
         [self reloadKits:k[@"id"]];
-        [self say:[NSString stringWithFormat:@"✓ Kit «%@» creado desde %@. %@ Retócalo si quieres y pulsa «Usar esta marca».", brand, info[@"source"] ?: @"la fuente", pr[@"note"] ?: @""]];
+        [self say:[NSString stringWithFormat:BCTr(@"✓ Kit «%@» creado desde %@. %@ Retócalo si quieres y pulsa «Usar esta marca»."), brand, info[@"source"] ?: BCTr(@"la fuente"), pr[@"note"] ?: @""]];
     }];
 }
 
@@ -494,7 +494,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
     }
     NSTextField *n = label(k[@"name"], 13, YES); n.frame = NSMakeRect(46, 22, 150, 17); n.lineBreakMode = NSLineBreakByTruncatingTail; [v addSubview:n];
     BOOL active = [k[@"id"] isEqual:BCBrandKit.activeKitId];
-    NSTextField *s = label(active ? @"● Activa" : ([S(k[@"info"][@"brand"]) length] ? k[@"info"][@"brand"] : @" "), 11, NO);
+    NSTextField *s = label(active ? BCTr(@"● Activa") : ([S(k[@"info"][@"brand"]) length] ? k[@"info"][@"brand"] : @" "), 11, NO);
     s.textColor = active ? NSColor.systemGreenColor : NSColor.secondaryLabelColor; s.frame = NSMakeRect(46, 6, 150, 15); [v addSubview:s];
     return v;
 }
@@ -510,7 +510,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
 }
 - (void)newKit:(id)sender {
     if (![self resolveUnsaved]) return;
-    NSMutableDictionary *k = [BCBrandKit newKitNamed:_kits.count ? [NSString stringWithFormat:@"Marca %lu", (unsigned long)_kits.count + 1] : @"Mi marca"];
+    NSMutableDictionary *k = [BCBrandKit newKitNamed:_kits.count ? [NSString stringWithFormat:BCTr(@"Marca %lu"), (unsigned long)_kits.count + 1] : BCTr(@"Mi marca")];
     [BCBrandKit saveKit:k];
     if (!_kits.count) [BCBrandKit setActiveKitId:k[@"id"]];
     [self reloadKits:k[@"id"]];
@@ -559,7 +559,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
 }
 - (void)readForm {
     if (!_kit || _loading) return;
-    _kit[@"name"] = _name.stringValue.length ? _name.stringValue : @"Mi marca";
+    _kit[@"name"] = _name.stringValue.length ? _name.stringValue : BCTr(@"Mi marca");
     _kit[@"info"][@"brand"] = _brand.stringValue; _kit[@"info"][@"slogan"] = _slogan.stringValue;
     _kit[@"info"][@"web"] = _web.stringValue; _kit[@"info"][@"social"] = _social.stringValue; _kit[@"info"][@"hashtag"] = _hashtag.stringValue;
     for (NSString *key in _wells) _kit[@"colors"][key] = [BCBrandKit hexFromColor:_wells[key].color];
@@ -590,14 +590,14 @@ static void drawImageFit(NSImage *img, NSRect r) {
     [self refreshReview];
     BOOL active = _kit && [_kit[@"id"] isEqual:BCBrandKit.activeKitId];
     _activeBadge.hidden = !active;
-    _useButton.title = active ? @"✓ Es la marca activa" : @"Usar esta marca";
+    _useButton.title = active ? BCTr(@"✓ Es la marca activa") : BCTr(@"Usar esta marca");
     _useButton.enabled = _kit != nil && !active;
 }
 - (void)markDirty { _dirty = YES; [self updateSaveState]; }
 - (void)updateSaveState {
     _saveButton.enabled = _kit != nil && _dirty;
-    _saveButton.title = _dirty || !_kit ? @"Guardar cambios" : @"✓ Guardado";
-    _saveState.stringValue = !_kit ? @"" : _dirty ? @"● Cambios sin guardar" : (_saveState.toolTip ?: @"");
+    _saveButton.title = _dirty || !_kit ? BCTr(@"Guardar cambios") : BCTr(@"✓ Guardado");
+    _saveState.stringValue = !_kit ? @"" : _dirty ? BCTr(@"● Cambios sin guardar") : (_saveState.toolTip ?: @"");
     _saveState.textColor = _dirty ? NSColor.systemOrangeColor : NSColor.systemGreenColor;
     self.window.documentEdited = _dirty;
 }
@@ -608,7 +608,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
     if (![BCBrandKit saveKit:_kit]) { [self say:BCTr(@"No se pudo guardar el kit.")]; return; }
     _dirty = NO;
     NSDateFormatter *f = [NSDateFormatter new]; f.dateFormat = @"HH:mm";
-    _saveState.toolTip = [NSString stringWithFormat:@"✓ Guardado a las %@", [f stringFromDate:NSDate.date]];
+    _saveState.toolTip = [NSString stringWithFormat:BCTr(@"✓ Guardado a las %@"), [f stringFromDate:NSDate.date]];
     // Refresca la fila (nombre y colores) sin perder la selección.
     _kits = BCBrandKit.allKits;
     NSUInteger idx = NSNotFound; for (NSUInteger i = 0; i < _kits.count; i++) if ([_kits[i][@"id"] isEqual:_kit[@"id"]]) idx = i;
@@ -651,8 +651,8 @@ static void drawImageFit(NSImage *img, NSRect r) {
     [self refreshPreview]; [self markDirty];
     if (path && [slot isEqual:@"main"] && [[BCBrandKit kitColor:_kit key:@"primary"] isEqual:@"#2563EB"]) {
         [self say:BCTr(@"Logotipo puesto. Pulsa «Sacar los colores del logotipo» para crear la paleta a partir de él, y luego «Guardar cambios».")];
-    } else if ([slot isEqual:@"background"]) [self say:path ? @"Imagen de fondo puesta. Pulsa «Guardar cambios»." : @"Imagen de fondo quitada."];
-    else [self say:path ? @"Logotipo puesto. Pulsa «Guardar cambios»." : @"Logotipo quitado."];
+    } else if ([slot isEqual:@"background"]) [self say:path ? BCTr(@"Imagen de fondo puesta. Pulsa «Guardar cambios».") : BCTr(@"Imagen de fondo quitada.")];
+    else [self say:path ? BCTr(@"Logotipo puesto. Pulsa «Guardar cambios».") : BCTr(@"Logotipo quitado.")];
 }
 - (void)colorsFromLogo:(id)sender {
     NSString *p = [BCBrandKit logoPath:_kit slot:@"main" fallback:YES];
@@ -693,7 +693,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
         [t appendAttributedString:[[NSAttributedString alloc] initWithString:[r[@"text"] stringByAppendingString:@"\n"] attributes:@{NSForegroundColorAttributeName:NSColor.secondaryLabelColor, NSFontAttributeName:[NSFont systemFontOfSize:11]}]];
     }
     _review.attributedStringValue = t;
-    _harmonyButton.title = _beforeHarmony ? @"↩︎ Volver a mis colores" : @"🪄 Mejorar combinación";
+    _harmonyButton.title = _beforeHarmony ? BCTr(@"↩︎ Volver a mis colores") : BCTr(@"🪄 Mejorar combinación");
 }
 - (void)setColors:(NSDictionary *)colors {
     for (NSString *key in colors) {
@@ -756,7 +756,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
     [self flushSave]; [self readForm]; [BCBrandKit saveKit:_kit];
     [BCBrandKit setActiveKitId:_kit[@"id"]];
     [_list reloadData]; [self reloadKits:_kit[@"id"]];
-    [self say:[NSString stringWithFormat:@"«%@» es ahora la marca activa: la usan «Aplicar mi marca», el estilo de composición «Marca» y la IA.", _kit[@"name"]]];
+    [self say:[NSString stringWithFormat:BCTr(@"«%@» es ahora la marca activa: la usan «Aplicar mi marca», el estilo de composición «Marca» y la IA."), _kit[@"name"]]];
 }
 - (void)makeTemplates:(id)sender {
     if (!_kit) return;
@@ -770,7 +770,7 @@ static void drawImageFit(NSImage *img, NSRect r) {
         [self say:[NSString stringWithFormat:BCTr(@"✓ %lu diseños de marca creados. Stingers: %lu de %lu…"), (unsigned long)n, (unsigned long)done, (unsigned long)total]];
     } completion:^(NSArray *stingers) {
         self->_templatesButton.enabled = YES;
-        [self say:[NSString stringWithFormat:@"✓ %lu diseños en Boig Titler (sección «Marca») y %lu stingers con tu marca: elígelos en el editor de transiciones (Stinger → De tu marca).",
+        [self say:[NSString stringWithFormat:BCTr(@"✓ %lu diseños en Boig Titler (sección «Marca») y %lu stingers con tu marca: elígelos en el editor de transiciones (Stinger → De tu marca)."),
                    (unsigned long)n, (unsigned long)stingers.count]];
     }];
     [BCTitleDesigner.shared showGallerySection:@"Marca"];
@@ -786,13 +786,13 @@ static void drawImageFit(NSImage *img, NSRect r) {
 - (void)importKit:(id)sender {
     NSOpenPanel *p = NSOpenPanel.openPanel;
     p.allowedContentTypes = @[[UTType typeWithFilenameExtension:@"bcbrand"] ?: UTTypeJSON, UTTypeJSON];
-    p.message = @"Elige un kit de marca (.bcbrand)";
+    p.message = BCTr(@"Elige un kit de marca (.bcbrand)");
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r != NSModalResponseOK) return;
         NSString *err = nil; NSDictionary *k = [BCBrandKit importFromPath:p.URL.path error:&err];
         if (!k) { [self say:err]; return; }
         [self reloadKits:k[@"id"]];
-        [self say:[NSString stringWithFormat:@"Kit «%@» importado.", k[@"name"]]];
+        [self say:[NSString stringWithFormat:BCTr(@"Kit «%@» importado."), k[@"name"]]];
     }];
 }
 - (void)exportKit:(id)sender {
@@ -800,11 +800,11 @@ static void drawImageFit(NSImage *img, NSRect r) {
     [self flushSave]; [self readForm];
     NSSavePanel *p = NSSavePanel.savePanel;
     p.nameFieldStringValue = [[_kit[@"name"] stringByReplacingOccurrencesOfString:@"/" withString:@"-"] stringByAppendingPathExtension:@"bcbrand"];
-    p.message = @"Un solo archivo con colores, tipografías, logotipos y datos. Ábrelo en otro Mac con «Importar…».";
+    p.message = BCTr(@"Un solo archivo con colores, tipografías, logotipos y datos. Ábrelo en otro Mac con «Importar…».");
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r != NSModalResponseOK) return;
         NSString *err = nil;
-        if ([BCBrandKit exportKit:self->_kit toPath:p.URL.path error:&err]) [self say:[NSString stringWithFormat:@"Exportado: %@", p.URL.lastPathComponent]];
+        if ([BCBrandKit exportKit:self->_kit toPath:p.URL.path error:&err]) [self say:[NSString stringWithFormat:BCTr(@"Exportado: %@"), p.URL.lastPathComponent]];
         else [self say:err];
     }];
 }

@@ -6,9 +6,9 @@ NSString *const BCAIModelsChanged = @"BCAIModelsChanged";
 
 // Ficheros oficiales (Hugging Face). Tamaños exactos para comprobar la descarga.
 static NSArray<NSDictionary *> *modelFiles(void) {
-    return @[@{@"file": @"llm.gguf", @"name": @"Asistente (Qwen3 4B Instruct)", @"bytes": @2497281120LL,
+    return @[@{@"file": @"llm.gguf", @"name": BCTr(@"Asistente (Qwen3 4B Instruct)"), @"bytes": @2497281120LL,
                @"url": @"https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"},
-             @{@"file": @"whisper.bin", @"name": @"Voz (Whisper large-v3-turbo)", @"bytes": @874188075LL,
+             @{@"file": @"whisper.bin", @"name": BCTr(@"Voz (Whisper large-v3-turbo)"), @"bytes": @874188075LL,
                @"url": @"https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin"}];
 }
 static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB", b / 1e9] stringByReplacingOccurrencesOfString:@"." withString:@","]; }
@@ -79,7 +79,7 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
 - (void)startDownload {
     if (_downloading) return;
     NSArray *missing = [self missing];
-    if (!missing.count) { _status = @"Los modelos ya están instalados."; [self changed]; return; }
+    if (!missing.count) { _status = BCTr(@"Los modelos ya están instalados."); [self changed]; return; }
     NSString *dir = BCAIModels.ownDirectory;
     [NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
     long long need = 0, partial = 0;
@@ -89,7 +89,7 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
     }
     NSNumber *free = [[NSURL fileURLWithPath:dir] resourceValuesForKeys:@[NSURLVolumeAvailableCapacityForImportantUsageKey] error:nil][NSURLVolumeAvailableCapacityForImportantUsageKey];
     if (free && free.longLongValue < need - partial + 1000000000LL) {
-        _status = [NSString stringWithFormat:@"No hay espacio suficiente: hacen falta %@ libres y hay %@.", gb(need - partial + 1000000000LL), gb(free.longLongValue)];
+        _status = [NSString stringWithFormat:BCTr(@"No hay espacio suficiente: hacen falta %@ libres y hay %@."), gb(need - partial + 1000000000LL), gb(free.longLongValue)];
         [self changed]; return;
     }
     _queue = [missing mutableCopy]; _allBytes = need; _doneBefore = 0; _downloading = YES; _progress = 0;
@@ -105,7 +105,7 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
 - (void)next {
     if (!_queue.count) {
         _downloading = NO; _current = nil; _progress = 1;
-        _status = @"✓ IA local instalada. Ya puedes usar el asistente y las órdenes por voz.";
+        _status = BCTr(@"✓ IA local instalada. Ya puedes usar el asistente y las órdenes por voz.");
         [self changed]; return;
     }
     _current = _queue.firstObject; [_queue removeObjectAtIndex:0];
@@ -116,13 +116,13 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
     NSMutableURLRequest *r = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:_current[@"url"]]];
     if (_have > 0) [r setValue:[NSString stringWithFormat:@"bytes=%lld-", _have] forHTTPHeaderField:@"Range"];
     _task = [_session dataTaskWithRequest:r]; [_task resume];
-    _status = [NSString stringWithFormat:@"Descargando %@…", _current[@"name"]];
+    _status = [NSString stringWithFormat:BCTr(@"Descargando %@…"), _current[@"name"]];
     [self changed];
 }
 - (void)cancelDownload {
     if (!_downloading) return;
     [_task cancel]; _task = nil; [_out closeFile]; _out = nil; _downloading = NO; _queue = nil; _current = nil;
-    _status = @"Descarga en pausa. Al volver a pulsar Descargar continúa donde se quedó.";
+    _status = BCTr(@"Descarga en pausa. Al volver a pulsar Descargar continúa donde se quedó.");
     [self changed];
 }
 - (void)URLSession:(NSURLSession *)s dataTask:(NSURLSessionDataTask *)t didReceiveResponse:(NSURLResponse *)resp completionHandler:(void (^)(NSURLSessionResponseDisposition))done {
@@ -146,8 +146,8 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
     double rate = (done - _bytes0) / MAX(0.5, now - _t0);
     dispatch_async(dispatch_get_main_queue(), ^{
         self->_progress = all ? (double)done / all : 0;
-        NSString *eta = rate > 1e5 ? [NSString stringWithFormat:@" · quedan unos %.0f min", ceil((all - done) / rate / 60)] : @"";
-        self->_status = [NSString stringWithFormat:@"Descargando %@ · %@ de %@%@", name, gb(done), gb(all), eta];
+        NSString *eta = rate > 1e5 ? [NSString stringWithFormat:BCTr(@" · quedan unos %.0f min"), ceil((all - done) / rate / 60)] : @"";
+        self->_status = [NSString stringWithFormat:BCTr(@"Descargando %@ · %@ de %@%@"), name, gb(done), gb(all), eta];
         [self changed];
     });
 }
@@ -161,7 +161,7 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
         NSString *final = [BCAIModels.ownDirectory stringByAppendingPathComponent:f[@"file"]], *part = [final stringByAppendingString:@".part"];
         if (have != [f[@"bytes"] longLongValue]) {
             if (have > [f[@"bytes"] longLongValue]) [NSFileManager.defaultManager removeItemAtPath:part error:nil];
-            [self fail:@"El archivo descargado no tiene el tamaño esperado. Pulsa Descargar para reintentar."]; return;
+            [self fail:BCTr(@"El archivo descargado no tiene el tamaño esperado. Pulsa Descargar para reintentar.")]; return;
         }
         [NSFileManager.defaultManager removeItemAtPath:final error:nil];
         [NSFileManager.defaultManager moveItemAtPath:part toPath:final error:nil];
@@ -183,11 +183,8 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
     NSAlert *a = [NSAlert new];
     a.messageText = BCTr(@"¿Quieres instalar el asistente de IA local?");
     a.informativeText = [NSString stringWithFormat:
-        @"Es opcional. Boig Caster funciona igual sin él: puedes usar a mano todos los rótulos y gráficos.\n\n"
-        @"Con la IA local puedes pedir cambios con tus palabras o con la voz: retocar rótulos, ordenar y nombrar entradas, revisar la configuración o explicar cualquier función.\n\n"
-        @"· Funciona en este Mac, sin internet y sin enviar nada fuera.\n· Se pausa sola mientras emites o grabas.\n· Descarga: %@ (una sola vez). Se puede pausar y continuar.\n\n"
-        @"Si ahora dices que no, puedes instalarla cuando quieras desde el menú Asistente ▸ IA local.", gb(need)];
-    [a addButtonWithTitle:[NSString stringWithFormat:@"Descargar la IA (%@)", gb(need)]];
+        BCTr(@"Es opcional. Boig Caster funciona igual sin él: puedes usar a mano todos los rótulos y gráficos.\n\nCon la IA local puedes pedir cambios con tus palabras o con la voz: retocar rótulos, ordenar y nombrar entradas, revisar la configuración o explicar cualquier función.\n\n· Funciona en este Mac, sin internet y sin enviar nada fuera.\n· Se pausa sola mientras emites o grabas.\n· Descarga: %@ (una sola vez). Se puede pausar y continuar.\n\nSi ahora dices que no, puedes instalarla cuando quieras desde el menú Asistente ▸ IA local."), gb(need)];
+    [a addButtonWithTitle:[NSString stringWithFormat:BCTr(@"Descargar la IA (%@)"), gb(need)]];
     [a addButtonWithTitle:BCTr(@"Ahora no")];
     [a beginSheetModalForWindow:window completionHandler:^(NSModalResponse r) {
         if (r == NSAlertFirstButtonReturn) { [self startDownload]; [self showWindow]; }
@@ -224,15 +221,15 @@ static NSTextField *label(NSString *s, CGFloat size, BOOL bold) {
     NSArray *files = modelFiles();
     for (int i = 0; i < 2; i++) {
         NSString *p = [BCAIModels pathFor:files[i][@"file"]];
-        NSString *where = !p ? [NSString stringWithFormat:@"no instalado (%@)", gb([files[i][@"bytes"] longLongValue])]
-                        : [p hasPrefix:BCAIModels.ownDirectory] ? @"✓ instalado en Boig Caster" : @"✓ disponible (compartido con JB Dictado)";
+        NSString *where = !p ? [NSString stringWithFormat:BCTr(@"no instalado (%@)"), gb([files[i][@"bytes"] longLongValue])]
+                        : [p hasPrefix:BCAIModels.ownDirectory] ? BCTr(@"✓ instalado en Boig Caster") : BCTr(@"✓ disponible (compartido con JB Dictado)");
         _rows[i].stringValue = [NSString stringWithFormat:@"%@: %@", files[i][@"name"], where];
         _rows[i].textColor = p ? NSColor.systemGreenColor : NSColor.labelColor;
     }
     BOOL missing = [self missing].count > 0;
     NSMutableString *info = [NSMutableString stringWithString:_status ?: @""];
-    if (![BCAIModels binary:@"llama-server"]) [info appendString:@"\nFalta el motor llama-server dentro de la app."];
-    _info.stringValue = info.length ? info : (missing ? @"Pulsa Descargar para instalar lo que falta. Puedes pausar y continuar cuando quieras." : @"Todo listo.");
+    if (![BCAIModels binary:@"llama-server"]) [info appendString:BCTr(@"\nFalta el motor llama-server dentro de la app.")];
+    _info.stringValue = info.length ? info : (missing ? BCTr(@"Pulsa Descargar para instalar lo que falta. Puedes pausar y continuar cuando quieras.") : BCTr(@"Todo listo."));
     // Lo ya descargado (también a medias) cuenta para la barra.
     long long all = 0, have = 0; BOOL own = NO, partial = NO;
     for (NSDictionary *f in files) {
@@ -243,7 +240,7 @@ static NSTextField *label(NSString *s, CGFloat size, BOOL bold) {
         if (![BCAIModels pathFor:f[@"file"]]) { all += [f[@"bytes"] longLongValue]; have += part; }
     }
     _bar.doubleValue = _downloading ? _progress : (missing ? (all ? (double)have / all : 0) : 1); _bar.hidden = !_downloading && missing && !partial;
-    _go.title = _downloading ? @"Pausar la descarga" : missing ? (partial ? @"Continuar la descarga" : @"Descargar") : @"Cerrar";
+    _go.title = _downloading ? BCTr(@"Pausar la descarga") : missing ? (partial ? BCTr(@"Continuar la descarga") : BCTr(@"Descargar")) : BCTr(@"Cerrar");
     _remove.enabled = own && !_downloading;
 }
 - (void)goPressed:(id)sender {
@@ -264,7 +261,7 @@ static NSTextField *label(NSString *s, CGFloat size, BOOL bold) {
             [NSFileManager.defaultManager removeItemAtPath:p error:nil];
             [NSFileManager.defaultManager removeItemAtPath:[p stringByAppendingString:@".part"] error:nil];
         }
-        self->_status = @"Modelos eliminados."; [self changed];
+        self->_status = BCTr(@"Modelos eliminados."); [self changed];
     }];
 }
 @end

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "PresetMedia.h"
 
 @implementation BCPresetMedia
@@ -56,12 +57,12 @@ static NSError *issue(NSString *text) {
         NSString *original=path.stringByResolvingSymlinksInPath;
         if(references[original]) return references[original];
         BOOL dir=NO;
-        if(![fm fileExistsAtPath:original isDirectory:&dir] || dir) { copyError=issue([@"No se pudo incluir el archivo " stringByAppendingString:path.lastPathComponent]); return nil; }
+        if(![fm fileExistsAtPath:original isDirectory:&dir] || dir) { copyError=issue([BCTr(@"No se pudo incluir el archivo ") stringByAppendingString:path.lastPathComponent]); return nil; }
         NSString *name=[NSString stringWithFormat:@"%04lu-%@",(unsigned long)references.count+1,path.lastPathComponent];
         if(![fm copyItemAtURL:[NSURL fileURLWithPath:original] toURL:[media URLByAppendingPathComponent:name] error:&copyError]) return nil;
         return references[original]=[@"Medios" stringByAppendingPathComponent:name];
     });
-    if(!mapped) { if(error) *error=copyError ?: issue(@"No se pudo interpretar el preset."); return NO; }
+    if(!mapped) { if(error) *error=copyError ?: issue(BCTr(@"No se pudo interpretar el preset.")); return NO; }
     NSMutableDictionary *portable=[mapped mutableCopy]; portable[@"portableMedia"]=@1;
     NSData *data=[NSJSONSerialization dataWithJSONObject:portable options:NSJSONWritingPrettyPrinted error:error];
     return data && [data writeToURL:file options:NSDataWritingAtomic error:error] && [fm moveItemAtURL:staging toURL:destination error:error];

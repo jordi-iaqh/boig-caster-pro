@@ -168,7 +168,7 @@ static NSColor *mix(NSColor *c, NSColor *with, CGFloat f) { return [c blendedCol
 // Nombres cortos para los botones de plano del set.
 static NSString *shotLabel(NSString *name)
 {
-    NSDictionary *short_=@{@"Close Up":@"Corto",@"Medium Shot":@"Medio",@"Full":@"General",@"Wide":@"Abierto",@"Left":@"Izq.",@"Right":@"Der."};
+    NSDictionary *short_=@{@"Close Up":BCTr(@"Corto"),@"Medium Shot":BCTr(@"Medio"),@"Full":BCTr(@"General"),@"Wide":BCTr(@"Abierto"),@"Left":BCTr(@"Izq."),@"Right":BCTr(@"Der.")};
     return short_[name] ?: (name.length>8?[[name substringToIndex:7] stringByAppendingString:@"…"]:name);
 }
 
@@ -259,7 +259,7 @@ static void showRemaining(NSTextField *label, MRMediaTime time)
     self.layer.borderWidth = 1;
     self.layer.borderColor = [NSColor colorWithWhite:1 alpha:.1].CGColor;
     NSMutableArray *names = [NSMutableArray array], *values = [NSMutableArray array];
-    for (NSString *n in @[@"TRANSCURRIDO", @"RESTANTE", @"DURACIÓN"]) {
+    for (NSString *n in @[BCTr(@"TRANSCURRIDO"), BCTr(@"RESTANTE"), BCTr(@"DURACIÓN")]) {
         NSTextField *name = mkLabel(n, 9, RGB(150, 158, 172));
         name.font = [NSFont systemFontOfSize:9 weight:NSFontWeightSemibold];
         NSTextField *value = mkLabel(@"--:--", 14, NSColor.whiteColor);
@@ -354,7 +354,7 @@ static CGFloat vuX(float db, CGFloat w) { return w * (MAX(-60.f, MIN(0.f, db)) +
     self.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:.45].CGColor;
     self.layer.borderColor = (state ?: [NSColor colorWithWhite:1 alpha:.12]).CGColor;
     CGFloat W = self.bounds.size.width;
-    NSString *title = self.live && self.recording ? @"● EN DIRECTO · REC" : self.live ? @"● EN DIRECTO" : self.recording ? @"● GRABANDO" : @"MASTER";
+    NSString *title = self.live && self.recording ? BCTr(@"● EN DIRECTO · REC") : self.live ? BCTr(@"● EN DIRECTO") : self.recording ? BCTr(@"● GRABANDO") : @"MASTER";
     NSDictionary *a = @{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightBold],
                         NSForegroundColorAttributeName: on ? state : RGB(121, 222, 215)};
     [title drawAtPoint:NSMakePoint(7, 4) withAttributes:a];
@@ -591,7 +591,7 @@ static uint32_t gVisibleBuses = 7;
     __weak MRTile *ws = self;
     _closeBtn = [MRButton title:@"✕" handler:^(MRButton *b) {
         NSAlert *a = [NSAlert new];
-        a.messageText = [NSString stringWithFormat:@"¿Quitar la entrada %ld «%@»?", (long)ws.input.number, ws.input.title];
+        a.messageText = [NSString stringWithFormat:BCTr(@"¿Quitar la entrada %ld «%@»?"), (long)ws.input.number, ws.input.title];
         [a addButtonWithTitle:BCTr(@"Quitar")];
         [a addButtonWithTitle:BCTr(@"Cancelar")];
         if ([a runModal] == NSAlertFirstButtonReturn) {
@@ -662,17 +662,17 @@ static uint32_t gVisibleBuses = 7;
             b.fontSize=9; b.onColour=mrGreen; b.toolTip=tip; [btns addObject:b]; [self addSubview:b]; return b;
         };
         if([mode isEqual:BCGraphicCountdown]){
-            mk(BCTr(@"Iniciar"),@"toggle",@"Iniciar o pausar la cuenta atrás");
-            mk(BCTr(@"Reiniciar"),@"reset",@"Volver a la duración inicial");
+            mk(BCTr(@"Iniciar"),@"toggle",BCTr(@"Iniciar o pausar la cuenta atrás"));
+            mk(BCTr(@"Reiniciar"),@"reset",BCTr(@"Volver a la duración inicial"));
         } else if([mode isEqual:BCGraphicLower]){
             if([gfx[@"rows"] integerValue]>0){
-                mk(@"◀",@"prev",@"Fila anterior del CSV");
-                mk(BCTr(@"Entrada"),@"replay",@"Repetir la animación de entrada");
-                mk(@"▶",@"next",@"Fila siguiente del CSV");
-            } else mk(BCTr(@"Repetir entrada"),@"replay",@"Repetir la animación de entrada");
+                mk(@"◀",@"prev",BCTr(@"Fila anterior del CSV"));
+                mk((BCUsesEnglish()?@"Replay In":@"Entrada"),@"replay",BCTr(@"Repetir la animación de entrada"));
+                mk(@"▶",@"next",BCTr(@"Fila siguiente del CSV"));
+            } else mk(BCTr(@"Repetir entrada"),@"replay",BCTr(@"Repetir la animación de entrada"));
         } else {
-            mk(BCTr(@"Entrada"),@"replay",@"Repetir la animación de entrada");
-            if([mode isEqual:BCGraphicTicker]) mk(BCTr(@"Recargar CSV"),@"reload",@"Volver a leer el archivo de datos");
+            mk((BCUsesEnglish()?@"Replay In":@"Entrada"),@"replay",BCTr(@"Repetir la animación de entrada"));
+            if([mode isEqual:BCGraphicTicker]) mk(BCTr(@"Recargar CSV"),@"reload",BCTr(@"Volver a leer el archivo de datos"));
         }
         _gfxBtns=btns;
     }
@@ -687,8 +687,8 @@ static uint32_t gVisibleBuses = 7;
             }];
             b.fontSize=9; b.onColour=mrGreen; b.toolTip=tip; [btns addObject:b]; [self addSubview:b]; return b;
         };
-        mk(BCTr(@"Invitación"),@"invite",@"Copiar el enlace para el invitado");
-        mk(BCTr(@"Dirección"),@"director",@"Copiar el enlace de control de la sala (dirección)");
+        mk(BCTr(@"Invitación"),@"invite",BCTr(@"Copiar el enlace para el invitado"));
+        mk(BCTr(@"Dirección"),@"director",BCTr(@"Copiar el enlace de control de la sala (dirección)"));
         MRButton *open=[MRButton title:BCTr(@"Abrir sala") handler:^(MRButton *bb){
             NSString *link=BCCallLinks(ws.input.settingsSnapshot)[@"director"]; NSURL *u=link.length?[NSURL URLWithString:link]:nil;
             if(u)[NSWorkspace.sharedWorkspace openURL:u]; else NSBeep();
@@ -698,7 +698,7 @@ static uint32_t gVisibleBuses = 7;
             MREngine *e=[MREngine shared]; NSString *url=BCCallLinks(ws.input.settingsSnapshot)[@"screen"];
             if(!url.length){NSBeep();return;}
             for(MRInput *i in e.inputs) if([i.settingsSnapshot[@"mesaScreenURL"] isEqual:url]){[e setPreview:i];return;} // ya existe: a previo
-            MRInput *added=[e addInputKind:MRInputKindBrowser title:[ws.input.title stringByAppendingString:@" · Pantalla"]
+            MRInput *added=[e addInputKind:MRInputKindBrowser title:[ws.input.title stringByAppendingString:BCTr(@" · Pantalla")]
                 settings:@{@"url":url,@"mesaScreenURL":url,@"mesaVideoCall":@YES,@"mesaScreen":@YES,@"mesaReturnFeed":@NO,@"width":@1920,@"height":@1080}];
             if(added){[ws.owner rebuildInputs];[e setPreview:added];} else NSBeep();
         }];
@@ -712,8 +712,8 @@ static uint32_t gVisibleBuses = 7;
             MRButton *b=[MRButton title:t handler:^(MRButton *bb){ MREngine *e=MREngine.shared; if(d==-100)[e slideGo:0 input:ws.input]; else [e slideStep:d input:ws.input]; }];
             b.fontSize=10; b.toolTip=tip; [btns addObject:b]; [self addSubview:b]; return b;
         };
-        mk(@"⏮",-100,@"Primera diapositiva");
-        mk(@"◀",-1,@"Diapositiva anterior (Re Pág)");
+        mk(@"⏮",-100,BCTr(@"Primera diapositiva"));
+        mk(@"◀",-1,BCTr(@"Diapositiva anterior (Re Pág)"));
         MRButton *count=[MRButton title:@"1/1" handler:^(MRButton *bb){
             NSArray *slides=BCSlidePaths(ws.input.settingsSnapshot); NSMenu *m=[NSMenu new];
             for(NSUInteger k=0;k<slides.count;k++){
@@ -724,7 +724,7 @@ static uint32_t gVisibleBuses = 7;
             [m popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSHeight(bb.bounds)+2) inView:bb];
         }];
         count.fontSize=10; count.toolTip=BCTr(@"Elegir diapositiva"); [btns addObject:count]; [self addSubview:count]; _slideCounter=count;
-        mk(@"▶",1,@"Diapositiva siguiente (Av Pág)");
+        mk(@"▶",1,BCTr(@"Diapositiva siguiente (Av Pág)"));
         _callBtns=btns;
     }
     _isoBtn = [MRButton title:@"●" handler:^(MRButton *b) {
@@ -852,7 +852,7 @@ static uint32_t gVisibleBuses = 7;
     if (inp.kind == MRInputKindVideoFile) {
         enum obs_media_state state=obs_source_media_get_state(inp.source);
         self.stopBtn.on=state==OBS_MEDIA_STATE_STOPPED;
-        NSString *transport=state==OBS_MEDIA_STATE_PLAYING?@"Pausa":@"Reproducir";
+        NSString *transport=state==OBS_MEDIA_STATE_PLAYING?BCTr(@"Pausa"):BCTr(@"Reproducir");
         if(![self.playBtn.title isEqual:transport]){self.playBtn.title=transport;self.playBtn.needsDisplay=YES;}
         self.loopBtn.on = [e isLoop:inp];
         MRMediaTime time = [e mediaTimeForInput:inp];
@@ -862,7 +862,7 @@ static uint32_t gVisibleBuses = 7;
     NSDictionary *gfx=self.gfxBtns.count?BCGraphicState(inp.source):nil;
     if([gfx[@"mode"] isEqual:BCGraphicCountdown]){
         MRButton *b=self.gfxBtns.firstObject; BOOL run=[gfx[@"running"] boolValue];
-        NSString *t=run?@"Pausa":@"Iniciar"; b.on=run;
+        NSString *t=run?BCTr(@"Pausa"):BCTr(@"Iniciar"); b.on=run;
         if(![b.title isEqual:t]){b.title=t;b.needsDisplay=YES;}
         long left=(long)ceil([gfx[@"remaining"] doubleValue]);
         self.timeLabel.hidden=NO; self.timeLabel.stringValue=[NSString stringWithFormat:@"%02ld:%02ld",left/60,left%60];
@@ -964,11 +964,11 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
                 [ws.input setBus:bus on:![ws.input onBus:bus]]; [[MREngine shared] updateMixersFor:ws.input];
                 if(bus>2) [NSNotificationCenter.defaultCenter postNotificationName:@"BCAudioBusesChanged" object:nil];
             }];
-            b.toolTip=bus?[NSString stringWithFormat:@"Enviar al Bus %@ (pista %lu)",letters[bus],(unsigned long)bus+1]:@"Enviar al Master (programa, grabación, emisión)";
+            b.toolTip=bus?[NSString stringWithFormat:BCTr(@"Enviar al Bus %@ (pista %lu)"),letters[bus],(unsigned long)bus+1]:BCTr(@"Enviar al Master (programa, grabación, emisión)");
             [buses addObject:b];
         }
         _busBtns=buses;
-        _hpBtn=[MRButton title:@"Aur." handler:^(MRButton *b){ ws.input.monitorWhenIdle=!ws.input.monitorWhenIdle; [MREngine.shared refreshMonitoring]; }];
+        _hpBtn=[MRButton title:BCTr(@"Aur.") handler:^(MRButton *b){ ws.input.monitorWhenIdle=!ws.input.monitorWhenIdle; [MREngine.shared refreshMonitoring]; }];
         _hpBtn.toolTip=BCTr(@"Escuchar esta entrada en Auriculares (sin Solo). El volumen propio de auriculares está en ⚙.");
         _soloBtn=[MRButton title:BCTr(@"Solo") handler:^(MRButton *b){[MREngine.shared toggleSolo:ws.input additive:NO];}];
         _soloBtn.rightHandler=^(MRButton *b,NSEvent *ev){[MREngine.shared toggleSolo:ws.input additive:YES];};
@@ -995,8 +995,8 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
     _muteBtn=[MRButton title:@"M" handler:^(MRButton *b){ MREngine *e=MREngine.shared; [e setBus:bus muted:![e isBusMuted:bus]]; }];
     _soloBtn=[MRButton title:@"AFL" handler:^(MRButton *b){ [MREngine.shared toggleBusSolo:bus additive:NO]; }];
     _soloBtn.rightHandler=^(MRButton *b,NSEvent *ev){ [MREngine.shared toggleBusSolo:bus additive:YES]; };
-    _hpBtn=[MRButton title:@"AUR" handler:^(MRButton *b){ [MREngine.shared toggleBusHeadphones:bus]; }];
-    _muteBtn.toolTip=bus?@"Silenciar este bus (las entradas conservan sus envíos)":@"Silenciar el Master: deja de sonar en emisión, grabación y salida del Master";
+    _hpBtn=[MRButton title:BCTr(@"AUR") handler:^(MRButton *b){ [MREngine.shared toggleBusHeadphones:bus]; }];
+    _muteBtn.toolTip=bus?BCTr(@"Silenciar este bus (las entradas conservan sus envíos)"):BCTr(@"Silenciar el Master: deja de sonar en emisión, grabación y salida del Master");
     _soloBtn.toolTip=BCTr(@"AFL: escuchar solo esta mezcla en auriculares. Clic derecho para sumarla a otras escuchas.");
     _hpBtn.toolTip=BCTr(@"Escuchar esta mezcla en auriculares junto con lo demás");
     _muteBtn.onColour=mrRed; _soloBtn.onColour=mrOrange; _hpBtn.onColour=mrBlue;
@@ -1087,7 +1087,7 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
         float db=mul_to_db(e.headphonesVolume);
         if(fabs(self.fader.doubleValue-db)>.05 && !self.fader.highlighted) self.fader.doubleValue=db;
         self.reading.stringValue=db<=-60?@"−∞ dB":[NSString stringWithFormat:@"%.1f dB",db];
-        NSString *tip=[NSString stringWithFormat:@"Auriculares · %@",MREngine.generalSettings[@"monitorName"] ?: @"Salida predeterminada del Mac"];
+        NSString *tip=[NSString stringWithFormat:BCTr(@"Auriculares · %@"),MREngine.generalSettings[@"monitorName"] ?: BCTr(@"Salida predeterminada del Mac")];
         if(![self.name.toolTip isEqual:tip]) self.name.toolTip=tip;
         return;
     }
@@ -1095,7 +1095,7 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
         self.meter.l=[e busPeak:self.outputBus right:NO];
         self.meter.r=[e busPeak:self.outputBus right:YES];
         NSString *dev=[BCBusOutputs.shared deviceNameForBus:self.outputBus], *err=[BCBusOutputs.shared errorForBus:self.outputBus];
-        NSString *tip=err ?: dev ? [@"Sale por " stringByAppendingString:dev] : @"Sin salida física. Elige un dispositivo en Configuración → Salidas de audio.";
+        NSString *tip=err ?: dev ? [BCTr(@"Sale por ") stringByAppendingString:dev] : BCTr(@"Sin salida física. Elige un dispositivo en Configuración → Salidas de audio.");
         if(![self.name.toolTip isEqual:tip]) self.name.toolTip=tip;
         if(self.muteBtn){ self.muteBtn.on=[e isBusMuted:self.outputBus]; self.soloBtn.on=[e busSoloActive:self.outputBus]; self.hpBtn.on=[e busInHeadphones:self.outputBus]; }
     } else {
@@ -1134,7 +1134,7 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
     _muteBtn=[MRButton title:@"M" handler:^(MRButton *b){ MREngine *e=MREngine.shared; [e setBus:bus muted:![e isBusMuted:bus]]; }];
     _soloBtn=[MRButton title:@"AFL" handler:^(MRButton *b){ [MREngine.shared toggleBusSolo:bus additive:NO]; }];
     _soloBtn.rightHandler=^(MRButton *b,NSEvent *ev){ [MREngine.shared toggleBusSolo:bus additive:YES]; };
-    _hpBtn=[MRButton title:@"AUR" handler:^(MRButton *b){ [MREngine.shared toggleBusHeadphones:bus]; }];
+    _hpBtn=[MRButton title:BCTr(@"AUR") handler:^(MRButton *b){ [MREngine.shared toggleBusHeadphones:bus]; }];
     _muteBtn.toolTip=BCTr(@"Silenciar este bus (las entradas conservan sus envíos)");
     _soloBtn.toolTip=BCTr(@"AFL: escuchar solo este bus en auriculares. Clic derecho para sumarlo a otras escuchas.");
     _hpBtn.toolTip=BCTr(@"Escuchar este bus en auriculares junto con lo demás");
@@ -1160,7 +1160,7 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
     float db=MAX(_meter.l,_meter.r); _reading.stringValue=muted?@"mute":db<=-60?@"−∞":[NSString stringWithFormat:@"%.0f",db];
     _muteBtn.on=muted; _soloBtn.on=[e busSoloActive:_bus]; _hpBtn.on=[e busInHeadphones:_bus];
     NSString *dev=[BCBusOutputs.shared deviceNameForBus:_bus], *err=[BCBusOutputs.shared errorForBus:_bus];
-    NSString *tip=err ?: dev ? [@"Sale por " stringByAppendingString:dev] : @"Sin salida física. Elige un dispositivo en Configuración → Salidas de audio.";
+    NSString *tip=err ?: dev ? [BCTr(@"Sale por ") stringByAppendingString:dev] : BCTr(@"Sin salida física. Elige un dispositivo en Configuración → Salidas de audio.");
     if(![_name.toolTip isEqual:tip]) _name.toolTip=tip;
 }
 - (void)drawRect:(NSRect)dirty
@@ -1248,7 +1248,7 @@ static float mul_to_db(float m) { return m <= 0.001f ? -60 : 20.0f * log10f(m); 
     for(NSInteger n=0;n<_views.count;n++) {
         MRInput *source=n==0?engine.programInput:n==1?engine.previewInput:n-2<engine.inputs.count?engine.inputs[n-2]:nil;
         if(n>=2) _views[n].input=source;
-        NSString *name=n==0?@"Programa":n==1?@"Preview":source?[@(source.number) stringValue]:@"";
+        NSString *name=n==0?BCTr(@"Programa"):n==1?@"Preview":source?[@(source.number) stringValue]:@"";
         NSString *title=source?[NSString stringWithFormat:@"%@   %@",name,source.title]:name;
         if(![_labels[n].stringValue isEqual:title]) _labels[n].stringValue=title;
     }
@@ -1348,6 +1348,9 @@ BOOL BCQuitConfirmed = NO;   // cierre ya confirmado (o pedido por la propia app
     }
     [self buildUI];
     [self buildMenu]; BCThemeMenu(NSApp.mainMenu);
+#if defined(BC_PANEL_TEST) && !defined(BC_RELEASE)
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"--selftest-panels"]) return self;
+#endif
     _recovery=[[BCRecovery alloc] initWithEngine:MREngine.shared];
     [self restoreAutosave];
     _timer = [NSTimer scheduledTimerWithTimeInterval:1.0 / MAX(1,[MREngine.generalSettings[@"uiHz"] intValue]) target:self selector:@selector(tick) userInfo:nil repeats:YES];
@@ -1422,12 +1425,12 @@ static NSDictionary *videoBootKeys(NSDictionary *o) {
     _askedVideo=now;
     MREngine *e=MREngine.shared; BOOL busy=e.recording || e.streaming || e.multicorderActive, drawing=NO;
     for(MRInput *i in e.inputs) if([BCWhiteboard hasDrawing:i]) drawing=YES;
-    NSString *what=[now[@"height"] isEqual:_bootVideo[@"height"]] ? @"Los ajustes de vídeo" : [NSString stringWithFormat:@"El formato %@p",now[@"height"]];
+    NSString *what=[now[@"height"] isEqual:_bootVideo[@"height"]] ? BCTr(@"Los ajustes de vídeo") : [NSString stringWithFormat:BCTr(@"El formato %@p"),now[@"height"]];
     NSAlert *a=[NSAlert new];
-    a.messageText=busy?[what stringByAppendingString:@" se aplicará al reiniciar"]:@"Reiniciar la mesa para aplicar el cambio";
-    a.informativeText=busy?@"Hay una grabación o emisión en curso: la mesa no se reinicia sola. Cuando termines, cierra y vuelve a abrir Boig Caster Pro.":
-        [NSString stringWithFormat:@"%@ necesita volver a abrir la mesa para que Programa, capas, rótulos y salidas se rehagan a la nueva resolución. La sesión se guarda y se vuelve a abrir tal cual.%@",what,
-         drawing?@"\n\nOjo: el dibujo de la pizarra no se guarda y se perderá.":@""];
+    a.messageText=busy?[what stringByAppendingString:BCTr(@" se aplicará al reiniciar")]:BCTr(@"Reiniciar la mesa para aplicar el cambio");
+    a.informativeText=busy?BCTr(@"Hay una grabación o emisión en curso: la mesa no se reinicia sola. Cuando termines, cierra y vuelve a abrir Boig Caster Pro."):
+        [NSString stringWithFormat:BCTr(@"%@ necesita volver a abrir la mesa para que Programa, capas, rótulos y salidas se rehagan a la nueva resolución. La sesión se guarda y se vuelve a abrir tal cual.%@"),what,
+         drawing?BCTr(@"\n\nOjo: el dibujo de la pizarra no se guarda y se perderá."):@""];
     if(busy){ [a addButtonWithTitle:BCTr(@"Entendido")]; [a beginSheetModalForWindow:self.window completionHandler:nil]; return; }
     [a addButtonWithTitle:BCTr(@"Reiniciar ahora")]; [a addButtonWithTitle:BCTr(@"Más tarde")];
     [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r){ if(r==NSAlertFirstButtonReturn) [self relaunch]; }];
@@ -1563,7 +1566,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         if ([slot isEqual:@"FTB"]) { _ftbBtn = button; button.onColour = mrRed; }
         else [_transButtons addObject:button];
         MRButton *arrow = [MRButton title:@"▾" handler:^(MRButton *sender) { [ws configureTransition:slot anchor:sender]; }];
-        arrow.toolTip = [@"Configurar " stringByAppendingString:slot];
+        arrow.toolTip = [BCTr(@"Configurar ") stringByAppendingString:slot];
         [_configButtons addObject:arrow];
         [_transCol addSubview:arrow];
     }
@@ -1805,10 +1808,10 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     mixW = (_mixWindow || audioHidden)?0:MAX(mixW,190);
     CGFloat gridW=W-mixW-18; CGFloat barW=MIN(476,gridW*.62);
     _workspaceTabs.selectedSegment=_listsSelected?1:0;_workspaceTabs.frame=NSMakeRect(6,by,300,26);
-    _floatList.title=_listWindow?@"Acoplar listas ↙":@"Separar listas ↗";_floatList.frame=NSMakeRect(315,by+2,112,22);
+    _floatList.title=_listWindow?BCTr(@"Acoplar listas ↙"):BCTr(@"Separar listas ↗");_floatList.frame=NSMakeRect(315,by+2,112,22);
     _floatList.needsDisplay=YES;
     _matrixButton.frame=NSMakeRect(_mixWindow?W-111:audioHidden?W-180:W-188,by+2,83,22);
-    _audioToggle.hidden=_mixWindow!=nil; _audioToggle.title=audioHidden?@"Audio ◂":@"Ocultar ▸";
+    _audioToggle.hidden=_mixWindow!=nil; _audioToggle.title=audioHidden?@"Audio ◂":BCTr(@"Ocultar ▸");
     _audioToggle.frame=audioHidden?NSMakeRect(W-92,by+2,86,22):NSMakeRect(W-272,by+2,80,22); _audioToggle.needsDisplay=YES;
     _mixScroll.hidden=audioHidden;
     _mixTitle.hidden=_mixWindow!=nil || audioHidden || mixW<330;_floatMix.hidden=_mixWindow!=nil || audioHidden;
@@ -1848,7 +1851,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         window=[[NSWindow alloc] initWithContentRect:rect styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable|NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
         window.releasedWhenClosed=NO;window.delegate=self;window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];window.opaque=YES;window.backgroundColor=RGB(9,10,12);
         window.titlebarAppearsTransparent=YES;window.contentView=[[BCCarbonView alloc] initWithFrame:rect];
-        window.title=audio?@"Boig Caster Pro · Mezclador de audio":@"Boig Caster Pro · Listas de reproducción";
+        window.title=audio?BCTr(@"Boig Caster Pro · Mezclador de audio"):BCTr(@"Boig Caster Pro · Listas de reproducción");
         window.minSize=NSMakeSize(audio?245:400,220);[window center];
         NSString *name=audio?@"BoigMixerPanel":@"BoigPlaylistPanel";[window setFrameUsingName:name];window.frameAutosaveName=name;
         BOOL visible=NO;for(NSScreen *screen in NSScreen.screens)if(NSIntersectsRect(screen.visibleFrame,NSMakeRect(NSMidX(window.frame)-30,NSMaxY(window.frame)-20,60,15)))visible=YES;
@@ -1894,7 +1897,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
 }
 - (void)otherCategory:(NSPopUpButton *)sender {
     if(sender.indexOfSelectedItem<=0) { _categories.selectedSegment=0; [self categoryChanged:_categories]; return; }
-    _categories.selectedSegment=-1; _groupFilter=sender.titleOfSelectedItem; [self layoutGrid];
+    _categories.selectedSegment=-1; _groupFilter=sender.selectedItem.representedObject; [self layoutGrid];
 }
 - (void)refreshCategoryMenu {
     NSString *previous=_groupFilter; [_moreCategories removeAllItems]; [_moreCategories addItemWithTitle:BCTr(@"Categorías ▾")];
@@ -1903,9 +1906,9 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         NSString *name=[i categoryName];
         if(![BCInputCategoryKeys() containsObject:name]) [more addObject:name];
     }
-    [_moreCategories addItemsWithTitles:more.array];
+    for (NSString *name in more) { NSMenuItem *item = [_moreCategories.menu addItemWithTitle:[name isEqual:@"Otros"] ? BCTr(name) : name action:nil keyEquivalent:@""]; item.representedObject=name; }
     if(_categories.selectedSegment<0) {
-        if([more containsObject:previous]) [_moreCategories selectItemWithTitle:previous];
+        if([more containsObject:previous]) [_moreCategories selectItemAtIndex:1+[more indexOfObject:previous]];
         else { _groupFilter=@"Todas"; _categories.selectedSegment=0; }
     }
 }
@@ -1980,7 +1983,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     }
     [_mix addSubview:_busRack];
     MRStrip *hp=[[MRStrip alloc] initWithInput:nil];hp.headphones=YES;
-    hp.name.stringValue=@"Auric.";hp.name.toolTip=BCTr(@"Auriculares");hp.name.textColor=mrOrange;
+    hp.name.stringValue=BCTr(@"Auric.");hp.name.toolTip=BCTr(@"Auriculares");hp.name.textColor=mrOrange;
     [_mix addSubview:hp];[_strips addObject:hp];
     MRStrip *dj=[[MRStrip alloc] initWithInput:nil];dj.djCaster=YES;   // máster de lo que sale de DJ Caster
     [_mix addSubview:dj];[_strips addObject:dj];
@@ -2068,7 +2071,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
             [NSNotificationCenter.defaultCenter removeObserver:token];
         }];
     }
-    w.title = [NSString stringWithFormat:@"Entrada %ld · %@", (long)input.number, input.title];
+    w.title = [NSString stringWithFormat:BCTr(@"Entrada %ld · %@"), (long)input.number, input.title];
     [w makeKeyAndOrderFront:nil];
 }
 - (void)tileContextMenu:(MRTile *)t event:(NSEvent *)ev
@@ -2096,20 +2099,20 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         it.target = ws;
         it.representedObject = [blk copy];
     };
-    add(@"Ajustes de la entrada…", ^{ [ws openSettings:inp page:@"Fuente"]; });
-    add(@"Cambiar… (otra cámara, resolución, archivo, invitado)", ^{ [ws showInputSelectorReplacing:inp]; });
-    add([BCWhiteboard canNavigate:inp] ? @"Ver en grande · navegar y pizarra…" : @"Ver en grande · pizarra…", ^{ [ws showInputMonitor:inp]; });
-    if ([BCWhiteboard hasDrawing:inp]) add(@"Borrar lo dibujado en la pizarra", ^{ [BCWhiteboard clearInput:inp]; });
-    add(t.collapsed ? @"Desplegar caja" : @"Plegar caja a un lado (clic derecho en el título)", ^{ [ws toggleCollapse:t]; });
-    if (inp.volmeter) add(@"Ecualizador, compresor y autoganancia…", ^{ [BCAudioFXWindow showForInput:inp]; });
-    add(@"Enviar a preview", ^{ [e setPreview:inp]; });
-    add(@"Corte a programa", ^{ [e cutTo:inp]; });
-    add(@"Mover a la posición…", ^{
+    add(BCTr(@"Ajustes de la entrada…"), ^{ [ws openSettings:inp page:@"Fuente"]; });
+    add(BCTr(@"Cambiar… (otra cámara, resolución, archivo, invitado)"), ^{ [ws showInputSelectorReplacing:inp]; });
+    add([BCWhiteboard canNavigate:inp] ? BCTr(@"Ver en grande · navegar y pizarra…") : BCTr(@"Ver en grande · pizarra…"), ^{ [ws showInputMonitor:inp]; });
+    if ([BCWhiteboard hasDrawing:inp]) add(BCTr(@"Borrar lo dibujado en la pizarra"), ^{ [BCWhiteboard clearInput:inp]; });
+    add(t.collapsed ? BCTr(@"Desplegar caja") : BCTr(@"Plegar caja a un lado (clic derecho en el título)"), ^{ [ws toggleCollapse:t]; });
+    if (inp.volmeter) add(BCTr(@"Ecualizador, compresor y autoganancia…"), ^{ [BCAudioFXWindow showForInput:inp]; });
+    add(BCTr(@"Enviar a preview"), ^{ [e setPreview:inp]; });
+    add(BCTr(@"Corte a programa"), ^{ [e cutTo:inp]; });
+    add(BCTr(@"Mover a la posición…"), ^{
         NSString *n = [ws prompt:BCTr(@"Mover a la posición") info:[NSString stringWithFormat:BCTr(@"Número de 1 a %lu. Las demás entradas se desplazan y se renumeran."), (unsigned long)e.inputs.count] value:[@(inp.number) stringValue]];
         if (n.integerValue > 0) [ws moveInput:inp toPosition:n.integerValue];
     });
-    if (inp.number != 1) add(@"Mover al principio (posición 1)", ^{ [ws moveInput:inp toPosition:1]; });
-    add(@"Renombrar…", ^{
+    if (inp.number != 1) add(BCTr(@"Mover al principio (posición 1)"), ^{ [ws moveInput:inp toPosition:1]; });
+    add(BCTr(@"Renombrar…"), ^{
         NSString *n = [ws prompt:BCTr(@"Nombre de la entrada") info:@"" value:inp.title];
         if (n.length) {
             inp.title = n;
@@ -2117,23 +2120,23 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         }
     });
     if (inp.kind == MRInputKindVideoFile) {
-        add(@"Reproducir / Pausa", ^{ [e mediaPlayPause:inp]; });
+        add(BCTr(@"Reproducir / Pausa"), ^{ [e mediaPlayPause:inp]; });
         add(@"Stop", ^{ [e mediaStop:inp]; });
-        add(@"Reiniciar", ^{ [e mediaRestart:inp]; });
-        if (!inp.listFiles.count) add(@"Puntos de entrada y salida…", ^{ [ws openSettings:inp page:@"Recorte"]; });
+        add(BCTr(@"Reiniciar"), ^{ [e mediaRestart:inp]; });
+        if (!inp.listFiles.count) add(BCTr(@"Puntos de entrada y salida…"), ^{ [ws openSettings:inp page:@"Recorte"]; });
     }
     if ([BCTitleDesigner isTitlerInput:inp]) {
-        add(@"Elegir persona…", ^{ [BCTitleDesigner showPeoplePickerForInput:inp inView:t at:NSMakePoint(NSMidX(t.bounds), NSMidY(t.bounds)) more:nil]; });
-        add(@"Editar en Boig Titler…", ^{ [BCTitleDesigner.shared editInput:inp]; });
+        add(BCTr(@"Elegir persona…"), ^{ [BCTitleDesigner showPeoplePickerForInput:inp inView:t at:NSMakePoint(NSMidX(t.bounds), NSMidY(t.bounds)) more:nil]; });
+        add(BCTr(@"Editar en Boig Titler…"), ^{ [BCTitleDesigner.shared editInput:inp]; });
     } else if (BCIsGraphic(inp.source))
-        add(@"Editar rótulo (plantilla, textos, CSV, colores)…", ^{ [ws openSettings:inp page:@"Fuente"]; });
+        add(BCTr(@"Editar rótulo (plantilla, textos, CSV, colores)…"), ^{ [ws openSettings:inp page:@"Fuente"]; });
     else if (inp.kind == MRInputKindTitle)
-        add(@"Editar texto…", ^{
+        add(BCTr(@"Editar texto…"), ^{
             NSString *n = [ws prompt:BCTr(@"Texto del título") info:@"" value:inp.settingsSnapshot[@"text"] ?: @""];
             if (n) [e updateInput:inp settings:@{@"text": n}];
         });
     if (inp.kind == MRInputKindBrowser)
-        add(@"Cambiar URL…", ^{
+        add(BCTr(@"Cambiar URL…"), ^{
             if([inp.settingsSnapshot[@"mesaVideoCall"] boolValue]) { [ws openSettings:inp page:@"Fuente"]; return; }
             NSString *n = [ws prompt:@"URL" info:@"" value:inp.settingsSnapshot[@"url"] ?: @""];
             if (n.length) [e updateInput:inp settings:@{@"url": n}];
@@ -2146,7 +2149,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         NSMenuItem *choice = [layers addItemWithTitle:layer.title action:nil keyEquivalent:@""];
         NSMenu *positions = [NSMenu new];
         choice.submenu = positions;
-        for (NSString *position in @[@"Lienzo completo · 1920 × 1080",@"Abajo a la izquierda", @"Abajo a la derecha"]) {
+        for (NSString *position in @[BCTr(@"Lienzo completo · 1920 × 1080"),BCTr(@"Abajo a la izquierda"), BCTr(@"Abajo a la derecha")]) {
             NSMenuItem *item = [positions addItemWithTitle:position action:@selector(runBlock:) keyEquivalent:@""];
             item.target = self;
             item.representedObject = [^{ if([position hasPrefix:@"Lienzo"]) [e configureLayer:1 onInput:inp settings:@{@"input":@(layer.number),@"x":@0,@"y":@0,@"width":@1920,@"height":@1080,@"rotation":@0,@"visible":@YES,@"left":@0,@"top":@0,@"right":@0,@"bottom":@0}]; else [e setMergeLayer:layer onInput:inp right:[position hasSuffix:@"derecha"]]; } copy];
@@ -2156,7 +2159,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     clear.target = self;
     clear.representedObject = [^{ [e setMergeLayer:nil onInput:inp right:NO]; } copy];
     [m addItem:[NSMenuItem separatorItem]];
-    add(@"Quitar entrada", ^{
+    add(BCTr(@"Quitar entrada"), ^{
         [e removeInput:inp];
         [ws rebuildInputs];
     });
@@ -2387,7 +2390,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     [_recovery allowNewSession];_presetPath=url.path; [self rebuildInputs];
 }
 - (void)exportProduction {
-    NSSavePanel *panel=NSSavePanel.savePanel; panel.nameFieldStringValue=@"Producción portátil";
+    NSSavePanel *panel=NSSavePanel.savePanel; panel.nameFieldStringValue=BCTr(@"Producción portátil");
     [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse response){
         if(response!=NSModalResponseOK) return;
         NSURL *dest=panel.URL; NSFileManager *fm=NSFileManager.defaultManager;
@@ -2542,7 +2545,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         MRStreamOutput *out=MREngine.shared.streams[i];
         NSString *name=[NSString stringWithFormat:@"STREAM %ld",(long)i+1];
         [menu addItem:[self item:[NSString stringWithFormat:@"%@ · %@",name,out.busy?BCTr(@"Detener"):BCTr(@"Iniciar")] block:^{[self toggleStreamAt:i];}]];
-        [menu addItem:[self item:[@"Configurar " stringByAppendingString:name] block:^{[self editOutput:i];}]];
+        [menu addItem:[self item:[BCTr(@"Configurar ") stringByAppendingString:name] block:^{[self editOutput:i];}]];
         [menu addItem:NSMenuItem.separatorItem];
     }
     [self addVirtualOutputs:menu];
@@ -2556,12 +2559,12 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     if(!_virtualOut)_virtualOut=[BCVirtualOutput new];
     for(NSNumber *choice in @[@YES,@NO]){
         BOOL camera=choice.boolValue;
-        NSString *active=camera?_virtualOut.cameraName:(_virtualOut.audioName ?: (_virtualOut.microphonePending?@"Iniciando micrófono…":nil));
+        NSString *active=camera?_virtualOut.cameraName:(_virtualOut.audioName ?: (_virtualOut.microphonePending?BCTr(@"Iniciando micrófono…"):nil));
         NSString *title=camera?BCTr(@"Cámara virtual · Programa"):BCTr(@"Salida de audio · Master");
         NSMenuItem *entry=[[NSMenuItem alloc] initWithTitle:title action:nil keyEquivalent:@""];
         NSMenu *sub=[[NSMenu alloc] initWithTitle:title];entry.submenu=sub;[menu addItem:entry];
         if(active){
-            [sub addItem:[self item:[@"Detener · " stringByAppendingString:active] block:^{
+            [sub addItem:[self item:[BCTr(@"Detener · ") stringByAppendingString:active] block:^{
                 if(camera){[_virtualOut stopCamera];[NSUserDefaults.standardUserDefaults removeObjectForKey:@"BCVirtualCamera"];}else [_virtualOut stopAudio];
                 if(!_virtualOut.cameraName && !_virtualOut.audioName)_virtualStart=0;
             }]];
@@ -2599,7 +2602,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
                 [sub addItem:[self item:device[@"name"] block:^{
                     NSString *why=nil;
                     BOOL started=camera?[_virtualOut startCamera:device error:&why]:[_virtualOut startAudio:device error:&why];
-                    if(!started)[self alert:title info:why ?: @"No se pudo iniciar esta salida."];
+                    if(!started)[self alert:title info:why ?: BCTr(@"No se pudo iniciar esta salida.")];
                     else{
                         if(!_virtualStart)_virtualStart=NSProcessInfo.processInfo.systemUptime;
                         if(camera)[NSUserDefaults.standardUserDefaults setObject:device[@"name"] forKey:@"BCVirtualCamera"];
@@ -2648,7 +2651,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
 // Programa como fuente NDI en la red (con el audio Master). Se recuerda y se vuelve a activar al abrir.
 - (void)addNDIOutput:(NSMenu *)menu {
     BCNDI *ndi=BCNDI.shared; NSString *name=ndi.outputName;
-    NSMenuItem *entry=[[NSMenuItem alloc] initWithTitle:name?[NSString stringWithFormat:@"NDI · Programa (%ld conectados)",(long)ndi.outputConnections]:@"NDI · Programa" action:nil keyEquivalent:@""];
+    NSMenuItem *entry=[[NSMenuItem alloc] initWithTitle:name?[NSString stringWithFormat:BCTr(@"NDI · Programa (%ld conectados)"),(long)ndi.outputConnections]:BCTr(@"NDI · Programa") action:nil keyEquivalent:@""];
     NSMenu *sub=[[NSMenu alloc] initWithTitle:@"NDI"]; entry.submenu=sub; [menu addItem:entry];
     if(!BCNDIAvailable()){ [sub addItemWithTitle:BCNDIMissingHint() action:nil keyEquivalent:@""]; return; }
     if(name){
@@ -2665,7 +2668,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
 }
 - (void)startNDIOutput:(NSString *)name remember:(BOOL)remember {
     NSString *why=nil;
-    if(![BCNDI.shared startOutputNamed:name error:&why]){ [self alert:BCTr(@"Salida NDI") info:why ?: @"No se pudo iniciar."]; return; }
+    if(![BCNDI.shared startOutputNamed:name error:&why]){ [self alert:BCTr(@"Salida NDI") info:why ?: BCTr(@"No se pudo iniciar.")]; return; }
     if(remember) [NSUserDefaults.standardUserDefaults setObject:name forKey:@"BCNDIOutput"];
 }
 
@@ -2682,7 +2685,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     mi.state=espejo?NSControlStateValueOn:NSControlStateValueOff; [menu addItem:mi];
     [menu addItem:[self item:BCTr(@"Abrir salida EXT en una ventana") block:^{[self startExternalOn:nil];}]];
     for (NSScreen *screen in NSScreen.screens) {
-        NSString *name=[@"Salida EXT a pantalla completa · " stringByAppendingString:screen.localizedName];
+        NSString *name=[BCTr(@"Salida EXT a pantalla completa · ") stringByAppendingString:screen.localizedName];
         [menu addItem:[self item:name block:^{[self startExternalOn:screen];}]];
     }
     [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,0) inView:anchor];
@@ -2718,7 +2721,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     BOOL espejo=[NSUserDefaults.standardUserDefaults boolForKey:@"BCExternalMirror"];
     if(_externalGrid) for(MRVideoView *v in _externalGrid.views) v.mirrorH=NO;   // el multivista no se voltea (los rótulos se leerían al revés)
     else _externalView.mirrorH=espejo;
-    if(_external) _external.title=[NSString stringWithFormat:@"EXT · %@%@",_externalMode,(espejo&&!_externalGrid)?@" · espejo":@""];
+    if(_external) _external.title=[NSString stringWithFormat:@"EXT · %@%@",_externalMode,(espejo&&!_externalGrid)?BCTr(@" · espejo"):@""];
     [_externalView setNeedsDisplay:YES];
 }
 - (void)externalClosed:(NSNotification *)n
@@ -2735,7 +2738,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         MRStreamPhase phase=out ? out.phase : ((i==3 ? (_external!=nil || _virtualOut.cameraName || _virtualOut.audioName) : e.recording) ? MRLive : MRIdle);
         if (i==4 && e.recordFailed) phase=MRFailed;
         NSString *name=i<3 ? [NSString stringWithFormat:@"STREAM %ld",(long)i+1] : (i==3?@"EXT":@"REC");
-        NSString *state=@[@"Apagado",@"Conectando",@"Activo",@"Reconectando",@"Deteniendo",@"Error"][phase];
+        NSString *state=@[BCTr(@"Apagado"),BCTr(@"Conectando"),BCTr(@"Activo"),BCTr(@"Reconectando"),BCTr(@"Deteniendo"),@"Error"][phase];
         MRButton *b=_outputButtons[i];
         NSString *title=[NSString stringWithFormat:@"%@ · %@",name,state];
         if (![title isEqual:b.title]) {
@@ -2746,7 +2749,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
         NSTimeInterval start=i==3?(_externalStart ?: _virtualStart):e.recordStart;
         NSInteger elapsed=out?out.elapsed:(start?(NSInteger)(NSProcessInfo.processInfo.systemUptime-start):0);
         NSInteger lost=out?out.dropped:(i==3?_externalView.presentationDrops:e.recordDrops);
-        _outputDetails[i].stringValue=[NSString stringWithFormat:@"%02ld:%02ld:%02ld · %ld perd.",(long)(elapsed/3600),(long)(elapsed/60%60),(long)(elapsed%60),(long)lost];
+        _outputDetails[i].stringValue=[NSString stringWithFormat:BCTr(@"%02ld:%02ld:%02ld · %ld perd."),(long)(elapsed/3600),(long)(elapsed/60%60),(long)(elapsed%60),(long)lost];
     }
 }
 
@@ -2788,7 +2791,7 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
     _clock.stringValue = [NSString stringWithFormat:BCTr(@"Producción\n%@\n%@"), production, [_wallTime stringFromDate:[NSDate date]]];
     _clock.textColor = active ? RGB(255, 114, 100) : mrOrange;
     _masterVU.production = production; _masterVU.wallClock = [_wallTime stringFromDate:[NSDate date]];
-    _presetLabel.stringValue=[NSString stringWithFormat:@"%@   ·   %@",_presetPath.lastPathComponent ?: @"Sesión",_recovery.status ?: @""];
+    _presetLabel.stringValue=[NSString stringWithFormat:@"%@   ·   %@",_presetPath.lastPathComponent ?: BCTr(@"Sesión"),_recovery.status ?: @""];
     _presetLabel.textColor=_recovery.failed?mrRed:mrDim;_presetLabel.toolTip=_presetLabel.stringValue;
     static int n = 0;
     if (++n % 8 == 0) {
@@ -2819,8 +2822,8 @@ static NSArray<NSString *> *BCInputCategoryKeys(void) { return @[@"Todas",@"Cám
             });
         }
         NSMutableArray *messages=[NSMutableArray array];
-        if(minGB && _freeBytes && _freeBytes.doubleValue < minGB*1e9) [messages addObject:[NSString stringWithFormat:@"Disco: %.1f GB libres",_freeBytes.doubleValue/1e9]];
-        if([options[@"renderAlert"] boolValue] && obs_get_average_frame_time_ns()>obs_get_frame_interval_ns()) [messages addObject:@"Render fuera de tiempo"];
+        if(minGB && _freeBytes && _freeBytes.doubleValue < minGB*1e9) [messages addObject:[NSString stringWithFormat:BCTr(@"Disco: %.1f GB libres"),_freeBytes.doubleValue/1e9]];
+        if([options[@"renderAlert"] boolValue] && obs_get_average_frame_time_ns()>obs_get_frame_interval_ns()) [messages addObject:BCTr(@"Render fuera de tiempo")];
         BCSystemStats *st=BCSystemStats.shared; st.volumePath=e.recordDir; [st sampleIfNeeded];
         [e refreshLayerBorders];   // los marcos siguen a la imagen si una fuente cambia de tamaño
         _perf.stringValue=st.summary; _perf.textColor=st.warning?mrOrange:mrDim;

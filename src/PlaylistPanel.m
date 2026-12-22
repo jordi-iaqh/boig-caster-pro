@@ -22,8 +22,8 @@
     NSTableColumn *column=[[NSTableColumn alloc] initWithIdentifier:@"clip"];[_table addTableColumn:column];_table.columnAutoresizingStyle=NSTableViewLastColumnOnlyAutoresizingStyle;
     _scroll=[NSScrollView new];_scroll.hasVerticalScroller=YES;_scroll.documentView=_table;[self addSubview:_scroll];
     _empty=[NSTextField wrappingLabelWithString:BCTr(@"Crea una lista para preparar tus vídeos en orden de emisión.")];_empty.textColor=NSColor.secondaryLabelColor;[self addSubview:_empty];
-    _create=[self button:@"Nueva lista…" action:@selector(create:)];_edit=[self button:@"Editar…" action:@selector(edit:)];
-    _play=[self button:@"▶ Reproducir clip" action:@selector(play:)];_pause=[self button:@"Pausar" action:@selector(pause:)];
+    _create=[self button:BCTr(@"Nueva lista…") action:@selector(create:)];_edit=[self button:BCTr(@"Editar…") action:@selector(edit:)];
+    _play=[self button:BCTr(@"▶ Reproducir clip") action:@selector(play:)];_pause=[self button:BCTr(@"Pausar") action:@selector(pause:)];
     _repeat=[NSButton checkboxWithTitle:BCTr(@"Repetir") target:self action:@selector(repeat:)];[self addSubview:_repeat];[self refresh];return self;
 }
 - (NSButton *)button:(NSString *)t action:(SEL)a {NSButton *b=[NSButton buttonWithTitle:t target:self action:a];[self addSubview:b];return b;}
@@ -49,7 +49,7 @@
     _empty.hidden=files.count>0;_scroll.hidden=!files.count;_edit.enabled=_selected!=nil;
     _play.enabled=_pause.enabled=_repeat.enabled=files.count>0;_repeat.state=_selected && [e isLoop:_selected];
     BOOL playing=_selected && obs_source_media_get_state(_selected.source)==OBS_MEDIA_STATE_PLAYING;
-    _pause.title=playing?@"Pausar":@"Continuar";
+    _pause.title=playing?BCTr(@"Pausar"):BCTr(@"Continuar");
 }
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)t{return _files.count;}
 - (NSView *)tableView:(NSTableView *)t viewForTableColumn:(NSTableColumn *)col row:(NSInteger)row {
@@ -66,7 +66,7 @@
     NSOpenPanel *p=NSOpenPanel.openPanel;p.allowsMultipleSelection=YES;p.allowedFileTypes=@[@"mov",@"mp4",@"m4v",@"mkv",@"webm",@"avi",@"ts",@"mxf",@"mp3",@"wav",@"m4a",@"flac"];
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result){
         if(result!=NSModalResponseOK || !p.URLs.count)return;MREngine *e=MREngine.shared;
-        self->_selected=[e addInputKind:MRInputKindVideoFile title:[NSString stringWithFormat:@"Lista %ld",(long)e.availableInputNumber] settings:@{@"mesaList":[p.URLs valueForKey:@"path"]}];
+        self->_selected=[e addInputKind:MRInputKindVideoFile title:[NSString stringWithFormat:BCTr(@"Lista %ld"),(long)e.availableInputNumber] settings:@{@"mesaList":[p.URLs valueForKey:@"path"]}];
         if(self.changedInputs)self.changedInputs();[self refresh];
     }];
 }

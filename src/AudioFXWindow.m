@@ -209,9 +209,9 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
     _content=self.window.contentView; CGFloat W=980;
     // ── Ecualizador
     [self card:NSMakeRect(14,346,W-28,340) title:BCTr(@"Ecualizador paramétrico · 16 bandas")];
-    [self check:@"Activo" key:@"eq_on" at:NSMakePoint(300,662)];
+    [self check:BCTr(@"Activo") key:@"eq_on" at:NSMakePoint(300,662)];
     NSPopUpButton *presets=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(W-330,657,170,26) pullsDown:YES];
-    [presets addItemsWithTitles:@[@"Presets de EQ",@"Plano",@"Voz · podcast",@"Voz cálida",@"Voz clara (presencia)",@"Quitar graves y ruido",@"Música de fondo bajo voz"]];
+    [presets addItemsWithTitles:@[BCTr(@"Presets de EQ"),BCTr(@"Plano"),BCTr(@"Voz · podcast"),BCTr(@"Voz cálida"),BCTr(@"Voz clara (presencia)"),BCTr(@"Quitar graves y ruido"),BCTr(@"Música de fondo bajo voz")]];
     presets.target=self; presets.action=@selector(preset:); presets.controlSize=NSControlSizeSmall; [_content addSubview:presets];
     NSButton *bypass=[NSButton buttonWithTitle:BCTr(@"Comparar (A/B)") target:self action:@selector(compare:)]; bypass.frame=NSMakeRect(W-155,657,130,26); bypass.controlSize=NSControlSizeSmall;
     bypass.toolTip=BCTr(@"Mantén pulsado para escuchar sin el procesador"); [bypass sendActionOn:NSEventMaskLeftMouseDown|NSEventMaskLeftMouseUp]; [_content addSubview:bypass];
@@ -225,43 +225,43 @@ static NSMutableDictionary<id,BCAudioFXWindow*> *openWindows;
         [btn setButtonType:NSButtonTypePushOnPushOff]; [_content addSubview:btn]; [_bandBtns addObject:btn];
     }
     _bandTitle=[self label:@"" at:NSMakeRect(620,393,330,18) size:12 bold:YES color:NSColor.whiteColor];
-    [self check:@"Banda activa" key:@"band_on" at:NSMakePoint(28,358)];
+    [self check:BCTr(@"Banda activa") key:@"band_on" at:NSMakePoint(28,358)];
     _type=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(150,354,150,26) pullsDown:NO]; [_type addItemsWithTitles:BCEQTypeNames()];
     _type.target=self; _type.action=@selector(typeChanged:); _type.controlSize=NSControlSizeSmall; [_content addSubview:_type];
-    [self slider:@"Frecuencia" key:@"band_f" min:0 max:1 at:NSMakeRect(318,356,250,34)];
-    [self slider:@"Ganancia" key:@"band_g" min:-18 max:18 at:NSMakeRect(582,356,190,34)];
-    [self slider:@"Anchura (Q)" key:@"band_q" min:0 max:1 at:NSMakeRect(786,356,170,34)];
+    [self slider:BCTr(@"Frecuencia") key:@"band_f" min:0 max:1 at:NSMakeRect(318,356,250,34)];
+    [self slider:BCTr(@"Ganancia") key:@"band_g" min:-18 max:18 at:NSMakeRect(582,356,190,34)];
+    [self slider:BCTr(@"Anchura (Q)") key:@"band_q" min:0 max:1 at:NSMakeRect(786,356,170,34)];
 
     // ── Compresor multibanda
     [self card:NSMakeRect(14,96,620,238) title:BCTr(@"Compresor multibanda · 3 bandas")];
-    [self check:@"Activo" key:@"mbc_on" at:NSMakePoint(260,310)];
-    [self slider:@"Cruce graves / medios" key:@"x1" min:60 max:600 at:NSMakeRect(28,270,280,34)];
-    [self slider:@"Cruce medios / agudos" key:@"x2" min:1000 max:10000 at:NSMakeRect(330,270,290,34)];
-    NSArray *names=@[@"Graves",@"Medios",@"Agudos"];
+    [self check:BCTr(@"Activo") key:@"mbc_on" at:NSMakePoint(260,310)];
+    [self slider:BCTr(@"Cruce graves / medios") key:@"x1" min:60 max:600 at:NSMakeRect(28,270,280,34)];
+    [self slider:BCTr(@"Cruce medios / agudos") key:@"x2" min:1000 max:10000 at:NSMakeRect(330,270,290,34)];
+    NSArray *names=@[BCTr(@"Graves"),(BCUsesEnglish()?@"Mids":@"Medios"),BCTr(@"Agudos")];
     for(int b=0;b<3;b++){
         CGFloat x=28+b*202;
         [self label:names[b] at:NSMakeRect(x,244,90,16) size:11.5 bold:YES color:fxBand(b*6)];
         _gr[b]=[[BCGRBar alloc] initWithFrame:NSMakeRect(x+90,246,96,10)]; _gr[b].color=NSColor.orangeColor; _gr[b].max=12; _gr[b].toolTip=BCTr(@"Reducción de ganancia"); [_content addSubview:_gr[b]];
         NSString *c=[NSString stringWithFormat:@"c%d_",b];
-        [self slider:@"Umbral" key:[c stringByAppendingString:@"thr"] min:-60 max:0 at:NSMakeRect(x,206,186,34)];
-        [self slider:@"Relación" key:[c stringByAppendingString:@"ratio"] min:1 max:20 at:NSMakeRect(x,172,186,34)];
-        [self slider:@"Ataque / liberación" key:[c stringByAppendingString:@"att"] min:0.5 max:100 at:NSMakeRect(x,138,90,34)];
+        [self slider:BCTr(@"Umbral") key:[c stringByAppendingString:@"thr"] min:-60 max:0 at:NSMakeRect(x,206,186,34)];
+        [self slider:BCTr(@"Relación") key:[c stringByAppendingString:@"ratio"] min:1 max:20 at:NSMakeRect(x,172,186,34)];
+        [self slider:BCTr(@"Ataque / liberación") key:[c stringByAppendingString:@"att"] min:0.5 max:100 at:NSMakeRect(x,138,90,34)];
         [self slider:@"" key:[c stringByAppendingString:@"rel"] min:20 max:1000 at:NSMakeRect(x+96,138,90,34)];
-        [self slider:@"Ganancia" key:[c stringByAppendingString:@"gain"] min:-12 max:12 at:NSMakeRect(x,104,186,34)];
+        [self slider:BCTr(@"Ganancia") key:[c stringByAppendingString:@"gain"] min:-12 max:12 at:NSMakeRect(x,104,186,34)];
     }
 
     // ── Autoganancia y salida
     [self card:NSMakeRect(646,96,W-660,238) title:BCTr(@"Autoganancia y salida")];
-    [self check:@"Activa" key:@"agc_on" at:NSMakePoint(840,310)];
-    [self slider:@"Nivel objetivo (dBFS RMS)" key:@"agc_target" min:-30 max:-8 at:NSMakeRect(660,270,300,34)];
-    [self slider:@"Ganancia máxima ±dB" key:@"agc_max" min:3 max:24 at:NSMakeRect(660,236,145,34)];
-    [self slider:@"Velocidad (s)" key:@"agc_speed" min:0.5 max:10 at:NSMakeRect(815,236,145,34)];
-    [self slider:@"Puerta (no sube por debajo de)" key:@"agc_gate" min:-70 max:-30 at:NSMakeRect(660,202,300,34)];
+    [self check:BCTr(@"Activa") key:@"agc_on" at:NSMakePoint(840,310)];
+    [self slider:BCTr(@"Nivel objetivo (dBFS RMS)") key:@"agc_target" min:-30 max:-8 at:NSMakeRect(660,270,300,34)];
+    [self slider:BCTr(@"Ganancia máxima ±dB") key:@"agc_max" min:3 max:24 at:NSMakeRect(660,236,145,34)];
+    [self slider:BCTr(@"Velocidad (s)") key:@"agc_speed" min:0.5 max:10 at:NSMakeRect(815,236,145,34)];
+    [self slider:BCTr(@"Puerta (no sube por debajo de)") key:@"agc_gate" min:-70 max:-30 at:NSMakeRect(660,202,300,34)];
     _agcBar=[[BCGRBar alloc] initWithFrame:NSMakeRect(660,184,220,10)]; _agcBar.bipolar=YES; _agcBar.color=[NSColor colorWithSRGBRed:.35 green:.85 blue:.5 alpha:1]; [_content addSubview:_agcBar];
     _agcText=[self label:@"" at:NSMakeRect(886,180,80,16) size:11 bold:NO color:NSColor.whiteColor]; _agcText.font=[NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
-    [self check:@"Limitador −1 dBFS" key:@"lim_on" at:NSMakePoint(660,150)];
+    [self check:BCTr(@"Limitador −1 dBFS") key:@"lim_on" at:NSMakePoint(660,150)];
     _limBar=[[BCGRBar alloc] initWithFrame:NSMakeRect(810,155,150,8)]; _limBar.max=12; _limBar.color=NSColor.systemRedColor; _limBar.toolTip=BCTr(@"Reducción del limitador"); [_content addSubview:_limBar];
-    [self slider:@"Ganancia de salida" key:@"out_gain" min:-24 max:24 at:NSMakeRect(660,104,300,34)];
+    [self slider:BCTr(@"Ganancia de salida") key:@"out_gain" min:-24 max:24 at:NSMakeRect(660,104,300,34)];
 
     // ── Pie: medidores y acciones
     _meterText=[self label:@"" at:NSMakeRect(28,68,640,18) size:11.5 bold:NO color:[NSColor colorWithWhite:1 alpha:.7]];
@@ -342,7 +342,7 @@ static double logVal(double p,double mn,double mx){ return mn*pow(mx/mn,p); }
     _ctl[@"band_g"].doubleValue=g; _val[@"band_g"].stringValue=[self format:@"band_g" value:g];
     _ctl[@"band_g"].enabled=(t==BCEQPeak||t==BCEQLowShelf||t==BCEQHighShelf);
     _ctl[@"band_q"].doubleValue=logPos(q,0.1,18); _val[@"band_q"].stringValue=[self format:@"band_q" value:q];
-    _bandTitle.stringValue=[NSString stringWithFormat:@"Banda %d · %@ · %@",b+1,BCEQTypeNames()[t],fmtHz(f)];
+    _bandTitle.stringValue=[NSString stringWithFormat:BCTr(@"Banda %d · %@ · %@"),b+1,BCEQTypeNames()[t],fmtHz(f)];
     _bandTitle.textColor=fxBand(b);
     obs_data_release(s); _graph.needsDisplay=YES;
 }
@@ -393,9 +393,9 @@ static double logVal(double p,double mn,double mx){ return mn*pow(mx/mn,p); }
     for(int b=0;b<3;b++){ _gr[b].value=st.gr[b]; _gr[b].needsDisplay=YES; }
     obs_data_t *s=[self settings]; double mx=obs_data_get_double(s,"agc_max"); BOOL agc=obs_data_get_bool(s,"agc_on"); obs_data_release(s);
     _agcBar.max=mx; _agcBar.value=st.agcGain; _agcBar.needsDisplay=YES;
-    _agcText.stringValue=agc?[NSString stringWithFormat:@"%+.1f dB",st.agcGain]:@"apagada";
+    _agcText.stringValue=agc?[NSString stringWithFormat:@"%+.1f dB",st.agcGain]:BCTr(@"apagada");
     _limBar.value=st.limiter; _limBar.needsDisplay=YES;
-    _meterText.stringValue=[NSString stringWithFormat:@"Pico entrada %6.1f dBFS    ·    Pico salida %6.1f dBFS    ·    Reducción  G %.1f  M %.1f  A %.1f dB",
+    _meterText.stringValue=[NSString stringWithFormat:BCTr(@"Pico entrada %6.1f dBFS    ·    Pico salida %6.1f dBFS    ·    Reducción  G %.1f  M %.1f  A %.1f dB"),
         fmax(-90,st.inDb),fmax(-90,st.outDb),st.gr[0],st.gr[1],st.gr[2]];
 }
 @end

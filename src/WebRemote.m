@@ -18,7 +18,7 @@
 }
 + (instancetype)shared { static BCWebRemote *instance; static dispatch_once_t once; dispatch_once(&once,^{instance=[self new];}); return instance; }
 + (NSArray *)interfaces {
-    NSMutableArray *result=[NSMutableArray arrayWithObject:@{@"id":@"lo0",@"address":@"127.0.0.1",@"mask":@(0xff000000u),@"name":@"Sólo este Mac"}];
+    NSMutableArray *result=[NSMutableArray arrayWithObject:@{@"id":@"lo0",@"address":@"127.0.0.1",@"mask":@(0xff000000u),@"name":BCTr(@"Sólo este Mac")}];
     struct ifaddrs *list=NULL; if(getifaddrs(&list)) return result;
     for(struct ifaddrs *i=list;i;i=i->ifa_next) {
         if(!i->ifa_addr || i->ifa_addr->sa_family!=AF_INET || !i->ifa_netmask || !(i->ifa_flags&IFF_UP) || (i->ifa_flags&(IFF_LOOPBACK|IFF_POINTOPOINT))) continue;
@@ -27,7 +27,7 @@
         if((ip>>24)!=10 && (ip>>20)!=0xac1 && (ip>>16)!=0xc0a8 && (ip>>16)!=0xa9fe) continue;
         char addr[INET_ADDRSTRLEN]; inet_ntop(AF_INET,&a->sin_addr,addr,sizeof(addr));
         NSString *name=@(i->ifa_name),*address=@(addr);
-        [result addObject:@{@"id":name,@"name":[NSString stringWithFormat:@"Red local · %@ · %@",name,address],
+        [result addObject:@{@"id":name,@"name":[NSString stringWithFormat:BCTr(@"Red local · %@ · %@"),name,address],
                             @"address":address,@"mask":@(ntohl(((struct sockaddr_in *)i->ifa_netmask)->sin_addr.s_addr))}];
     }
     freeifaddrs(list); return result;

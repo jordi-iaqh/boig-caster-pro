@@ -65,8 +65,8 @@
     [self label:BCTr(@"LUT de la entrada · orden de aplicación") frame:NSMakeRect(218,0,305,20)].font=[NSFont boldSystemFontOfSize:14];
     _stack=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(216,23,302,26) pullsDown:NO];
     _stack.target=self;_stack.action=@selector(syncCube);[self addSubview:_stack];
-    [self button:@"Añadir .cube…" action:@selector(choose:) frame:NSMakeRect(215,51,133,28)];
-    _remove=[self button:@"Quitar" action:@selector(remove:) frame:NSMakeRect(350,51,78,28)];
+    [self button:BCTr(@"Añadir .cube…") action:@selector(choose:) frame:NSMakeRect(215,51,133,28)];
+    _remove=[self button:BCTr(@"Quitar") action:@selector(remove:) frame:NSMakeRect(350,51,78,28)];
     _earlier=[self button:@"↑" action:@selector(move:) frame:NSMakeRect(430,51,40,28)];_earlier.tag=-1;_earlier.toolTip=BCTr(@"Aplicar antes");
     _later=[self button:@"↓" action:@selector(move:) frame:NSMakeRect(472,51,40,28)];_later.tag=1;_later.toolTip=BCTr(@"Aplicar después");
     _enable=[NSButton checkboxWithTitle:BCTr(@"Activar LUT seleccionada") target:self action:@selector(enable:)];_enable.frame=NSMakeRect(220,87,285,22);[self addSubview:_enable];
@@ -75,7 +75,7 @@
     _percent=[self label:@"" frame:NSMakeRect(450,132,68,22)];
     obs_source_t *wheel=obs_source_get_filter_by_name(input.source,"BC boig_wheels");
     obs_data_t *s=wheel?obs_source_get_settings(wheel):NULL;
-    NSArray *bands=@[@"lift",@"gamma",@"gain"],*names=@[@"Lift · Sombras",@"Gamma · Medios",@"Gain · Luces"];
+    NSArray *bands=@[@"lift",@"gamma",@"gain"],*names=@[BCTr(@"Lift · Sombras"),BCTr(@"Gamma · Medios"),BCTr(@"Gain · Luces")];
     for(NSInteger n=0;n<3;n++){
         NSString *band=bands[n];CGFloat x=n*172;
         NSTextField *title=[self label:names[n] frame:NSMakeRect(x,173,165,22)];title.alignment=NSTextAlignmentCenter;title.font=[NSFont boldSystemFontOfSize:13];
@@ -86,7 +86,7 @@
     }
     obs_data_release(s);obs_source_release(wheel);
     [self label:BCTr(@"Arrastra el punto para ajustar el color. Los deslizadores cambian la luminancia.") frame:NSMakeRect(6,372,515,20)].font=[NSFont systemFontOfSize:12];
-    [self button:@"Centrar las tres ruedas" action:@selector(reset:) frame:NSMakeRect(0,397,195,28)];
+    [self button:BCTr(@"Centrar las tres ruedas") action:@selector(reset:) frame:NSMakeRect(0,397,195,28)];
     _status=[self label:@"" frame:NSMakeRect(3,430,516,28)];[self syncCube];return self;
 }
 - (obs_source_t *)selectedFilter {
@@ -100,7 +100,7 @@
         obs_source_t *f=obs_source_get_filter_by_name(_input.source,key.UTF8String);
         obs_data_t *s=obs_source_get_settings(f);NSString *path=@(obs_data_get_string(s,"image_path"));
         NSString *house=BCHouseLUTName(key);
-        [_stack addItemWithTitle:[NSString stringWithFormat:@"%ld · %@%@",(long)_stack.numberOfItems+1,house ?: path.lastPathComponent,obs_source_enabled(f)?@"":@"  (apagada)"]];
+        [_stack addItemWithTitle:[NSString stringWithFormat:@"%ld · %@%@",(long)_stack.numberOfItems+1,house ? BCTr(house) : path.lastPathComponent,obs_source_enabled(f)?@"":BCTr(@"  (apagada)")]];
         _stack.lastItem.representedObject=key;_stack.lastItem.toolTip=path;
         obs_data_release(s);obs_source_release(f);
     }
@@ -110,7 +110,7 @@
     obs_source_t *f=[self selectedFilter];obs_data_t *s=f?obs_source_get_settings(f):NULL;
     _enable.enabled=_stack.enabled=_amount.enabled=f!=NULL;
     _remove.enabled=f!=NULL && !BCHouseLUTName(_stack.selectedItem.representedObject);
-    _remove.toolTip=_remove.enabled?nil:@"Sombra y Retoque están siempre en la entrada: actívalas o apágalas con la casilla.";
+    _remove.toolTip=_remove.enabled?nil:BCTr(@"Sombra y Retoque están siempre en la entrada: actívalas o apágalas con la casilla.");
     _enable.state=f && obs_source_enabled(f);
     _earlier.enabled=_stack.indexOfSelectedItem>0;
     _later.enabled=_stack.indexOfSelectedItem+1<(NSInteger)keys.count;

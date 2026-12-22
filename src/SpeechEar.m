@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "SpeechEar.h"
 #import <Speech/Speech.h>
 #import <AVFoundation/AVFoundation.h>
@@ -44,12 +45,12 @@ static AudioDeviceID deviceForUID(NSString *uid) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if (gen != self->_generation) return;
             if (st != SFSpeechRecognizerAuthorizationStatusAuthorized) {
-                [self status:@"Sin permiso de reconocimiento de voz: actívalo en Ajustes del Sistema → Privacidad y seguridad → Reconocimiento de voz." ok:NO]; return;
+                [self status:BCTr(@"Sin permiso de reconocimiento de voz: actívalo en Ajustes del Sistema → Privacidad y seguridad → Reconocimiento de voz.") ok:NO]; return;
             }
             [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL granted) {
                 dispatch_async(dispatch_get_main_queue(), ^{
                     if (gen != self->_generation) return;
-                    if (!granted) { [self status:@"Sin permiso de micrófono para Boig Caster Pro." ok:NO]; return; }
+                    if (!granted) { [self status:BCTr(@"Sin permiso de micrófono para Boig Caster Pro.") ok:NO]; return; }
                     [self begin:uid locale:locale];
                 });
             }];
@@ -69,14 +70,14 @@ static void earStopEngine(AVAudioEngine *e) {
 }
 - (void)begin:(NSString *)uid locale:(NSString *)locale {
     _rec = [[SFSpeechRecognizer alloc] initWithLocale:[NSLocale localeWithLocaleIdentifier:locale ?: @"es-ES"]];
-    if (!_rec.isAvailable) { [self status:@"El reconocimiento de voz no está disponible para ese idioma." ok:NO]; return; }
-    [self status:@"Abriendo el micrófono…" ok:YES];
+    if (!_rec.isAvailable) { [self status:BCTr(@"El reconocimiento de voz no está disponible para ese idioma.") ok:NO]; return; }
+    [self status:BCTr(@"Abriendo el micrófono…") ok:YES];
     NSInteger gen = _generation; __weak BCSpeechCore *ws = self;
     __block BOOL settled = NO;   // solo se toca en el hilo principal
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         BCSpeechCore *me = ws; if (settled || !me || gen != me->_generation) return;
         settled = YES;
-        [me status:@"El micrófono no responde: puede que otra app (Meet, Zoom…) lo esté usando. Sigue a mano o elige otro micrófono." ok:NO];
+        [me status:BCTr(@"El micrófono no responde: puede que otra app (Meet, Zoom…) lo esté usando. Sigue a mano o elige otro micrófono.") ok:NO];
     });
     dispatch_async(earAudioQueue(), ^{
         AVAudioEngine *engine = [AVAudioEngine new];
@@ -87,7 +88,7 @@ static void earStopEngine(AVAudioEngine *e) {
         }
         AVAudioFormat *fmt = [engine.inputNode outputFormatForBus:0];
         NSString *problem = nil;
-        if (fmt.sampleRate <= 0 || fmt.channelCount == 0) problem = @"El micrófono elegido no da sonido.";
+        if (fmt.sampleRate <= 0 || fmt.channelCount == 0) problem = BCTr(@"El micrófono elegido no da sonido.");
         else {
             [engine.inputNode installTapOnBus:0 bufferSize:1024 format:fmt block:^(AVAudioPCMBuffer *buf, AVAudioTime *when) {
                 BCSpeechCore *me = ws; SFSpeechAudioBufferRecognitionRequest *r = me ? me->_req : nil; [r appendAudioPCMBuffer:buf];
@@ -95,7 +96,7 @@ static void earStopEngine(AVAudioEngine *e) {
             NSError *err = nil; [engine prepare];
             if (![engine startAndReturnError:&err]) {
                 [engine.inputNode removeTapOnBus:0];
-                problem = [@"No se pudo abrir el micrófono: " stringByAppendingString:err.localizedDescription ?: @""];
+                problem = [BCTr(@"No se pudo abrir el micrófono: ") stringByAppendingString:err.localizedDescription ?: @""];
             }
         }
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -108,7 +109,7 @@ static void earStopEngine(AVAudioEngine *e) {
             [me newTask];
             // Cada petición de Speech tiene un límite de duración: se encadena una nueva cada 50 s sin cortar el audio.
             me->_cycle = [NSTimer scheduledTimerWithTimeInterval:50 repeats:YES block:^(NSTimer *t) { [ws newTask]; }];
-            [me status:me->_rec.supportsOnDeviceRecognition ? @"Escuchando (en este Mac)" : @"Escuchando" ok:YES];
+            [me status:me->_rec.supportsOnDeviceRecognition ? BCTr(@"Escuchando (en este Mac)") : @"Escuchando" ok:YES];
         });
     });
 }
@@ -173,7 +174,7 @@ static void earSyncPunctuation(void) {
     BOOL same = [(c.device ?: @"") isEqual:uid ?: @""] && [(c.locale ?: @"es-ES") isEqual:locale ?: @"es-ES"];
     if (othersListening && c.running && !same) {
         // El otro ya escucha con otro micrófono o idioma: se comparte el que hay para no dejarlo sin voz.
-        if (self.onStatus) self.onStatus(@"Escuchando (micrófono compartido con el otro panel de voz)", YES);
+        if (self.onStatus) self.onStatus(BCTr(@"Escuchando (micrófono compartido con el otro panel de voz)"), YES);
         earSyncPunctuation(); return;
     }
     if (othersListening && (c.running || same)) {

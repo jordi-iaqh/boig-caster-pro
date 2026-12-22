@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "StreamOutput.h"
 
 static NSURL *settingsURL(NSString *name)
@@ -34,7 +35,7 @@ BOOL MRWriteOutputSettings(NSString *name, NSDictionary *settings)
 }
 - (NSString *)preferencesKey { return [NSString stringWithFormat:@"output.stream.%ld",(long)_number]; }
 + (NSDictionary *)defaultSettings {
-    return @{@"provider":@"RTMP personalizado",@"height":@1080,@"bitrate":@6000,@"encoder":@"Apple VT",@"quality":@"Alta",
+    return @{@"provider":BCTr(@"RTMP personalizado"),@"height":@1080,@"bitrate":@6000,@"encoder":@"Apple VT",@"quality":BCTr(@"Alta"),
              @"audioBus":@"Master",@"audioKbps":@160,@"keyframe":@2,@"retries":@3,@"retrySeconds":@2};
 }
 + (BOOL)validAdvanced:(NSDictionary *)s {
@@ -113,9 +114,9 @@ static void stopped(void *ctx, calldata_t *data)
 }
 - (BOOL)startOn:(video_t *)video server:(NSString *)server key:(NSString *)key settings:(NSDictionary *)s error:(NSString **)err
 {
-    if (self.busy) { if(err) *err=@"Esta salida ya está en uso."; return NO; }
+    if (self.busy) { if(err) *err=BCTr(@"Esta salida ya está en uso."); return NO; }
     [self close];
-    if(![MRStreamOutput validAdvanced:s]) { if(err) *err=@"Revisa los ajustes avanzados de la salida."; return NO; }
+    if(![MRStreamOutput validAdvanced:s]) { if(err) *err=BCTr(@"Revisa los ajustes avanzados de la salida."); return NO; }
     NSMutableDictionary *merged=[MRStreamOutput.defaultSettings mutableCopy]; [merged addEntriesFromDictionary:s]; s=merged;
     BOOL srt = [s[@"provider"] isEqual:@"SRT"];
     NSURLComponents *destination = [NSURLComponents componentsWithString:server ?: @""];
@@ -123,7 +124,7 @@ static void stopped(void *ctx, calldata_t *data)
     if (!destination.host.length || !(srt ? [destination.scheme isEqual:@"srt"] && destination.port.integerValue > 0 :
           [@[@"rtmp",@"rtmps"] containsObject:destination.scheme] && key.length) ||
         ![@[@1080,@720,@480] containsObject:@(height)] || rate < 250 || rate > 50000) {
-        if (err) *err=@"Revisa el destino, las credenciales y el bitrate de esta salida.";
+        if (err) *err=BCTr(@"Revisa el destino, las credenciales y el bitrate de esta salida.");
         return NO;
     }
     NSString *name = [NSString stringWithFormat:@"STREAM %ld",(long)_number];
@@ -164,7 +165,7 @@ static void stopped(void *ctx, calldata_t *data)
     }
     [self close];
     self.phase=MRFailed;
-    if (err) *err=@"No se pudo iniciar esta salida. Revisa el destino y el codificador.";
+    if (err) *err=BCTr(@"No se pudo iniciar esta salida. Revisa el destino y el codificador.");
     return NO;
 }
 - (void)stop

@@ -1,3 +1,4 @@
+#import "BCLanguage.h"
 #import "SystemStats.h"
 #import <mach/mach.h>
 #import <mach/mach_host.h>
@@ -125,9 +126,9 @@ static uint64_t nowNs(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
     [p addObject:[NSString stringWithFormat:@"CPU %2.0f%% (app %.0f%%)",self.cpuSystem,self.cpuApp]];
     [p addObject:[NSString stringWithFormat:@"RAM %.1f/%.0f GB (app %.1f)%@",self.ramUsedGB,self.ramTotalGB,self.appRamGB,self.memoryPressure?@" ⚠︎":@""]];
     if(self.gpuPercent>=0) [p addObject:self.gpuMemGB>=0?[NSString stringWithFormat:@"GPU %.0f%% · %.1f GB",self.gpuPercent,self.gpuMemGB]:[NSString stringWithFormat:@"GPU %.0f%%",self.gpuPercent]];
-    if(self.diskFreeGB>=0) [p addObject:[NSString stringWithFormat:@"Disco %.0f GB libres · %.0f MB/s",self.diskFreeGB,self.diskWriteMBs]];
+    if(self.diskFreeGB>=0) [p addObject:[NSString stringWithFormat:BCTr(@"Disco %.0f GB libres · %.0f MB/s"),self.diskFreeGB,self.diskWriteMBs]];
     static NSString *const th[]={@"Térmico normal",@"Térmico alto",@"Térmico muy alto ⚠︎",@"Térmico crítico ⚠︎"};
-    NSInteger t=MAX(0,MIN(3,self.thermal)); [p addObject:th[t]];
+    NSInteger t=MAX(0,MIN(3,self.thermal)); [p addObject:BCTr(th[t])];
     return [p componentsJoinedByString:@"   "];
 }
 - (BOOL)warning { return self.cpuSystem>85 || self.memoryPressure || self.gpuPercent>90 || self.thermal>=2 || (self.diskFreeGB>=0&&self.diskFreeGB<20); }

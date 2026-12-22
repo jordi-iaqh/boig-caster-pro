@@ -82,7 +82,7 @@ static BOOL renderPage(PDFPage *page, NSString *dst) {
 // PowerPoint, Keynote u OpenDocument → PDF con Keynote (pide permiso de Automatización la primera vez).
 static NSString *exportWithKeynote(NSString *src, NSString *pdf, NSString **err) {
     if (![NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:@"com.apple.Keynote"]) {
-        *err = @"Para PowerPoint o Keynote hace falta Keynote (gratis en la App Store). También puedes exportar la presentación a PDF y cargar el PDF.";
+        *err = BCTr(@"Para PowerPoint o Keynote hace falta Keynote (gratis en la App Store). También puedes exportar la presentación a PDF y cargar el PDF.");
         return nil;
     }
     NSString *(^q)(NSString *) = ^NSString *(NSString *s) { return [[s stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"] stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""]; };
@@ -100,7 +100,7 @@ static NSString *exportWithKeynote(NSString *src, NSString *pdf, NSString **err)
     [t waitUntilExit];
     if (t.terminationStatus != 0 || ![NSFileManager.defaultManager fileExistsAtPath:pdf]) {
         NSString *m = [[NSString alloc] initWithData:[ep.fileHandleForReading readDataToEndOfFile] encoding:NSUTF8StringEncoding];
-        *err = [m containsString:@"-1743"] ? @"macOS no deja a Boig Caster Pro usar Keynote: actívalo en Ajustes del Sistema → Privacidad y seguridad → Automatización."
+        *err = [m containsString:@"-1743"] ? BCTr(@"macOS no deja a Boig Caster Pro usar Keynote: actívalo en Ajustes del Sistema → Privacidad y seguridad → Automatización.")
                                            : [NSString stringWithFormat:BCTr(@"Keynote no pudo convertir «%@». Expórtala a PDF y cárgala de nuevo."), src.lastPathComponent];
         return nil;
     }
@@ -113,7 +113,7 @@ void BCSlidesImport(NSArray<NSString *> *paths, NSString *name, void (^progress)
         NSFileManager *fm = NSFileManager.defaultManager;
         NSString *safe = [[name componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"/:"]] componentsJoinedByString:@"-"];
         NSString *dir = [[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Boig Caster Pro/Diapositivas"]
-                         stringByAppendingPathComponent:[NSString stringWithFormat:@"%@ %@", safe.length ? safe : @"Presentación", [NSUUID.UUID.UUIDString substringToIndex:6]]];
+                         stringByAppendingPathComponent:[NSString stringWithFormat:@"%@ %@", safe.length ? safe : BCTr(@"Presentación"), [NSUUID.UUID.UUIDString substringToIndex:6]]];
         [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
         // Carpetas: sus imágenes y PDF en orden natural (1, 2, 10…).
         NSMutableArray *items = [NSMutableArray array];
@@ -129,7 +129,7 @@ void BCSlidesImport(NSArray<NSString *> *paths, NSString *name, void (^progress)
             NSString *ext = p.pathExtension.lowercaseString, *pdf = nil;
             if ([ext isEqual:@"pdf"]) pdf = p;
             else if ([@[@"pptx",@"ppt",@"pps",@"ppsx",@"key",@"odp"] containsObject:ext]) {
-                say([NSString stringWithFormat:@"Convirtiendo «%@» con Keynote…", p.lastPathComponent]);
+                say([NSString stringWithFormat:BCTr(@"Convirtiendo «%@» con Keynote…"), p.lastPathComponent]);
                 NSString *e = nil; pdf = exportWithKeynote(p, [dir stringByAppendingPathComponent:@"presentacion.pdf"], &e);
                 if (!pdf) { err = e; break; }
             }
@@ -137,17 +137,17 @@ void BCSlidesImport(NSArray<NSString *> *paths, NSString *name, void (^progress)
                 PDFDocument *doc = [[PDFDocument alloc] initWithURL:[NSURL fileURLWithPath:pdf]];
                 if (!doc.pageCount) { err = [NSString stringWithFormat:BCTr(@"No se pudo leer «%@» (¿PDF protegido?)."), p.lastPathComponent]; break; }
                 for (NSUInteger i = 0; i < doc.pageCount; i++) {
-                    say([NSString stringWithFormat:@"Preparando diapositiva %lu de %lu…", (unsigned long)i + 1, (unsigned long)doc.pageCount]);
+                    say([NSString stringWithFormat:BCTr(@"Preparando diapositiva %lu de %lu…"), (unsigned long)i + 1, (unsigned long)doc.pageCount]);
                     NSString *dst = next(); if (renderPage([doc pageAtIndex:i], dst)) [out addObject:dst];
                 }
                 if (pdf != p) [fm removeItemAtPath:pdf error:nil];
             } else {
-                say([NSString stringWithFormat:@"Preparando imagen %lu…", (unsigned long)out.count + 1]);
+                say([NSString stringWithFormat:BCTr(@"Preparando imagen %lu…"), (unsigned long)out.count + 1]);
                 NSString *dst = next(); if (renderImage(p, dst)) [out addObject:dst];
-                else { err = [NSString stringWithFormat:@"No se pudo leer la imagen «%@».", p.lastPathComponent]; break; }
+                else { err = [NSString stringWithFormat:BCTr(@"No se pudo leer la imagen «%@»."), p.lastPathComponent]; break; }
             }
         }
-        if (!err && !out.count) err = @"No hay diapositivas en lo que has elegido.";
+        if (!err && !out.count) err = BCTr(@"No hay diapositivas en lo que has elegido.");
         if (err) [fm removeItemAtPath:dir error:nil];
         NSArray *result = err ? nil : [out copy];
         dispatch_async(dispatch_get_main_queue(), ^{ done(result, err); });
