@@ -1,0 +1,68 @@
+--- media.c
++++ media.c
+@@ -539,13 +539,32 @@
+ 		}
+ 	}
+ 
+-	if (m->has_video && m->is_local_file) {
+-		mp_decode_flush(&m->v);
+-		if (m->seek_next_ts && m->pause && m->v_preload_cb && mp_media_prepare_frames(m))
+-			mp_media_next_video(m, true);
+-	}
+-	if (m->has_audio && m->is_local_file)
+-		mp_decode_flush(&m->a);
++	if (!m->is_local_file) return;
++	if (m->has_video) mp_decode_flush(&m->v);
++	if (m->has_audio) mp_decode_flush(&m->a);
++	m->eof = false;
++
++	/* Local clip scrub only. av_seek_frame landed at a sync sample.
++	 * Decode forward on the playback thread, never on the render thread.
++	 * Consume audio and video together, without presenting preroll. */
++	if (m->seek_next_ts && seek_flags == AVSEEK_FLAG_BACKWARD && pos > 0 && m->speed > 0) {
++		int64_t target = av_rescale(pos, 100000, m->speed);
++		uint64_t deadline = os_gettime_ns() + 1500000000ULL;
++		while (mp_media_prepare_frames(m)) {
++			bool skip_v = m->has_video && m->v.frame_ready && m->v.next_pts <= target;
++			bool skip_a = m->has_audio && m->a.frame_ready && m->a.next_pts <= target;
++			if ((!skip_v && !skip_a) || os_gettime_ns() > deadline) break;
++			pthread_mutex_lock(&m->mutex);
++			bool cancel = m->kill || m->reset || m->seek;
++			pthread_mutex_unlock(&m->mutex);
++			if (cancel) return;
++			if (skip_v) m->v.frame_ready = false;
++			if (skip_a) m->a.frame_ready = false;
++		}
++		m->next_pts_ns = mp_media_get_next_min_pts(m);
++	}
++	if (m->has_video && m->seek_next_ts && m->pause && m->v_preload_cb && mp_media_prepare_frames(m))
++		mp_media_next_video(m, true);
+ }
+ 
+ bool mp_media_reset(mp_media_t *m)
+--- obs-ffmpeg-source.c
++++ obs-ffmpeg-source.c
+@@ -15,6 +15,12 @@
+  */
+ 
+ #include <obs-module.h>
++static const char *bc_clip_label(const char *key)
++{
++	obs_module_t *module = obs_get_module("obs-ffmpeg");
++	return module ? obs_module_get_locale_text(module, key) : key;
++}
++#define obs_module_text bc_clip_label
+ #include <util/threading.h>
+ #include <util/platform.h>
+ #include <util/dstr.h>
+@@ -781,8 +787,8 @@
+ 	return files;
+ }
+ 
+-struct obs_source_info ffmpeg_source = {
+-	.id = "ffmpeg_source",
++struct obs_source_info bc_clip_info = {
++	.id = "bc_local_clip",
+ 	.type = OBS_SOURCE_TYPE_INPUT,
+ 	.output_flags = OBS_SOURCE_ASYNC_VIDEO | OBS_SOURCE_AUDIO | OBS_SOURCE_DO_NOT_DUPLICATE |
+ 			OBS_SOURCE_CONTROLLABLE_MEDIA,

@@ -1,3 +1,5 @@
+#import "RecordingPlan.h"
+#import "Portrait.h"
 #import "BCLanguage.h"
 #import "ColorWell.h"
 #import "Theme.h"
@@ -137,6 +139,7 @@ static NSString *pageDescription(NSString *p, BOOL input){
     NSScrollView *_scroll;
     BCForm *_form;
     NSTextField *_message, *_webStatus;
+    NSMutableDictionary<NSNumber *,NSDictionary *> *_pendingCrops;
     NSMutableDictionary<NSString *, NSControl *> *_fields;
     NSMutableDictionary *_initial, *_ranges;
     NSArray<NSButton *> *_nav;
@@ -332,6 +335,70 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     NSButton *b=[NSButton buttonWithTitle:title target:self action:action]; b.tag=tag; [b sizeToFit];
     b.frame=NSMakeRect(kLabelX-4,_y,MIN(kFormW-60,MAX(240,b.frame.size.width+28)),28); [_form addSubview:b]; _y+=35;
 }
+- (NSString *)isoKey:(NSString *)key input:(MRInput *)i {
+    return [NSString stringWithFormat:@"iso.%ld.%@",(long)i.number,key];
+}
+- (void)refreshIso:(NSControl *)sender {
+    MRInput *i=nil;
+    for(MRInput *candidate in MREngine.shared.inputs) if(candidate.number==sender.tag)i=candidate;
+    if(!i)return;
+    NSString *fmt=[self value:_input?@"format":[@"fmt" stringByAppendingString:@(i.number).stringValue]];
+    NSString *mode=[self value:[self isoKey:@"mode" input:i]];
+    NSPopUpButton *plan=(id)_fields[[self isoKey:@"plan" input:i]];
+    if(sender==plan && plan.indexOfSelectedItem>0){
+        NSInteger n=plan.indexOfSelectedItem;
+        fmt=BCPlanFormat(n);
+        [(NSPopUpButton *)_fields[_input?@"format":[@"fmt" stringByAppendingString:@(i.number).stringValue]] selectItemAtIndex:[MREngine.isoFormats indexOfObject:fmt]];
+        if(n!=5){
+            [(NSPopUpButton *)_fields[[self isoKey:@"profile" input:i]] selectItemAtIndex:[BCProfiles() indexOfObject:BCPlanProfile(n)]];
+            for(NSString *k in @[@"rate",@"verticalRate"])
+                [(NSPopUpButton *)_fields[[self isoKey:k input:i]] selectItemAtIndex:[BCRates() indexOfObject:BCPlanRates([k isEqual:@"verticalRate"])[n]]];
+        }
+    }else if(sender!=plan){
+        [plan selectItemAtIndex:BCPlanIndex(fmt,[self value:[self isoKey:@"rate" input:i]],[self value:[self isoKey:@"profile" input:i]],[self value:[self isoKey:@"verticalRate" input:i]])];
+    }
+    BOOL mp4=[fmt hasSuffix:@"/ MP4"];
+    _fields[[self isoKey:@"rate" input:i]].enabled=mp4 && ![mode isEqual:@"portrait"];
+    _fields[[self isoKey:@"profile" input:i]].enabled=[fmt isEqual:@"H.264 / MP4"];
+    _fields[[self isoKey:@"mode" input:i]].enabled=![fmt hasPrefix:@"WAV"];
+    _fields[[self isoKey:@"verticalRate" input:i]].enabled=mp4 && ![mode isEqual:@"wide"];
+}
+- (void)isoFields:(MRInput *)i {
+    NSDictionary *o=BCIsoOptions(i.isoOptions);
+    NSPopUpButton *fmt=(id)_fields[_input?@"format":[@"fmt" stringByAppendingString:@(i.number).stringValue]];
+    NSPopUpButton *plan=[self menu:[self isoKey:@"plan" input:i] label:BCTr(@"Ajuste rápido") names:BCPlanNames() values:@[@0,@1,@2,@3,@4,@5] value:@(BCPlanIndex(i.isoFormat,o[@"rate"],o[@"profile"],BCVerticalInput(i)?o[@"verticalRate"]:nil))];
+    plan.target=self;plan.action=@selector(refreshIso:);plan.tag=i.number;
+    fmt.target=self;fmt.action=@selector(refreshIso:);fmt.tag=i.number;
+    if(BCVerticalInput(i)){
+        NSPopUpButton *m=[self menu:[self isoKey:@"mode" input:i] label:BCTr(@"Orientación ISO") names:@[BCTr(@"Horizontal 16:9"),BCTr(@"Ambas · 16:9 + 9:16"),BCTr(@"Vertical 9:16")] values:BCModes() value:o[@"mode"]];
+        m.target=self;m.action=@selector(refreshIso:);m.tag=i.number;
+    }
+    [self menu:[self isoKey:@"profile" input:i] label:BCTr(@"Perfil H.264") names:BCProfileNames() values:BCProfiles() value:o[@"profile"]];
+    [self menu:[self isoKey:@"rate" input:i] label:BCTr(@"Bitrate MP4 · 16:9") names:BCRateNames() values:BCRates() value:o[@"rate"]];
+    if(BCVerticalInput(i)){
+        [self menu:[self isoKey:@"verticalRate" input:i] label:BCTr(@"Bitrate MP4 · 9:16") names:BCRateNames() values:BCRates() value:o[@"verticalRate"]];
+        [self action:BCTr(@"Encuadre y vista previa · 9:16") selector:@selector(editPortrait:) tag:i.number];
+    }
+    for(NSString *k in @[@"rate",@"verticalRate",@"profile"]){
+        NSControl *c=_fields[[self isoKey:k input:i]];c.target=self;c.action=@selector(refreshIso:);c.tag=i.number;
+    }
+    [self refreshIso:fmt];
+}
+- (void)editPortrait:(NSButton *)sender {
+    for(MRInput *i in MREngine.shared.inputs) if(i.number==sender.tag){
+        NSDictionary *crop=BCEditPortrait(i,_pendingCrops[@(i.number)] ?: i.isoOptions);
+        if(crop)_pendingCrops[@(i.number)]=crop;
+        return;
+    }
+}
+- (void)saveIso:(MRInput *)i {
+    NSMutableDictionary *o=[BCIsoOptions(_pendingCrops[@(i.number)] ?: i.isoOptions) mutableCopy];
+    for(NSString *k in @[@"mode",@"profile",@"rate",@"verticalRate"]){
+        NSString *key=[self isoKey:k input:i];
+        if(_fields[key])o[k]=[self value:key];
+    }
+    i.isoOptions=BCIsoOptions(o);
+}
 - (void)matrixButton:(id)sender {
     if (![self applyPage]) return;
     [self.window close];
@@ -341,7 +408,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
 - (void)reload {
     [self stopKeyCapture];
     for(NSView *v in _form.subviews.copy) [v removeFromSuperview];
-    _fields=[NSMutableDictionary dictionary]; _initial=[NSMutableDictionary dictionary]; _ranges=[NSMutableDictionary dictionary];
+    _pendingCrops=[NSMutableDictionary dictionary]; _fields=[NSMutableDictionary dictionary]; _initial=[NSMutableDictionary dictionary]; _ranges=[NSMutableDictionary dictionary];
     _listEditor=nil; _y=8; _cardStart=-1; _message.stringValue=@"";
     for(BCNavRow *b in _nav) { b.selected=[b.identifier isEqual:_page]; b.needsDisplay=YES; }
     NSTextField *t=[NSTextField labelWithString:[self titleForPage:_page]]; t.font=BCLitFont(26); t.textColor=NSColor.whiteColor;
@@ -538,6 +605,7 @@ static NSPoint gSettingsOrigin; static BOOL gSettingsHasOrigin;
     } else if ([_page isEqual:@"Grabación"]) {
         [self check:@"armed" label:BCTr(@"Grabar esta entrada (ISO)") value:[e.multicorderInputs containsObject:@(_input.number)]];
         [self menu:@"format" label:BCTr(@"Formato ISO") names:MREngine.isoFormats values:MREngine.isoFormats value:_input.isoFormat];
+        [self isoFields:_input];
     } else [self effectsPage];
 }
 - (void)markClip:(NSButton *)button {
@@ -1101,9 +1169,10 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
         [self check:@"defaultHeadphones" label:BCTr(@"Auriculares") value:[s[@"defaultHeadphones"] boolValue]];
         [self note:BCTr(@"El nivel de salida solo cambia lo que suena por el dispositivo. Programa, emisión e ISO graban el bus sin ese ajuste. La mezcla es estéreo a 48 kHz.")];
     } else if ([_page isEqual:@"MultiCorder"]) {
-        [self action:BCTr(@"Configurar duración de los bloques…") selector:@selector(openOutputButton:) tag:3];
+        [self action:BCTr(@"Programa · bitrate, perfil y duración de los bloques…") selector:@selector(openOutputButton:) tag:3];
+        [self note:BCTr(@"El MP4 de Programa usa el bitrate y el perfil de REC. Cada orientación crea un archivo. El vertical usa la fuente original sin las capas de la mesa. Las estimaciones incluyen AAC y se suman por archivo.")];
         NSArray *pgm=[MREngine.fileFormats arrayByAddingObject:@"Desactivado"];
-        [self menu:@"pgmFormat" label:BCTr(@"Programa · mezcla Master") names:pgm values:pgm value:s[@"pgmFormat"]];
+        [self menu:@"pgmFormat" label:BCTr(@"Programa · formato") names:pgm values:pgm value:s[@"pgmFormat"]];
         for(NSString *bus in BCBusOutputs.busNames) {
             NSString *key=[@"wave" stringByAppendingString:bus];
             [self check:key label:[NSString stringWithFormat:BCTr(@"WAV separado · %@"),bus] value:[s[key] boolValue]];
@@ -1113,12 +1182,16 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
             [self caption:[NSString stringWithFormat:@"%@ · %@",n,i.title]];
             [self check:[@"arm" stringByAppendingString:n] label:BCTr(@"Grabar ISO") value:[e.multicorderInputs containsObject:@(i.number)]];
             [self menu:[@"fmt" stringByAppendingString:n] label:BCTr(@"Formato de archivo") names:MREngine.isoFormats values:MREngine.isoFormats value:i.isoFormat];
+            [self isoFields:i];
         }
     } else if([_page isEqual:@"Salidas"]) {
         NSArray *modes=@[@"Programa",@"Preview",@"Multiview 4",@"Multiview 9"];
         [self menu:@"external" label:BCTr(@"Fuente del monitor EXT") names:modes values:modes value:s[@"external"]];
         for(int i=0;i<4;i++) [self action:i==3?BCTr(@"Grabación de programa · carpeta, formato y calidad"):[NSString stringWithFormat:BCTr(@"Configurar STREAM %d"),i+1] selector:@selector(openOutputButton:) tag:i];
     } else if([_page isEqual:@"Overlays"]) {
+        [self menu:@"overlayCount" label:BCTr(@"Canales visibles") names:@[BCTr(@"Compacto · 4"),BCTr(@"Completo · 8")] values:@[@4,@8] value:s[@"overlayCount"]];
+        [self check:@"followOverlays" label:BCTr(@"Transferir con CUT y FADE") value:[s[@"followOverlays"] boolValue]];
+        [self note:BCTr(@"Clic derecho para preparar o retirar en Previo. El clic izquierdo controla Programa. La transferencia solo afecta a los canales preparados. Si usas los canales 5 a 8 se muestran todos.")];
         NSArray *effects=@[@"Cut",@"Fade",@"Swipe",@"Slide"];
         for(NSInteger i=1;i<=8;i++) {
             NSString *key=[NSString stringWithFormat:@"overlay%ld",(long)i]; NSDictionary *o=s[key];
@@ -1194,6 +1267,7 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
             changes[@"files"]=paths;
         }
     }
+    if(_pendingCrops.count)changes[@"portraitCrop"]=@YES;
     if(!changes.count) return YES;
     if((_input && ![e.inputs containsObject:_input]) || (([_page isEqual:@"MultiCorder"] || [_page isEqual:@"Grabación"]) && e.multicorderActive)) {
         _message.stringValue=BCTr(@"La selección de grabación se cambia entre tomas."); return NO;
@@ -1319,7 +1393,7 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
             if(changes[@"monitor"]) _input.monitorWhenIdle=[changes[@"monitor"] boolValue];
             [e refreshMonitoring];
         } else {
-            _input.isoFormat=[self value:@"format"]; NSNumber *n=@(_input.number);
+            _input.isoFormat=[self value:@"format"]; [self saveIso:_input]; NSNumber *n=@(_input.number);
             if([[self value:@"armed"] boolValue]) [e.multicorderInputs addObject:n]; else [e.multicorderInputs removeObject:n];
         }
     } else {
@@ -1329,7 +1403,7 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
             for(NSString *bus in BCBusOutputs.busNames) { NSString *key=[@"wave" stringByAppendingString:bus]; s[key]=[self value:key]; }
             if(![MREngine saveGeneralSettings:s]) return [self writeError];
             for(MRInput *i in e.inputs) {
-                NSString *n=[@(i.number) stringValue]; i.isoFormat=[self value:[@"fmt" stringByAppendingString:n]];
+                NSString *n=[@(i.number) stringValue]; i.isoFormat=[self value:[@"fmt" stringByAppendingString:n]]; [self saveIso:i];
                 if([[self value:[@"arm" stringByAppendingString:n]] boolValue]) [e.multicorderInputs addObject:@(i.number)];
                 else [e.multicorderInputs removeObject:@(i.number)];
             }
@@ -1372,6 +1446,8 @@ static bool monitorDevice(void *data,const char *name,const char *id) {
                 NSNumber *ch=[self value:@"midiChannel"]; if(ch.doubleValue!=ch.integerValue) { _message.stringValue=BCTr(@"El canal debe ser entero."); return NO; }
                 s[@"midiNotes"]=notes; for(NSString *k in @[@"midiChannel",@"midiDevice",@"midiEnabled"]) s[k]=[self value:k];
             } else if([_page isEqual:@"Overlays"]) {
+                s[@"overlayCount"]=[self value:@"overlayCount"];
+                s[@"followOverlays"]=[self value:@"followOverlays"];
                 for(NSInteger i=1;i<=8;i++) {
                     NSString *k=[NSString stringWithFormat:@"overlay%ld",(long)i];
                     s[k]=@{@"effect":[self value:[k stringByAppendingString:@"Effect"]],@"duration":[self value:[k stringByAppendingString:@"Ms"]]};

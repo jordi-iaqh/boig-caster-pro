@@ -40,6 +40,9 @@
 #import "Graphics.h"
 #import "SystemStats.h"
 #import "LayerDesigner.h"
+#if defined(BC_STRESS_TEST) && !defined(BC_RELEASE)
+#include "../tools/Stress.inc"
+#endif
 
 @interface MRMainWindowController : NSWindowController
 - (BOOL)confirmQuit;
@@ -1958,6 +1961,9 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
 #if defined(BC_PANEL_TEST) && !defined(BC_RELEASE)
     if ([args containsObject:@"--selftest-panels"]) { @try { testPanels(); } @catch(NSException *ex) { NSLog(@"Panel test failed %@", ex); exit(1); } }
 #endif
+#if defined(BC_STRESS_TEST) && !defined(BC_RELEASE)
+    if ([args containsObject:@"--qa-studio"]) exit(BCStress());
+#endif
     if ([args containsObject:@"--selftest-license"]) { int rc=[BCLicense runSelfTest:args]; fprintf(stderr, "LICENCIA %s\n", rc ? "HAY FALLOS" : "TODO OK"); exit(rc); }
     NSUInteger i = [args indexOfObject:@"--selftest"];
     if (i != NSNotFound) {
@@ -2094,7 +2100,12 @@ static void soloDJMeter(void *param, size_t mix, struct audio_data *data) {
     }
     [NSApp activateIgnoringOtherApps:YES];
 }
-- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)s { return YES; }
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)s {
+#ifdef BC_STRESS_TEST
+    if([NSProcessInfo.processInfo.arguments containsObject:@"--qa-studio"])return NO;
+#endif
+    return YES;
+}
 // Clic en el Dock con la mesa de vídeo quitada (DJ Caster siguió abierto): vuelve la mesa.
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)s hasVisibleWindows:(BOOL)v {
     if (self.wc && !self.wc.window.isVisible) { [self.wc.window makeKeyAndOrderFront:nil]; return NO; }

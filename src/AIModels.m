@@ -1,3 +1,8 @@
+#import "VolumeSpace.h"
+#import "Assistant.h"
+#import "Voice.h"
+#import <netinet/in.h>
+#import <unistd.h>
 #import "BCLanguage.h"
 // Modelos de la IA local. Ver AIModels.h.
 #import "AIModels.h"
@@ -27,6 +32,30 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
 + (instancetype)shared { static BCAIModels *s; static dispatch_once_t o; dispatch_once(&o, ^{ s = [BCAIModels new]; }); return s; }
 - (instancetype)init { if ((self = [super init])) _status = @""; return self; }
 
++ (int)availablePort {
+    int fd=socket(AF_INET,SOCK_STREAM,0);
+    if(fd<0) return 0;
+    struct sockaddr_in addr={.sin_len=sizeof(addr),.sin_family=AF_INET,.sin_addr.s_addr=htonl(INADDR_LOOPBACK)};
+    socklen_t len=sizeof(addr);
+    int port=0;
+    if(!bind(fd,(struct sockaddr *)&addr,len) && !getsockname(fd,(struct sockaddr *)&addr,&len))port=ntohs(addr.sin_port);
+    close(fd);
+    return port;
+}
++ (NSArray *)delays { return @[@1,@5,@10,@30,@0]; }
++ (NSInteger)idleMinutes {
+    NSNumber *v=[NSUserDefaults.standardUserDefaults objectForKey:@"BCAIIdleMinutes"];
+    return v && [self.delays containsObject:v] ? v.integerValue : 10;
+}
++ (void)prepareIfPinned {
+    if (self.idleMinutes!=0) return;
+    [BCVoice.shared prepareIfPinned];
+    [BCAssistant.shared prepareIfPinned];
+}
+- (void)memoryChanged:(NSPopUpButton *)menu {
+    [NSUserDefaults.standardUserDefaults setInteger:menu.selectedItem.tag forKey:@"BCAIIdleMinutes"];
+    [BCAIModels prepareIfPinned];
+}
 + (NSString *)ownDirectory {
     NSString *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES)[0];
     return [support stringByAppendingPathComponent:@"Boig Caster Pro/IA"];
@@ -87,7 +116,7 @@ static NSString *gb(long long b) { return [[NSString stringWithFormat:@"%.1f GB"
         need += [f[@"bytes"] longLongValue];
         partial += [[NSFileManager.defaultManager attributesOfItemAtPath:[[dir stringByAppendingPathComponent:f[@"file"]] stringByAppendingString:@".part"] error:nil] fileSize];
     }
-    NSNumber *free = [[NSURL fileURLWithPath:dir] resourceValuesForKeys:@[NSURLVolumeAvailableCapacityForImportantUsageKey] error:nil][NSURLVolumeAvailableCapacityForImportantUsageKey];
+    NSNumber *free = BCFreeBytes(dir);
     if (free && free.longLongValue < need - partial + 1000000000LL) {
         _status = [NSString stringWithFormat:BCTr(@"No hay espacio suficiente: hacen falta %@ libres y hay %@."), gb(need - partial + 1000000000LL), gb(free.longLongValue)];
         [self changed]; return;
@@ -199,7 +228,7 @@ static NSTextField *label(NSString *s, CGFloat size, BOOL bold) {
 }
 - (void)showWindow {
     if (!_panel) {
-        _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 560, 300) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
+        _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 560, 358) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
         _panel.title = BCTr(@"IA local · Boig Caster Pro"); _panel.releasedWhenClosed = NO; _panel.hidesOnDeactivate = NO;
         _panel.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
         NSView *v = _panel.contentView;
@@ -211,6 +240,19 @@ static NSTextField *label(NSString *s, CGFloat size, BOOL bold) {
         _info = label(@"", 11.5, NO); _info.textColor = NSColor.secondaryLabelColor; _info.frame = NSMakeRect(20, 64, 520, 46); [v addSubview:_info];
         _go = [NSButton buttonWithTitle:BCTr(@"Descargar") target:self action:@selector(goPressed:)]; _go.frame = NSMakeRect(370, 16, 176, 32); _go.keyEquivalent = @"\r"; [v addSubview:_go];
         _remove = [NSButton buttonWithTitle:BCTr(@"Eliminar lo descargado…") target:self action:@selector(removePressed:)]; _remove.frame = NSMakeRect(14, 16, 260, 32); [v addSubview:_remove];
+        for(NSView *view in v.subviews) [view setFrameOrigin:NSMakePoint(view.frame.origin.x,view.frame.origin.y+58)];
+        NSTextField *memory=label(BCTr(@"Memoria de IA"),13,YES);
+        memory.frame=NSMakeRect(20,37,170,22); [v addSubview:memory];
+        NSPopUpButton *menu=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(188,34,350,28) pullsDown:NO];
+        for(NSNumber *delay in BCAIModels.delays) {
+            [menu addItemWithTitle:delay.intValue ? [NSString stringWithFormat:BCTr(@"Liberar tras %d min sin uso"),delay.intValue] : BCTr(@"Mantener listos fuera del directo")];
+            menu.lastItem.tag=delay.integerValue;
+        }
+        [menu selectItemWithTag:BCAIModels.idleMinutes];
+        menu.target=self; menu.action=@selector(memoryChanged:); menu.accessibilityLabel=memory.stringValue;
+        [v addSubview:menu];
+        NSTextField *note=label(BCTr(@"Cada modelo se reactiva al usarlo. Grabar o emitir pausa la IA."),11.5,NO);
+        note.frame=NSMakeRect(20,8,520,20); [v addSubview:note];
         [_panel center];
     }
     [self refreshPanel];

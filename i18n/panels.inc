@@ -1,8 +1,10 @@
 #import "../src/AudioMatrix.h"
+#import "../src/StudioCheck.h"
 // Include only in a dedicated test build. Never log user input, secrets or device IDs.
 #import "../src/StudioSettings.h"
 #import "../src/TransitionEditor.h"
 #import "../src/OutputEditor.h"
+#include "../tools/PlansQA.inc"
 static void uiLabel(NSString *s) {
     if (s.length) fprintf(stderr, "UI %s\n", [s stringByReplacingOccurrencesOfString:@"\n" withString:@" "].UTF8String);
 }
@@ -27,6 +29,8 @@ static void testPanels(void) {
     MREngine *e=MREngine.shared; 
     NSWindowController *switcher=[NSClassFromString(@"MRMainWindowController") new]; if (!switcher.window) exit(4);
     uiPanel(@"Switcher", switcher.window);
+    BCStudioCheck *check=[[BCStudioCheck alloc] initWithEngine:e recovery:nil];
+    uiPanel(@"Studio",check.window);
     for (NSMenuItem *menu in NSApp.mainMenu.itemArray) { uiLabel(menu.title); for (NSMenuItem *item in menu.submenu.itemArray) uiLabel(item.title); }
     MRInput *src=[e addInputKind:MRInputKindColour title:@"QA" settings:@{@"color":@(0xff222222)}];
     NSString *clipPath=[NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"Stingers/Barrido azul.mov"];
@@ -70,5 +74,6 @@ static void testPanels(void) {
     uiPanel(@"DJ",BCSoundboard.shared.window);
     [BCTeleprompter.shared showControls]; [BCCaptions.shared showPanel];
     for (NSWindow *w in NSApp.windows.copy) if (w.visible) {uiPanel(@"Tools",w);[w orderOut:nil];}
+    planVerify(switcher,src,clip);
     fprintf(stderr,"PANELS OK\n"); exit(0);
 }

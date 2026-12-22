@@ -1,0 +1,20 @@
+--- a/encoder.c
++++ b/encoder.c
+@@ -1147,7 +1147,16 @@
+ 		}
+ 	}
+ 
+-	code = CVPixelBufferUnlockBaseAddress(pixbuf, 0);
++	/* QA only: stamp the input frame number on the copy sent to VT. */
++    if (enc->block_seconds && enc->width>=320 && enc->height>=16) {
++        uint8_t *base=CVPixelBufferGetBaseAddressOfPlane(pixbuf,0);
++        size_t stride=CVPixelBufferGetBytesPerRowOfPlane(pixbuf,0);
++        uint32_t id=(frame->pts/enc->fps_den) ^ 0xA5000;
++        for (int row=0;row<16;row++)
++            for(int bit=0;bit<20;bit++)
++                memset(base+row*stride+bit*16, (id>>bit)&1 ? 235 : 16,16);
++    }
++    code = CVPixelBufferUnlockBaseAddress(pixbuf, 0);
+ 	if (code != noErr) {
+ 		goto fail;
+ 	}

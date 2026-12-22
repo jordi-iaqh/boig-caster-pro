@@ -9,6 +9,9 @@ extern NSString *const BCAIModelsChanged;   // notificación: cambió el estado 
 
 @interface BCAIModels : NSObject
 + (instancetype)shared;
++ (int)availablePort;
++ (NSInteger)idleMinutes;
++ (void)prepareIfPinned;
 + (nullable NSString *)llmPath;        // modelo de lenguaje listo para usar
 + (nullable NSString *)whisperPath;    // modelo de voz listo para usar
 + (nullable NSString *)binary:(NSString *)name;   // llama-server / whisper-server (dentro de la app o de JB Dictado)

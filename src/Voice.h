@@ -1,5 +1,5 @@
 // Órdenes por voz: graba del micrófono del Mac mientras se pulsa el botón 🎙 y lo transcribe con Whisper en local.
-// Usa el servidor de JB Dictado (127.0.0.1:8178) si está en marcha o arranca uno propio (8188) con el mismo modelo.
+// Usa el servidor de JB Dictado (127.0.0.1:8178) si está en marcha o arranca uno propio en un puerto libre con el mismo modelo.
 // Como el resto de la IA, no funciona mientras se emite o se graba.
 #import <Cocoa/Cocoa.h>
 
@@ -26,6 +26,7 @@ extern NSString *const BCVoiceChanged;   // notificación: empezó/terminó de e
 + (NSString *)dictionaryText;
 + (void)setDictionaryText:(NSString *)text;
 + (NSString *)applyDictionary:(NSString *)text;
+- (void)prepareIfPinned;
 - (void)shutdown;
 // Transcribe un WAV ya grabado (pruebas).
 - (void)transcribeWAV:(NSData *)wav done:(void (^)(NSString *_Nullable text, NSString *_Nullable error))done;

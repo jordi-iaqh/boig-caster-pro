@@ -72,7 +72,7 @@ static NSString *inputsContext(void) {
 
 // Mbps aproximados a 1080p 30 fps.
 static double formatMbps(NSString *format, BOOL high) {
-    NSDictionary *m = @{@"ProRes 422 Proxy": @45, @"ProRes 422 LT": @102, @"ProRes 422": @147, @"ProRes 422 HQ": @220, @"H.264 / MP4": @(high ? 50 : 25), @"HEVC / MP4": @(high ? 35 : 18)};
+    NSDictionary *m = @{@"ProRes 422 Proxy": @45, @"ProRes 422 LT": @102, @"ProRes 422": @147, @"ProRes 422 HQ": @220, };
     return [m[format] doubleValue] ?: 147;
 }
 static double fpsValue(void) { return [[MREngine.generalSettings[@"fps"] description] stringByReplacingOccurrencesOfString:@"," withString:@"."].doubleValue ?: 30; }
@@ -86,7 +86,12 @@ NSString *BCConfigurationSummary(void) {
     NSString *format = [MREngine.fileFormats containsObject:r[@"format"]] ? r[@"format"] : @"ProRes 422";
     BOOL uhd = [r[@"resolution"] intValue] == 2160 || [g[@"height"] intValue] >= 2160;
     double mbps = formatMbps(format, [r[@"quality"] isEqual:@"Alta"]) * fpsValue() / 30 * (uhd ? 4 : 1);
-    [s appendFormat:@"Grabación de Programa: %@, calidad %@, %@p, audio del bus %@, carpeta «%@», cortes cada %@ min (0 = sin cortes). Ocupa unos %.0f GB por hora.\n",
+    if([format hasSuffix:@"/ MP4"] || [r[@"format"] isEqual:@"MP4"]){
+        format=[r[@"format"] isEqual:@"MP4"]?@"H.264 / MP4":format;
+        BOOL high=[r[@"quality"] isEqual:@"Alta"], upscale=uhd && [g[@"height"] intValue]<2160;
+        mbps=([r[@"fileKbps"] intValue]/1000. ?: (upscale?(high?80:45):(high?20:10)))+.192;
+    }
+    [s appendFormat:@"Grabación de Programa: %@, calidad %@, %@p, audio del bus %@, carpeta «%@», cortes cada %@ min (0 = sin cortes). Ocupa unos %.2f GB por hora.\n",
         format, r[@"quality"], r[@"resolution"], r[@"audioBus"], [e.recordDir stringByAbbreviatingWithTildeInPath], r[@"segmentMinutes"], mbps * 3600 / 8 / 1000];
     if (st.diskFreeGB >= 0) [s appendFormat:@"Disco de grabación: %.0f GB libres (≈ %.1f h de grabación de Programa).\n", st.diskFreeGB, st.diskFreeGB / (mbps * 3600 / 8 / 1000)];
     NSMutableArray *iso = [NSMutableArray array]; for (NSNumber *n in e.multicorderInputs) [iso addObject:n.stringValue];
@@ -117,7 +122,7 @@ NSArray<NSString *> *BCDiagnosticWarnings(void) {
             BOOL master = [i onBus:0];
             if (master && ![e isMuted:i]) anyMaster = YES;
             if (i.kind == MRInputKindAudio && !master && !(i.buses & 0x3E)) [w addObject:[who stringByAppendingString:BCTr(@": no va a ningún bus, no se oirá en ninguna salida.")]];
-            else if (i.kind == MRInputKindAudio && !master) [w addObject:[who stringByAppendingString:BCTr(@": no va al Master, así que no se oye en la grabación ni en el stream de Programa.")]];
+            else if (i.kind == MRInputKindAudio && !master) [w addObject:[who stringByAppendingString:BCTr(@": no va al Master. Comprueba el bus elegido para cada salida.")]];
             if (i.kind == MRInputKindAudio && ![e isMuted:i] && NSProcessInfo.processInfo.systemUptime - i.peakTime < 2 && MAX(i.inputPeakL, i.inputPeakR) < -75)
                 [w addObject:[who stringByAppendingString:BCTr(@": está encendida pero no llega sonido (revisa el micro, el cable o el canal elegido en Fuente).")]];
             if (![e isMuted:i] && [e volumeOf:i] < 0.05 && master) [w addObject:[who stringByAppendingString:BCTr(@": el fader está casi abajo del todo.")]];
@@ -130,7 +135,7 @@ NSArray<NSString *> *BCDiagnosticWarnings(void) {
     if (hasAudio && !anyMaster) {
         NSMutableArray *cands = [NSMutableArray array];
         for (MRInput *i in e.inputs) if (i.volmeter) [cands addObject:[NSString stringWithFormat:@"%ld «%@»%@%@", (long)i.number, i.title, [e isMuted:i] ? BCTr(@" (apagada)") : @"", [i onBus:0] ? @"" : BCTr(@" (fuera del Master)")]];
-        [w insertObject:[NSString stringWithFormat:BCTr(@"Ninguna entrada con audio está encendida en el Master: la grabación y el stream saldrán sin sonido. Entradas con audio: %@."), [cands componentsJoinedByString:@", "]] atIndex:0];
+        [w insertObject:[NSString stringWithFormat:BCTr(@"No hay entradas de audio activas en el Master. Revisa los buses de salida y estas entradas: %@."), [cands componentsJoinedByString:@", "]] atIndex:0];
     }
     if (st.diskFreeGB >= 0 && st.diskFreeGB < 50) [w addObject:[NSString stringWithFormat:BCTr(@"Quedan %.0f GB libres en el disco de grabación."), st.diskFreeGB]];
     if (st.thermal >= 2) [w addObject:BCTr(@"El Mac está muy caliente: puede bajar el rendimiento.")];

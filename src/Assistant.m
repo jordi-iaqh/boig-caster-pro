@@ -6,11 +6,14 @@
 
 #define kSharedPort (getenv("BC_DEBUG_SHARED_PORT_LLM") ? atoi(getenv("BC_DEBUG_SHARED_PORT_LLM")) : 8179)   // pruebas: usar el servidor de otra copia
 static const int kSharedPortUnused __attribute__((unused)) = 8179;   // servidor de JB Dictado (si está en marcha)
-static const int kOwnPort = 8189;      // servidor propio de Boig Caster
 static NSString *const kChanged = @"BCAssistantStatusChanged";
 
+@interface BCAssistant ()
+@property(atomic,strong) NSTask *ownedServer;
+@end
 @implementation BCAssistant {
-    NSTask *_task; int _port; NSString *_status; BOOL _busy; BOOL _starting;
+    int _localPort; BOOL _preparing; CFTimeInterval _nextWarm;
+    int _port; NSString *_status; BOOL _busy; BOOL _starting;
     CFTimeInterval _lastUse; NSTimer *_watch;
 }
 
@@ -18,7 +21,7 @@ static NSString *const kChanged = @"BCAssistantStatusChanged";
 - (instancetype)init {
     if (!(self = [super init])) return nil;
     _status = BCTr(@"En reposo · se activa al primer uso");
-    // Cada 3 s: si empieza una emisión o grabación, libera la IA; tras 10 min sin uso, también.
+    // Cada 3 s: si empieza una emisión o grabación, libera la IA; tras el intervalo configurado, también.
     _watch = [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *t) { [self watchdog]; }];
     [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationWillTerminateNotification object:nil queue:nil usingBlock:^(NSNotification *n) { [self shutdown]; }];
     return self;
@@ -35,7 +38,7 @@ static NSString *const kChanged = @"BCAssistantStatusChanged";
 + (NSString *)serverPath { return [BCAIModels binary:@"llama-server"]; }
 - (NSString *)unavailableReason {
     if ([BCAssistant productionIsLive]) return BCTr(@"El asistente se pausa mientras emites o grabas, para no restar potencia al directo.");
-    if (_task.isRunning || (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort])) return nil;
+    if (self.ownedServer.isRunning || (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort])) return nil;
     if (BCAIModels.shared.downloading) return [BCTr(@"La IA local se está descargando. ") stringByAppendingString:BCAIModels.shared.statusText];
     if (![BCAssistant modelPath]) return BCTr(@"La IA local no está instalada. Puedes descargarla (gratis, una sola vez) desde el menú Asistente ▸ IA local.");
     if (![BCAssistant serverPath]) return BCTr(@"No se encuentra el motor llama-server.");
@@ -66,32 +69,45 @@ static NSString *const kChanged = @"BCAssistantStatusChanged";
     return c > 0 ? c : 4096;
 }
 - (int)readyPort:(NSString **)error needTokens:(NSInteger)need {
-    if (_task.isRunning && [self healthy:kOwnPort]) return kOwnPort;
+    @synchronized(self) {
+    if (self.ownedServer.isRunning && [self healthy:_localPort]) return _localPort;
     if (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort] && need < [self sharedContext] - 64) { dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:BCTr(@"Listo · Qwen3 4B, compartido con JB Dictado")]; }); return kSharedPort; }
     NSString *model = [BCAssistant modelPath], *bin = [BCAssistant serverPath];
     if (!model || !bin) { *error = [self unavailableReason] ?: BCTr(@"IA no disponible."); return 0; }
-    if (!_task.isRunning) {
+    if (!self.ownedServer.isRunning) {
         dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:BCTr(@"Arrancando la IA local (unos segundos la primera vez)…")]; });
-        NSTask *kill = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/pkill" arguments:@[@"-f", [NSString stringWithFormat:@"llama-server.*--port %d", kOwnPort]]];
-        [kill waitUntilExit];
-        NSTask *t = [BCAIModels launchServer:bin arguments:@[@"-m", model, @"--host", @"127.0.0.1", @"--port", @(kOwnPort).stringValue, @"-ngl", @"99", @"-c", @"8192", @"-np", @"1", @"--jinja"]];
+        _localPort=[BCAIModels availablePort];
+        if (!_localPort) { *error=BCTr(@"No se pudo reservar un puerto local para la IA."); return 0; }
+        NSTask *t = [BCAIModels launchServer:bin arguments:@[@"-m", model, @"--host", @"127.0.0.1", @"--port", @(_localPort).stringValue, @"-ngl", @"99", @"-c", @"8192", @"-np", @"1", @"--jinja"]];
         if (!t) { *error = BCTr(@"No se pudo arrancar llama-server."); return 0; }
-        _task = t;
+        self.ownedServer = t;
     }
-    for (int i = 0; i < 120 && _task.isRunning; i++) {   // hasta 60 s
-        if ([self healthy:kOwnPort]) { dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:BCTr(@"Listo · Qwen3 4B en este Mac")]; }); return kOwnPort; }
+    for (int i = 0; i < 120 && self.ownedServer.isRunning; i++) {   // hasta 60 s
+        if ([self healthy:_localPort]) { dispatch_async(dispatch_get_main_queue(), ^{ [self setStatus:BCTr(@"Listo · Qwen3 4B en este Mac")]; }); return _localPort; }
         [NSThread sleepForTimeInterval:0.5];
     }
     *error = BCTr(@"La IA local no respondió a tiempo."); return 0;
 }
+}
 - (void)shutdown {
-    if (_task.isRunning) [_task terminate];
-    _task = nil;
+    NSTask *task=self.ownedServer; self.ownedServer=nil; if(task.isRunning) [task terminate];
+}
+- (void)prepareIfPinned {
+    if (BCAIModels.idleMinutes || _preparing || self.ownedServer.isRunning || _busy ||
+        [BCAssistant productionIsLive] || CACurrentMediaTime()<_nextWarm || !BCAIModels.llmPath)return;
+    _preparing=YES; _nextWarm=CACurrentMediaTime()+30;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0), ^{
+        NSString *err=nil;
+        if (![BCAssistant productionIsLive] && !BCAIModels.idleMinutes) (void)[self readyPort:&err needTokens:0];
+        dispatch_async(dispatch_get_main_queue(),^{self->_preparing=NO;self->_lastUse=CACurrentMediaTime();});
+    });
 }
 - (void)watchdog {
-    if (!_task.isRunning) return;
+    [self prepareIfPinned];
+    NSInteger delay=BCAIModels.idleMinutes;
+    if (!self.ownedServer.isRunning) return;
     BOOL live = [BCAssistant productionIsLive];
-    if (live || (!_busy && CACurrentMediaTime() - _lastUse > 600)) {
+    if (live || (delay && !_preparing && !_busy && CACurrentMediaTime() - _lastUse >= delay*60)) {
         [self shutdown];
         [self setStatus:live ? BCTr(@"En pausa: emitiendo o grabando") : BCTr(@"En reposo · se activa al primer uso")];
     }

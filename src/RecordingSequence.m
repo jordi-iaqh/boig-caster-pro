@@ -13,7 +13,7 @@ void BCRegisterFileWriters(void) {
     mp4_output_info.id="boig_sequence_mp4";mov_output_info.id="boig_sequence_mov";
     obs_register_output(&mp4_output_info);obs_register_output(&mov_output_info);
 }
-NSArray<NSNumber *> *BCBlockMinutes(void) { return @[@0,@5,@10,@30,@60]; }
+NSArray<NSNumber *> *BCBlockMinutes(void) { return @[@0,@5,@10,@15,@30,@60]; }
 NSString *BCSequencePart(NSString *firstPath, NSUInteger number) {
     NSString *name=[NSString stringWithFormat:@"%04lu.%@",(unsigned long)number,firstPath.pathExtension];
     return [firstPath.stringByDeletingLastPathComponent stringByAppendingPathComponent:name];
@@ -39,11 +39,19 @@ static void advancePart(void *output, calldata_t *args) {
         obs_data_release(s);
     }
 }
+NSUInteger BCBlockSeconds(NSUInteger seconds) {
+#if defined(BC_STRESS_TEST) && !defined(BC_RELEASE)
+        NSInteger probe=[NSProcessInfo.processInfo.environment[@"QA_SPLIT_SECONDS"] integerValue];
+        if(probe>0 && probe<seconds) seconds=probe;
+#endif
+    return seconds;
+}
 obs_output_t *BCCreateFileOutput(NSString *path, NSUInteger seconds, const char *name) {
     if (!path) return NULL;
     obs_data_t *s=obs_data_create();
     obs_data_set_string(s,"path",path.fileSystemRepresentation);
     if (seconds) {
+
         obs_data_set_bool(s,"split_file",true);
         obs_data_set_int(s,"max_time_sec",seconds);
         obs_data_set_string(s,"directory",path.stringByDeletingLastPathComponent.fileSystemRepresentation);
@@ -51,7 +59,7 @@ obs_output_t *BCCreateFileOutput(NSString *path, NSUInteger seconds, const char 
         obs_data_set_string(s,"format","0002");
     }
     BOOL mp4=[path.pathExtension isEqual:@"mp4"];
-    const char *type=seconds?(mp4?"boig_sequence_mp4":"boig_sequence_mov"):(mp4?"mp4_output":"mov_output");
+    const char *type=mp4?"boig_sequence_mp4":(seconds?"boig_sequence_mov":"mov_output");
     obs_output_t *out=obs_output_create(type,name,s,NULL);
     obs_data_release(s);
     if (out && seconds) signal_handler_connect(obs_output_get_signal_handler(out),"file_changed",advancePart,out);

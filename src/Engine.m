@@ -1,3 +1,7 @@
+#import "RecordingRescue.h"
+#import "LoadPlan.h"
+#import "Portrait.h"
+#include <time.h>
 #import "BCLanguage.h"
 #import "Soundboard.h"
 #import <CoreMediaIO/CMIOHardware.h>
@@ -24,6 +28,8 @@
 //  - ISO por entrada: lienzo de vídeo y salida PCM dedicada antes del fader.
 #import "ISOAudio.h"
 #import "WaveRecorder.h"
+#import "RecordingJournal.h"
+#import "Highlights.h"
 #import "RecordingSequence.h"
 #import "AudioMatrix.h"
 #import "SoloMonitor.h"
@@ -92,6 +98,16 @@ static const int kOverlays = 8;
 
 static FILE *gLogFile;
 static volatile int32_t broadcastLogging;
+// Reconnect is intentionally left to CoreAudio. Avoid a synchronous log
+// write every two seconds for the same absent device.
+static uint64_t lastMissingDeviceLog;
+static uint64_t lastMissingDevice;
+static BOOL shouldLogMissingDevice(uint64_t now) {
+    __atomic_store_n(&lastMissingDevice,now,__ATOMIC_RELAXED);
+    uint64_t prior=__atomic_load_n(&lastMissingDeviceLog,__ATOMIC_RELAXED);
+    if (prior && now-prior<60000000000ULL) return NO;
+    return __atomic_compare_exchange_n(&lastMissingDeviceLog,&prior,now,NO,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
+}
 // Los módulos pueden registrar el destino o la clave incluso después de una desconexión.
 
 void MRLog(NSString *fmt, ...)
@@ -106,10 +122,14 @@ void MRLog(NSString *fmt, ...)
 static void log_handler(int lvl, const char *fmt, va_list args, void *p)
 {
     (void)p;
-    if (__atomic_load_n(&broadcastLogging, __ATOMIC_ACQUIRE)) return;
+    if (__atomic_load_n(&broadcastLogging, __ATOMIC_ACQUIRE) &&
+        !strstr(fmt,"[coreaudio_get_device_name]")) return;
     char buf[8192];
     vsnprintf(buf, sizeof(buf), fmt, args);
     if (strstr(buf, "://")) return;
+    if (!strcmp(buf,"[coreaudio_get_device_name] failed to get name: 560947818") &&
+        !shouldLogMissingDevice(clock_gettime_nsec_np(CLOCK_UPTIME_RAW))) return;
+    if (__atomic_load_n(&broadcastLogging,__ATOMIC_ACQUIRE)) return;
     const char *tag = lvl <= LOG_ERROR ? "ERR" : lvl <= LOG_WARNING ? "WRN" : lvl <= LOG_INFO ? "INF" : "DBG";
     if (lvl > LOG_INFO)
         return;
@@ -241,7 +261,7 @@ static void volmeter_cb(void *param, const float magnitude[MAX_AUDIO_CHANNELS], 
 @property (nonatomic, readwrite) BOOL started;
 @property (nonatomic, readwrite) NSMutableArray<MRInput *> *inputs;
 @property (nonatomic, readwrite) NSString *supportDir;
-@property (atomic, readwrite) BOOL recordFailed;
+@property (atomic) BOOL programFailed, isoFailed;
 @property (nonatomic, readwrite) BOOL recording, multicorderActive, ftbActive;
 @property (nonatomic, readwrite, nullable) NSString *lastRecordingPath;
 @property (nonatomic, readwrite) NSMutableSet<NSNumber *> *multicorderInputs;
@@ -323,12 +343,18 @@ static void ensure_qt_core_application(void)
     NSMutableDictionary<NSString *, NSValue *> *_transitions;
     NSMutableDictionary *_slotOptions;
     MRTransitionRun *_run;
+    NSUInteger _takeGeneration;
     NSMutableSet<MRInput *> *_pendingPauses;
     BOOL _pauseCheckScheduled;
     obs_source_t *_stingerOverlay;
     obs_source_t *_ovlTrans[kOverlays];
-    __weak MRInput *_ovlInput[kOverlays];
+    __weak MRInput *_ovlInput[kOverlays], *_staged[kOverlays];
     obs_source_t *_ftbTrans, *_black, *_captions;
+    BCRecordingJournal *_recJournal, *_multiJournal;
+    obs_encoder_group_t *_syncGroup;
+    BCEncoderWatch *_encodingWatch;
+    double _nextEncodingSample;
+    NSUInteger _recordingGeneration;
     obs_output_t *_recOut;
     obs_encoder_t *_recV, *_recA;
     uint32_t _recSkippedStart;
@@ -337,6 +363,7 @@ static void ensure_qt_core_application(void)
     NSMutableArray<MRISOAudio *> *_isoAudio;
     NSMutableArray<BCWaveRecorder *> *_waves;
     NSMutableArray<NSValue *> *_isoCanvases, *_isoOutputs, *_isoEncoders;
+    id _recordActivity, _multiActivity;
     _Atomic(float) _auxPeaks[5][2];
     uint32_t _mutedBuses, _hpBuses, _soloBuses;          // bits: 0 = Master, 1–5 = A–E
     NSMutableDictionary<NSNumber *, BCBusMonitor *> *_busCues;
@@ -377,7 +404,7 @@ static NSDictionary *cachedGeneral;
     NSMutableDictionary *notes=[NSMutableDictionary dictionary];
     [BCControlSurface.actions enumerateObjectsUsingBlock:^(NSString *action,NSUInteger n,BOOL *stop){ notes[action]=@(36+n); }];
     return @{@"pauseAfterTransition":@YES,@"shortcuts":BCDefaultKeys(),@"scaling":@"Bicúbico",@"videoRange":@"Limitado",@"webEnabled":@NO,@"webInterface":@"lo0",@"webPort":@8088,@"webRecording":@NO,@"midiEnabled":@NO,@"midiDevice":@0,@"midiChannel":@1,@"midiNotes":notes,@"height":@1080,@"fps":@"29,97",@"decoder":@YES,@"uiHz":@15,@"autosave":@15,@"audioBuffer":@0,@"audioTiming":@"Fijo",
-             @"pgmFormat":@"ProRes 422",@"external":@"Programa",@"waveMaster":@NO,@"waveA":@NO,@"waveB":@NO,@"waveC":@NO,@"waveD":@NO,@"waveE":@NO,@"defaultBuses":@1,@"defaultHeadphones":@YES,@"headphonesVolume":@1,@"busOutputs":@{},@"tileSize":@196,@"monitorSize":@52,@"previewColor":@(0xff00f0f6u),@"programColor":@(0xff5aaa2eu),@"diskAlert":@5,@"renderAlert":@YES};
+             @"overlayCount":@8,@"followOverlays":@NO,@"pgmFormat":@"ProRes 422",@"external":@"Programa",@"waveMaster":@NO,@"waveA":@NO,@"waveB":@NO,@"waveC":@NO,@"waveD":@NO,@"waveE":@NO,@"defaultBuses":@1,@"defaultHeadphones":@YES,@"headphonesVolume":@1,@"busOutputs":@{},@"tileSize":@196,@"monitorSize":@52,@"previewColor":@(0xff00f0f6u),@"programColor":@(0xff5aaa2eu),@"diskAlert":@5,@"renderAlert":@YES};
 }
 + (NSDictionary *)generalSettings {
     if(!cachedGeneral) {
@@ -396,7 +423,7 @@ static NSDictionary *cachedGeneral;
 
 - (NSDictionary *)recordSettings
 {
-    NSMutableDictionary *options=[@{@"format":@"MOV", @"quality":@"Estándar", @"folder":@"", @"segmentMinutes":@0, @"audioBus":@"Master", @"resolution":@1080} mutableCopy];
+    NSMutableDictionary *options=[@{@"format":@"MOV", @"quality":@"Estándar", @"folder":@"", @"segmentMinutes":@0, @"audioBus":@"Master", @"resolution":@1080,@"fileKbps":@0,@"avcProfile":@"auto"} mutableCopy];
     [options addEntriesFromDictionary:MRReadOutputSettings(@"record.options") ?: @{}];
     return options;
 }
@@ -407,6 +434,9 @@ static NSDictionary *cachedGeneral;
     if (![BCBlockMinutes() containsObject:minutes]) return NO;
     NSMutableDictionary *options=[[settings dictionaryWithValuesForKeys:@[@"folder",@"format",@"quality"]] mutableCopy];
     options[@"segmentMinutes"]=minutes;
+    options[@"fileKbps"]=settings[@"fileKbps"] ?: self.recordSettings[@"fileKbps"] ?: @0;
+    options[@"avcProfile"]=settings[@"avcProfile"] ?: self.recordSettings[@"avcProfile"] ?: @"auto";
+    if(![BCRates() containsObject:options[@"fileKbps"]] || ![BCProfiles() containsObject:options[@"avcProfile"]]) return NO;
     NSString *bus=settings[@"audioBus"] ?: self.recordSettings[@"audioBus"];
     options[@"audioBus"]=[BCBusOutputs.busNames containsObject:bus ?: @""]?bus:@"Master";
     options[@"resolution"]=@([settings[@"resolution"] ?: self.recordSettings[@"resolution"] intValue]==2160?2160:1080);
@@ -431,7 +461,11 @@ static struct obs_video_info make_ovi(uint32_t w, uint32_t h)
     NSString *gl = [[[NSBundle mainBundle] privateFrameworksPath] stringByAppendingPathComponent:mod];
     MRLog(@"Módulo gráfico: %@", mod);
     MRLog(@"Permiso grabación de pantalla: %@ · pid %d · padre %d", CGPreflightScreenCaptureAccess() ? @"SÍ" : @"NO", getpid(), getppid());
-    ovi.graphics_module = strdup(gl.UTF8String);
+    // libobs retains the pointer in the video info. Keep one immutable path per backend.
+    static const char *metalPath, *glPath;
+    const char **path=[gpu isEqualToString:@"opengl"] ? &glPath : &metalPath;
+    if(!*path) *path=strdup(gl.fileSystemRepresentation);
+    ovi.graphics_module=*path;
     ovi.fps_num = fpsNum;
     ovi.fps_den = fpsDen;
     ovi.base_width = w;
@@ -527,6 +561,8 @@ static struct obs_video_info make_ovi(uint32_t w, uint32_t h)
     obs_log_loaded_modules();
     obs_post_load_modules();
     BCRegisterGuestInput(); BCRegisterVirtualOutput(); BCRegisterGrade(); BCRegisterAudioFX(); BCRegisterVoiceClean(); BCRegisterDJFX(); BCRegisterDeckPlayer(); BCRegisterGraphics(); BCRegisterTextHD(); BCRegisterCaptions(); BCRegisterNDI();
+    extern struct obs_source_info bc_clip_info;
+    obs_register_source(&bc_clip_info);
     BCRegisterChannelMatrix(); BCRegisterSoloMonitor(); BCRegisterFileWriters(); BCRegisterRoundLayer(); BCRegisterWhiteboard(); BCRegisterWebKit(); BCRegisterMotion();
     if ([profile[@"monitorDevice"] length]) obs_set_audio_monitoring_device([profile[@"monitorName"] UTF8String], [profile[@"monitorDevice"] UTF8String]);
 
@@ -600,6 +636,7 @@ static struct obs_video_info make_ovi(uint32_t w, uint32_t h)
     [self finishRun];
     [self stopMultiCorder];
     [self stopRecording];
+    [BCRecordingJournal waitForReports];
     for (MRStreamOutput *stream in self.streams) [stream close];
     [BCBusOutputs.shared stopAll];
     for(size_t i=0;i<BCBusCount;i++) obs_remove_raw_audio_callback(i,master_audio_cb,(__bridge void *)self);
@@ -643,7 +680,7 @@ static const char *source_id_for(MRInputKind k)
 {
     switch (k) {
     case MRInputKindCamera: return "macos-avcapture";
-    case MRInputKindVideoFile: return "ffmpeg_source";
+    case MRInputKindVideoFile: return "bc_local_clip";
     case MRInputKindVirtualSet: return "scene";
     case MRInputKindSRT: return "ffmpeg_source";
     case MRInputKindImage: return "image_source";
@@ -897,7 +934,7 @@ static void listEnded(void *context, calldata_t *event)
     inp.sceneSource = obs_scene_get_source(inp.scene);
     obs_sceneitem_t *item = obs_scene_add(inp.scene, inp.source);
     inp.triggers=@{}; inp.layers=[NSMutableDictionary dictionary]; inp.layerItems=[NSMutableDictionary dictionary]; inp.layerBorders=[NSMutableDictionary dictionary]; inp.layerBorderKeys=[NSMutableDictionary dictionary];
-    inp.primaryItem = item; inp.isoFormat = @"ProRes 422 LT";
+    inp.primaryItem = item; inp.isoFormat = @"H.264 / MP4"; inp.isoOptions=BCIsoOptions(nil);
     // Encajar a 1920x1080 manteniendo proporción
     struct obs_transform_info ti;
     obs_sceneitem_get_info2(item, &ti);
@@ -1014,6 +1051,8 @@ static NSString *kindName(MRInputKind k);
         for (NSString *slot in other.layers.allKeys)
             if ([other.layers[slot][@"input"] integerValue]==inp.number)
                 [self configureLayer:slot.integerValue onInput:other settings:@{@"input":@0}];
+    for(int j=0;j<kOverlays;j++)if(_staged[j]==inp)_staged[j]=nil;
+    obs_enter_graphics();obs_leave_graphics(); // finish outstanding preview draws before releasing scenes
     if (self.previewInput == inp) self.previewInput = nil;
     if (self.programInput == inp) {
         obs_transition_set(_transition, NULL);
@@ -1498,6 +1537,12 @@ static void findVisibleClip(obs_source_t *parent, obs_source_t *child, void *con
     [self finishPendingPauses];
 }
 
+- (NSUInteger)takeGeneration {return _takeGeneration;}
+- (BOOL)podcastBusy {
+    if(!_transition || _run || self.ftbActive || self.tbarActive)return YES;
+    float t=obs_transition_get_time(_transition);
+    return t>0 && t<1;
+}
 - (BOOL)performTake:(NSDictionary *)c input:(MRInput *)input
 {
     if (!input) return NO;
@@ -1506,6 +1551,7 @@ static void findVisibleClip(obs_source_t *parent, obs_source_t *child, void *con
     BOOL stinger = [effect isEqual:@"Stinger"];
     NSString *path = stinger ? [self stingerPath:c] : nil;
     if (stinger && ![NSFileManager.defaultManager isReadableFileAtPath:path]) return NO;
+    _takeGeneration++;
     [self finishRun];
     _tbarTarget = nil; _tbarFrom = nil;
     MRInput *old = self.programInput;
@@ -1551,7 +1597,18 @@ static void findVisibleClip(obs_source_t *parent, obs_source_t *child, void *con
     if ([slot isEqual:@"FTB"]) { [self fadeToBlack]; return YES; }
     NSMutableDictionary *options=[[self optionsForSlot:slot] mutableCopy];
     options[@"fire"]=@([slot isEqual:@"Cut"] || [slot isEqual:@"Quick Play"]);
-    return [self performTake:options input:input];
+    BOOL transfer=input && input==self.previewInput && [MREngine.generalSettings[@"followOverlays"] boolValue]
+        && ([slot isEqual:@"Cut"] || [slot isEqual:@"Fade"]);
+    if(![self performTake:options input:input])return NO;
+    if(transfer)for(NSInteger ch=1;ch<=kOverlays;ch++){
+        MRInput *prepared=[self previewOverlay:ch];
+        if(!prepared)continue;
+        // Only armed channels participate. Never toggle off a matching live overlay.
+        if([self overlayInput:ch]!=prepared || [self overlayLeaving:ch])
+            [self toggleOverlay:ch input:prepared transition:@{@"effect":slot,@"duration":options[@"duration"] ?: @(self.transitionMs)}];
+        if([self overlayInput:ch]==prepared)_staged[ch-1]=nil;
+    }
+    return YES;
 }
 - (BOOL)tbarActive { return _tbarTarget != nil; }
 - (BOOL)tbarSet:(float)t
@@ -1636,6 +1693,26 @@ static NSMapTable<NSNumber *, MRInput *> *gOvlMemory;
     if (input) [gOvlMemory setObject:input forKey:@(ch)]; else [gOvlMemory removeObjectForKey:@(ch)];
 }
 - (BOOL)overlayLeaving:(NSInteger)ch { return ch >= 1 && ch <= kOverlays && gOvlLeaving[ch - 1]; }
+- (void)renderPreview {
+    obs_source_t *base=self.previewInput.sceneSource;
+    if(base)obs_source_video_render(base);
+    for(int i=0;i<kOverlays;i++){
+        obs_source_t *layer=_staged[i].sceneSource;
+        if(layer && layer!=base)obs_source_video_render(layer);
+    }
+}
+- (MRInput *)previewOverlay:(NSInteger)ch {
+    return ch>=1 && ch<=kOverlays ? _staged[ch-1] : nil;
+}
+- (void)stageOverlay:(NSInteger)ch input:(MRInput *)input {
+    if(ch<1 || ch>kOverlays || (input && ![self.inputs containsObject:input]))return;
+    _staged[ch-1]=(_staged[ch-1]==input)?nil:input;
+}
+- (BOOL)compactOverlays {
+    if([MREngine.generalSettings[@"overlayCount"] intValue]!=4)return NO;
+    for(int i=4;i<kOverlays;i++)if(_staged[i] || _ovlInput[i])return NO;
+    return YES;
+}
 // Botones centrales 1–8: si el canal está en el aire, lo saca; si no, pone la última entrada que tuvo (o la de Previo).
 - (void)pressOverlay:(NSInteger)ch
 {
@@ -1645,7 +1722,10 @@ static NSMapTable<NSNumber *, MRInput *> *gOvlMemory;
     MRInput *use = [self overlayMemory:ch] ?: self.previewInput;
     if (use) [self toggleOverlay:ch input:use];
 }
-- (void)toggleOverlay:(NSInteger)ch input:(MRInput *)input
+- (void)toggleOverlay:(NSInteger)ch input:(MRInput *)input {
+    [self toggleOverlay:ch input:input transition:nil];
+}
+- (void)toggleOverlay:(NSInteger)ch input:(MRInput *)input transition:(NSDictionary *)linked
 {
     if (ch < 1 || ch > kOverlays || !input) return;
     int i = (int)ch - 1;
@@ -1667,14 +1747,17 @@ static NSMapTable<NSNumber *, MRInput *> *gOvlMemory;
     }
     if (gOvlLeaving[i]) { gOvlLeaving[i] = NO; gOvlOutToken[i]++; }
     BOOL putting = cur != input;
-    [self applyOverlay:ch input:input cut:motionNew || motionCur];   // el rótulo anima solo: sin fundido del overlay
+    [self applyOverlay:ch input:input cut:motionNew || motionCur transition:linked];   // el rótulo anima solo: sin fundido del overlay
     if (putting) { [self setOverlayMemory:ch input:input]; if (motionNew) BCMotionCommand(input.source, @"in"); }
 }
-- (void)applyOverlay:(NSInteger)ch input:(MRInput *)input cut:(BOOL)forceCut
+- (void)applyOverlay:(NSInteger)ch input:(MRInput *)input cut:(BOOL)forceCut {
+    [self applyOverlay:ch input:input cut:forceCut transition:nil];
+}
+- (void)applyOverlay:(NSInteger)ch input:(MRInput *)input cut:(BOOL)forceCut transition:(NSDictionary *)linked
 {
     int i = (int)ch - 1;
     BOOL on = _ovlInput[i] == input;
-    NSDictionary *settings=MREngine.generalSettings[[NSString stringWithFormat:@"overlay%ld",(long)ch]];
+    NSDictionary *settings=linked ?: MREngine.generalSettings[[NSString stringWithFormat:@"overlay%ld",(long)ch]];
     NSString *effect=settings[@"effect"] ?: @"Fade";
     NSString *tid=transitionID(effect);
     if(![S(obs_source_get_id(_ovlTrans[i])) isEqual:tid]) {
@@ -1742,6 +1825,10 @@ static NSMapTable<NSNumber *, MRInput *> *gOvlMemory;
         else if(_busCues[@(bus)]) [_busCues[@(bus)] setGain:self.headphonesVolume];
         else { BCBusMonitor *m=[[BCBusMonitor alloc] initWithMix:bus gain:self.headphonesVolume]; if(m) _busCues[@(bus)]=m; }
     }
+}
+- (void)discardStaleCues {
+    for(MRInput *i in self.inputs)[i.cue discardBacklog];
+    for(BCBusMonitor *m in _busCues.allValues)[m discardBacklog];
 }
 - (void)refreshHeadphones {
     BOOL solo=[self anySolo];
@@ -1835,6 +1922,12 @@ static const char *find_encoder(const char *codec, bool preferHW)
     return best;
 }
 
+- (BOOL)hardwareAVC {
+    const char *encoder=find_encoder("h264",true);
+    if(!encoder)return NO;
+    const char *label=obs_encoder_get_display_name(encoder);
+    return strstr(encoder,".ave.") || strstr(encoder,"hw.") || (label && strcasestr(label,"hardware"));
+}
 static obs_encoder_t *make_prores(NSString *name, int fourcc, video_t *video)
 {
     const char *id = find_encoder("prores", true);
@@ -1859,7 +1952,7 @@ static obs_encoder_t *make_pcm(NSString *name, audio_t *audio, size_t mix)
 
 static const int kProRes422 = 'apcn', kProRes422LT = 'apcs';
 
-static obs_encoder_t *fileVideo(NSString *profile, NSString *name, video_t *video, BOOL high)
+static obs_encoder_t *fileVideo(NSString *profile, NSString *name, video_t *video, BOOL high, NSInteger rate, NSString *avc, BOOL paired, NSUInteger seconds)
 {
     if (![profile hasSuffix:@"/ MP4"]) {
         int type=[profile isEqual:@"ProRes 422 LT"] ? kProRes422LT : [profile isEqual:@"ProRes 422 HQ"] ? 'apch' : [profile isEqual:@"ProRes 422 Proxy"] ? 'apco' : kProRes422;
@@ -1868,7 +1961,13 @@ static obs_encoder_t *fileVideo(NSString *profile, NSString *name, video_t *vide
     const char *id=find_encoder([profile isEqual:@"HEVC / MP4"]?"hevc":"h264",true);
     if (!id) return NULL;
     obs_data_t *s=obs_data_create();
-    obs_data_set_string(s,"rate_control","CBR"); obs_data_set_int(s,"bitrate",high ? 20000 : 10000);
+    obs_data_set_string(s,"rate_control","CBR"); obs_data_set_int(s,"bitrate",rate>0 ? rate : (high ? 20000 : 10000));
+    // The two crops can choose different B-frame patterns. In dual mode
+    // encode in presentation order so draining one never extends its tail.
+    obs_data_set_int(s,"bc_block_seconds",seconds);
+    if(paired || seconds) obs_data_set_bool(s,"bframes",false);
+    if([profile isEqual:@"H.264 / MP4"] && [BCProfiles() containsObject:avc] && ![avc isEqual:@"auto"])
+        obs_data_set_string(s,"profile",avc.UTF8String);
     obs_data_set_int(s,"keyint_sec",2);
     obs_encoder_t *v=obs_video_encoder_create(id,name.UTF8String,s,NULL);
     obs_data_release(s); if(v) obs_encoder_set_video(v,video); return v;
@@ -1883,6 +1982,30 @@ static obs_encoder_t *fileAudio(BOOL mp4, NSString *name, audio_t *audio, size_t
 }
 
 
+// Separate, temporary video and audio encoders. Never touches REC, ISO, presets or lastRecordingPath.
+- (obs_output_t *)newStudioSampleAt:(NSString *)path bus:(NSUInteger)bus
+{
+    if (!self.started || !_program || bus>=BCBusCount || self.recording || self.multicorderActive || self.streaming) return NULL;
+    obs_output_t *out=BCCreateFileOutput(path,0,"studio_sample");
+    if(!out) return NULL;
+    obs_encoder_t *v=fileVideo(@"H.264 / MP4",@"studio_video",obs_canvas_get_video(_program),NO,0,nil,NO,0);
+    obs_encoder_t *a=fileAudio(YES,@"studio_audio",obs_get_audio(),bus);
+    if(v && a){
+        // The rehearsal is for monitoring, not a second UHD master.
+        if(video_output_get_height(obs_canvas_get_video(_program))>1080) {
+            obs_encoder_set_scaled_size(v,1920,1080);
+            obs_encoder_set_gpu_scale_type(v,OBS_SCALE_BICUBIC);
+        }
+        obs_output_set_video_encoder(out,v);
+        obs_output_set_audio_encoder(out,a,0);
+    }
+    BOOL ok=v && a && obs_output_start(out);
+    if(v) obs_encoder_release(v);
+    if(a) obs_encoder_release(a);
+    if(!ok){obs_output_release(out);return NULL;}
+    return out;
+}
+
 - (NSString *)stampedPath:(NSString *)suffix
 {
     NSDateFormatter *df = [NSDateFormatter new];
@@ -1892,17 +2015,26 @@ static obs_encoder_t *fileAudio(BOOL mp4, NSString *name, audio_t *audio, size_t
 
 #pragma mark Grabación de programa
 
+static BOOL BCRecordingDirectoryReady(NSString *dir) {
+    BOOL folder=NO;
+    return dir.isAbsolutePath && [NSFileManager.defaultManager fileExistsAtPath:dir isDirectory:&folder]
+        && folder && [NSFileManager.defaultManager isWritableFileAtPath:dir];
+}
+
 - (BOOL)startRecording:(NSString **)err
 {
+    if(_closingRecording){if(err)*err=BCTr(@"Guardando los archivos de grabación…");return NO;}
     if (self.recording) return YES;
     if (![self prepareRecording:err]) return NO;
-    return [self startPreparedRecording:err];
+    _recJournal=[BCRecordingJournal begin:@[self.lastRecordingPath] blocks:[self.recordSettings[@"segmentMinutes"] integerValue]>0 reference:_recOut];
+    if([self startPreparedRecording:err])return YES;
+    [_recJournal cancel]; _recJournal=nil; return NO;
 }
 
 - (BOOL)prepareRecording:(NSString **)err
 {
     if (_recOut) return YES;
-    if (![NSFileManager.defaultManager isWritableFileAtPath:self.recordDir]) {
+    if (!BCRecordingDirectoryReady(self.recordDir)) {
         if (err) *err=BCTr(@"La carpeta de grabación no está disponible para escritura.");
         return NO;
     }
@@ -1915,16 +2047,17 @@ static obs_encoder_t *fileAudio(BOOL mp4, NSString *name, audio_t *audio, size_t
     NSString *path=[self stampedPath:@"PGM"];
     if (mp4) path=[path.stringByDeletingPathExtension stringByAppendingPathExtension:@"mp4"];
     BOOL uhd=!_multiPreparing && [options[@"resolution"] intValue]==2160 && outputHeight<2160;
-    _recV=fileVideo(profile,@"rec_video",pv,high);
+    NSUInteger seconds=BCBlockSeconds([options[@"segmentMinutes"] unsignedIntegerValue]*60);
+    _recV=fileVideo(profile,@"rec_video",pv,high,[options[@"fileKbps"] integerValue],options[@"avcProfile"],NO,seconds);
     if(_recV && uhd){
         // 4K UHD: el Programa se escala en la GPU (Lanczos) y se graba a 3840 × 2160.
         obs_encoder_set_scaled_size(_recV,3840,2160); obs_encoder_set_gpu_scale_type(_recV,OBS_SCALE_LANCZOS);
-        if(mp4){ obs_data_t *vs=obs_encoder_get_settings(_recV); obs_data_set_int(vs,"bitrate",high?80000:45000); obs_encoder_update(_recV,vs); obs_data_release(vs); }
+        if(mp4 && ![options[@"fileKbps"] integerValue]){ obs_data_t *vs=obs_encoder_get_settings(_recV); obs_data_set_int(vs,"bitrate",high?80000:45000); obs_encoder_update(_recV,vs); obs_data_release(vs); }
         MRLog(@"Grabación de Programa en 4K UHD (3840 × 2160, %@)",profile);
     }
     NSUInteger recBus=[BCBusOutputs.busNames indexOfObject:options[@"audioBus"] ?: @"Master"];
     _recA=fileAudio(mp4,@"rec_audio",obs_get_audio(),recBus==NSNotFound?0:recBus);
-    NSUInteger seconds=[options[@"segmentMinutes"] unsignedIntegerValue]*60;
+    
     path=BCSequenceStart(path,seconds);
     _recOut=BCCreateFileOutput(path,seconds,"rec_pgm");
     if (!_recV || !_recA || !_recOut) {
@@ -1938,20 +2071,33 @@ static obs_encoder_t *fileAudio(BOOL mp4, NSString *name, audio_t *audio, size_t
     return YES;
 }
 
+- (BOOL)missingAudioDevice {
+    uint64_t last=__atomic_load_n(&lastMissingDevice,__ATOMIC_RELAXED);
+    return last && clock_gettime_nsec_np(CLOCK_UPTIME_RAW)-last<6000000000ULL;
+}
+
+- (BOOL)recordFailed { return self.programFailed || self.isoFailed; }
 static void recordingStopped(void *ctx, calldata_t *data)
 {
-    if (calldata_int(data,"code") != OBS_OUTPUT_SUCCESS) ((__bridge MREngine *)ctx).recordFailed=YES;
+    if (calldata_int(data,"code") != OBS_OUTPUT_SUCCESS) ((__bridge MREngine *)ctx).programFailed=YES;
+}
+static void isoStopped(void *ctx, calldata_t *data)
+{
+    if (calldata_int(data,"code") != OBS_OUTPUT_SUCCESS) ((__bridge MREngine *)ctx).isoFailed=YES;
 }
 - (void)refreshRecordingState
 {
-    for(BCWaveRecorder *wave in _waves) if(wave.failed) self.recordFailed=YES;
-    if (!self.recordFailed || (!self.recording && !self.multicorderActive)) return;
-    if (self.multicorderActive) [self stopMultiCorder];
-    else [self stopRecording];
+    if(_closingRecording)return;
+    for(BCWaveRecorder *wave in _waves) if(wave.failed) self.isoFailed=YES;
+    // An independently started program recording must survive a bad ISO, and vice versa.
+    if (self.multicorderActive && (self.isoFailed || (_multiOwnsProgram && self.programFailed)))
+        [self stopMultiCorder];
+    if (self.programFailed && self.recording) [self stopRecording];
 }
 - (BOOL)startPreparedRecording:(NSString **)err
 {
-    self.recordFailed=NO;
+    self.programFailed=NO;
+    if (!self.multicorderActive) self.isoFailed=NO;
     _recSkippedStart=video_output_get_skipped_frames(obs_canvas_get_video(_program));
     signal_handler_connect(obs_output_get_signal_handler(_recOut),"stop",recordingStopped,(__bridge void *)self);
     NSString *path = self.lastRecordingPath;
@@ -1961,6 +2107,8 @@ static void recordingStopped(void *ctx, calldata_t *data)
         return NO;
     }
     _recordStart = NSProcessInfo.processInfo.systemUptime;
+    _recordActivity=[NSProcessInfo.processInfo beginActivityWithOptions:(NSActivityUserInitiated|NSActivityLatencyCritical) reason:@"Boig Caster Pro · REC"];
+    _recordingGeneration++;
     self.recording = YES;
     MRLog(@"REC programa -> %@", path);
     return YES;
@@ -1968,10 +2116,16 @@ static void recordingStopped(void *ctx, calldata_t *data)
 
 - (void)stopRecording
 {
-    if (!_recOut) return;
+    if (!_recOut || _closingRecording) return;
     obs_output_stop(_recOut);
     for (int i = 0; i < 200 && obs_output_active(_recOut); i++)
         usleep(20000);
+    if(obs_output_active(_recOut)) {
+        self.programFailed=YES;
+        obs_output_force_stop(_recOut);
+    }
+    [_recJournal finishWithDrops:[self programDrops] failed:self.programFailed];
+    _recJournal=nil;
     [self releaseRecording];
     MRLog(@"REC programa detenido");
 }
@@ -1984,6 +2138,7 @@ static void recordingStopped(void *ctx, calldata_t *data)
     obs_encoder_release(_recA);
     _recOut = NULL;
     _recV = _recA = NULL;
+    if(_recordActivity){ [NSProcessInfo.processInfo endActivity:_recordActivity]; _recordActivity=nil; }
     self.recording = NO;
     _recordStart = 0;
 }
@@ -1998,6 +2153,10 @@ static void recordingStopped(void *ctx, calldata_t *data)
 - (BOOL)startStream:(NSInteger)index server:(NSString *)server key:(NSString *)key settings:(NSDictionary *)settings error:(NSString **)err
 {
     if (index < 0 || index >= (NSInteger)self.streams.count || !_program) return NO;
+    if ([settings[@"encoder"] isEqual:@"auto"])
+        settings=[[BCLoadPlan forEngine:self target:BCLoadStream stream:settings] resolve:settings];
+    [BCRecordingRescue interrupt];
+    [BCHighlights interrupt];
     __atomic_store_n(&broadcastLogging, 1, __ATOMIC_RELEASE);
     return [self.streams[index] startOn:obs_canvas_get_video(_program) server:server key:key settings:settings error:err];
 }
@@ -2006,8 +2165,41 @@ static void recordingStopped(void *ctx, calldata_t *data)
     return [self startStream:0 server:server key:key settings:self.streams[0].settings error:err];
 }
 - (void)stopStreaming { for (MRStreamOutput *out in self.streams) [out stop]; }
+- (NSUInteger)recordingGeneration { return _recordingGeneration; }
+- (NSArray<NSNumber *> *)recordByteCounts {
+    NSMutableArray *a=[NSMutableArray array];
+    if(self.recording && _recOut)[a addObject:@(obs_output_get_total_bytes(_recOut))];
+    if(self.multicorderActive){
+        for(NSValue *o in _isoOutputs)[a addObject:@(obs_output_get_total_bytes(o.pointerValue))];
+        for(BCWaveRecorder *w in _waves)[a addObject:@(w.payloadBytes)];
+    }
+    return a;
+}
+- (BCEncoderWatch *)encodingWatch {
+    if (!_encodingWatch) _encodingWatch=[BCEncoderWatch new];
+    double now=NSProcessInfo.processInfo.systemUptime;
+    if (now<_nextEncodingSample) return _encodingWatch;
+    _nextEncodingSample=now+.23;
+    [_encodingWatch beginFrame:obs_get_total_frames() late:obs_get_lagged_frames() fps:(double)fpsNum/fpsDen time:now];
+    if (self.recording && !_closingRecording) [_encodingWatch observe:_recV group:self.streaming?BCTr(@"Programa y emisión"):BCTr(@"Programa")];
+    if (self.multicorderActive && !_closingRecording) for (NSValue *v in _isoOutputs)
+        [_encodingWatch observe:obs_output_get_video_encoder(v.pointerValue) group:@"MultiCorder"];
+    for (MRStreamOutput *stream in self.streams) [stream observeEncoding:_encodingWatch recording:self.recording];
+    [_encodingWatch finish];
+    return _encodingWatch;
+}
 - (NSInteger)recordDrops
 {
+    NSInteger isoDrops=0;
+    for (NSValue *v in _isoOutputs) isoDrops+=obs_output_get_frames_dropped(v.pointerValue);
+    // Each ISO owns a fresh canvas. Count encoding lag per output, as for Program.
+    if (self.multicorderActive) for (NSValue *v in _isoCanvases) {
+        video_t *video=obs_canvas_get_video(v.pointerValue);
+        if (video) isoDrops+=video_output_get_skipped_frames(video);
+    }
+    return isoDrops+[self programDrops];
+}
+- (NSInteger)programDrops {
     if (!_recOut) return 0;
     uint32_t skipped=video_output_get_skipped_frames(obs_canvas_get_video(_program));
     return obs_output_get_frames_dropped(_recOut) + (skipped>=_recSkippedStart ? skipped-_recSkippedStart : skipped);
@@ -2017,24 +2209,30 @@ static void recordingStopped(void *ctx, calldata_t *data)
 
 - (BOOL)startMultiCorder:(NSString **)err
 {
+    if(_closingRecording){if(err)*err=BCTr(@"Guardando los archivos de grabación…");return NO;}
     if (self.multicorderActive) return YES;
-    if (!self.recording) self.recordFailed=NO;
+    self.isoFailed=NO;
+    if (!self.recording) self.programFailed=NO;
     NSDictionary *options=MREngine.generalSettings;
-    NSUInteger seconds=[self.recordSettings[@"segmentMinutes"] unsignedIntegerValue]*60;
+    NSUInteger seconds=BCBlockSeconds([self.recordSettings[@"segmentMinutes"] unsignedIntegerValue]*60);
     BOOL audioBuses=NO;
     for(NSString *bus in BCBusOutputs.busNames) audioBuses|=[options[[@"wave" stringByAppendingString:bus]] boolValue];
+    if (![self.multicorderInputs isSubsetOfSet:[NSSet setWithArray:[self.inputs valueForKey:@"number"]]]) {
+        if(err) *err=BCTr(@"Faltan entradas de MultiCorder. Revisa la selección antes de grabar.");
+        return NO;
+    }
     if (!self.multicorderInputs.count && !audioBuses) {
         if (err) *err = BCTr(@"Marca al menos una entrada para el MultiCorder");
         return NO;
     }
-    if (![NSFileManager.defaultManager isWritableFileAtPath:self.recordDir]) {
+    if (!BCRecordingDirectoryReady(self.recordDir)) {
         if (err) *err=BCTr(@"La carpeta de MultiCorder no está disponible para escritura.");
         return NO;
     }
     NSDateFormatter *df = [NSDateFormatter new];
     df.dateFormat = @"yyyyMMdd_HHmmss_SSS";
     NSString *stamp = [df stringFromDate:[NSDate date]];
-    NSMutableArray *toStart = [NSMutableArray array];
+    NSMutableArray *toStart = [NSMutableArray array], *paths=[NSMutableArray array];
     for (MRInput *inp in self.inputs) {
         if (![self.multicorderInputs containsObject:@(inp.number)])
             continue;
@@ -2055,36 +2253,54 @@ static void recordingStopped(void *ctx, calldata_t *data)
             if(!wave) { if(err) *err=BCTr(@"No se pudo preparar la pista WAV."); [self releaseISOs]; return NO; }
             [_isoAudio addObject:audio]; [_waves addObject:wave]; continue;
         }
-        struct obs_video_info o = make_ovi(pW, pH);
-        obs_canvas_t *c = obs_canvas_create_private(cn.UTF8String, &o, ACTIVATE);
-        if (!c) {
-            if (err) *err=BCTr(@"No se pudo preparar el lienzo de una ISO.");
-            [self releaseISOs]; return NO;
+        NSDictionary *opts=BCIsoOptions(inp.isoOptions);
+        NSString *mode=BCVerticalInput(inp)?opts[@"mode"]:@"wide";
+        NSString *baseName=cn,*basePath=path;
+        for(int vertical=0;vertical<2;vertical++){
+            if([mode isEqual:vertical?@"wide":@"portrait"])continue;
+            if(vertical){
+                cn=[baseName stringByAppendingString:@"_9x16"];
+                path=[basePath.stringByDeletingPathExtension stringByAppendingString:@"_9x16.mov"];
+            }
+            struct obs_video_info o = make_ovi(vertical?1080:pW,vertical?1920:pH);
+            obs_canvas_t *c = obs_canvas_create_private(cn.UTF8String, &o, ACTIVATE);
+            if (!c) {
+                if (err) *err=BCTr(@"No se pudo preparar el lienzo de una ISO.");
+                [self releaseISOs]; return NO;
+            }
+            obs_source_t *crop=vertical?BCPortraitSource(inp,opts):NULL;
+            if(vertical&&!crop){
+                obs_canvas_remove(c);obs_canvas_release(c);
+                if(err)*err=BCTr(@"Espera a que haya imagen para grabar en vertical.");
+                [self releaseISOs];return NO;
+            }
+            obs_canvas_set_channel(c, 0, vertical?crop:inp.sceneSource);
+            if(crop)obs_source_release(crop);
+            video_t *v = obs_canvas_get_video(c);
+            obs_encoder_t *ve = fileVideo(inp.isoFormat,[cn stringByAppendingString:@"_v"],v,NO,[opts[vertical?@"verticalRate":@"rate"] integerValue],opts[@"profile"],[mode isEqual:@"dual"],seconds);
+            BOOL mp4=[inp.isoFormat hasSuffix:@"/ MP4"];
+            obs_encoder_t *ae = audio ? fileAudio(mp4,[cn stringByAppendingString:@"_a"], audio.output, 0) : NULL;
+            if (mp4) path=[path.stringByDeletingPathExtension stringByAppendingPathExtension:@"mp4"];
+            path=BCSequenceStart(path,seconds);
+            obs_output_t *out=BCCreateFileOutput(path,seconds,cn.UTF8String);
+            if (!out || !ve || !ae) {
+                obs_output_release(out); obs_encoder_release(ve); obs_encoder_release(ae);
+                obs_canvas_set_channel(c,0,NULL); obs_canvas_remove(c); obs_canvas_release(c);
+                if (err) *err=BCTr(@"No se pudo preparar la grabación de una ISO.");
+                [self releaseISOs]; return NO;
+            }
+            obs_output_set_video_encoder(out, ve);
+            obs_output_set_audio_encoder(out, ae, 0);
+            signal_handler_connect(obs_output_get_signal_handler(out), "stop", isoStopped, (__bridge void *)self);
+            if(_isoAudio.lastObject!=audio)[_isoAudio addObject:audio];
+            [_isoCanvases addObject:[NSValue valueWithPointer:c]];
+            [_isoOutputs addObject:[NSValue valueWithPointer:out]];
+            [_isoEncoders addObject:[NSValue valueWithPointer:ve]];
+            [_isoEncoders addObject:[NSValue valueWithPointer:ae]];
+            [paths addObject:path];
+            [toStart addObject:[NSValue valueWithPointer:out]];
+            MRLog(@"MultiCorder: %@ -> %@", inp.title, path);
         }
-        obs_canvas_set_channel(c, 0, inp.sceneSource);
-        video_t *v = obs_canvas_get_video(c);
-        obs_encoder_t *ve = fileVideo(inp.isoFormat,[cn stringByAppendingString:@"_v"],v,NO);
-        BOOL mp4=[inp.isoFormat hasSuffix:@"/ MP4"];
-        obs_encoder_t *ae = audio ? fileAudio(mp4,[cn stringByAppendingString:@"_a"], audio.output, 0) : NULL;
-        if (mp4) path=[path.stringByDeletingPathExtension stringByAppendingPathExtension:@"mp4"];
-        path=BCSequenceStart(path,seconds);
-        obs_output_t *out=BCCreateFileOutput(path,seconds,cn.UTF8String);
-        if (!out || !ve || !ae) {
-            obs_output_release(out); obs_encoder_release(ve); obs_encoder_release(ae);
-            obs_canvas_set_channel(c,0,NULL); obs_canvas_remove(c); obs_canvas_release(c);
-            if (err) *err=BCTr(@"No se pudo preparar la grabación de una ISO.");
-            [self releaseISOs]; return NO;
-        }
-        obs_output_set_video_encoder(out, ve);
-        obs_output_set_audio_encoder(out, ae, 0);
-        signal_handler_connect(obs_output_get_signal_handler(out), "stop", recordingStopped, (__bridge void *)self);
-        [_isoAudio addObject:audio];
-        [_isoCanvases addObject:[NSValue valueWithPointer:c]];
-        [_isoOutputs addObject:[NSValue valueWithPointer:out]];
-        [_isoEncoders addObject:[NSValue valueWithPointer:ve]];
-        [_isoEncoders addObject:[NSValue valueWithPointer:ae]];
-        [toStart addObject:[NSValue valueWithPointer:out]];
-        MRLog(@"MultiCorder: %@ -> %@", inp.title, path);
     }
     NSArray *buses=BCBusOutputs.busNames;
     for(NSUInteger i=0;i<buses.count;i++) if([options[[@"wave" stringByAppendingString:buses[i]]] boolValue]) {
@@ -2103,15 +2319,37 @@ static void recordingStopped(void *ctx, calldata_t *data)
     BOOL wasRecording = self.recording;
     BOOL includeProgram=![MREngine.generalSettings[@"pgmFormat"] isEqual:@"Desactivado"];
     _multiOwnsProgram=includeProgram && !wasRecording;
-    BOOL pgm = !includeProgram || wasRecording || ([self prepareRecording:err] && [self startPreparedRecording:err]);
+    BOOL pgm = !_multiOwnsProgram || [self prepareRecording:err];
+    obs_encoder_group_t *group=NULL;
+    if (pgm && toStart.count + _multiOwnsProgram > 1) {
+        group=obs_encoder_group_create();
+        pgm=group && (!_multiOwnsProgram || obs_encoder_set_group(_recV,group));
+        for (NSValue *item in toStart)
+            pgm=pgm && obs_encoder_set_group(obs_output_get_video_encoder(item.pointerValue),group);
+        if (!pgm) {
+            if (err) *err=BCTr(@"No se pudo preparar la grabación de una ISO.");
+            if (_multiOwnsProgram) [self releaseRecording];
+        }
+    }
+    _syncGroup=group;
     _multiPreparing = NO;
     _multiStamp = nil;
     if (!pgm) {
         [self releaseISOs];
         return NO;
     }
+    obs_output_t *reference=_multiOwnsProgram ? _recOut : [toStart.firstObject pointerValue];
+    if(_multiOwnsProgram)[paths insertObject:self.lastRecordingPath atIndex:0];
+    for(BCWaveRecorder *wave in _waves) {
+        [paths addObject:wave.firstPath];
+        [wave synchronizeWith:reference];
+    }
+    _multiJournal=[BCRecordingJournal begin:paths blocks:seconds>0 reference:reference];
     for(BCWaveRecorder *wave in _waves) if(![wave start]) {
-        if(err) *err=BCTr(@"No se pudo conectar una pista WAV."); [self releaseISOs]; if(_multiOwnsProgram) [self stopRecording]; return NO;
+        if(err) *err=BCTr(@"No se pudo conectar una pista WAV."); [self releaseISOs]; if(_multiOwnsProgram) [self releaseRecording]; return NO;
+    }
+    if (_multiOwnsProgram && ![self startPreparedRecording:err]) {
+        [self releaseISOs]; return NO;
     }
     for (NSValue *v in toStart)
         if (!obs_output_start(v.pointerValue)) {
@@ -2120,38 +2358,107 @@ static void recordingStopped(void *ctx, calldata_t *data)
             if (!wasRecording) [self stopRecording];
             return NO;
         }
+    _multiActivity=[NSProcessInfo.processInfo beginActivityWithOptions:(NSActivityUserInitiated|NSActivityLatencyCritical) reason:@"Boig Caster Pro · MultiCorder"];
+    _recordingGeneration++;
     self.multicorderActive = YES;
     return YES;
 }
 
 - (BOOL)multiOwnsProgram { return _multiOwnsProgram && self.multicorderActive; }
 
+// The UI keeps ownership and the sources stay pinned until all writers finish.
+// Polling, WAV draining and the muxer barrier must never run on the main queue.
+- (void)finishCaptureInBackground:(BOOL)multi
+{
+    if (_closingRecording || (multi ? !self.multicorderActive : (!self.recording || self.multiOwnsProgram))) return;
+    BOOL program=multi ? self.multiOwnsProgram : YES;
+    NSArray *isos=multi ? _isoOutputs.copy : @[];
+    NSArray *waves=multi ? _waves.copy : @[];
+    obs_output_t *pg=program ? _recOut : NULL;
+    NSInteger drops=multi ? self.recordDrops-(program?0:self.programDrops) : self.programDrops;
+    _closingRecording=YES;
+    _recordingGeneration++;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        if(pg) obs_output_stop(pg);
+        for(NSValue *v in isos) obs_output_stop(v.pointerValue);
+        for(BCWaveRecorder *wave in waves){[wave stop];if(wave.failed)self.isoFailed=YES;}
+        NSArray *all=pg ? [isos arrayByAddingObject:[NSValue valueWithPointer:pg]] : isos;
+        for(NSValue *v in all){
+            obs_output_t *o=v.pointerValue;
+            for(int n=0;n<1500 && obs_output_active(o);n++)usleep(20000);
+            if(obs_output_active(o)){
+                if(o==pg) self.programFailed=YES; else self.isoFailed=YES;
+                obs_output_force_stop(o);
+            }
+            const char *idstr=obs_output_get_id(o);
+            if(idstr && !strncmp(idstr,"boig_sequence_",14)){
+                calldata_t cd={0};
+                proc_handler_call(obs_output_get_proc_handler(o),"bc_wait_writer",&cd);
+                calldata_free(&cd);
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(),^{
+            if(multi){
+                [self->_waves removeAllObjects];
+                [self releaseFinishedISOs];
+                if(self->_multiActivity){ [NSProcessInfo.processInfo endActivity:self->_multiActivity];self->_multiActivity=nil; }
+                self.multicorderActive=NO;
+            }
+            if(program){
+                [self->_recJournal finishWithDrops:MAX(0,drops) failed:self.programFailed];
+                self->_recJournal=nil;
+                [self releaseRecording];
+            }
+            if(multi){
+                [self->_multiJournal finishWithDrops:MAX(0,drops) failed:self.isoFailed||(program&&self.programFailed)];
+                self->_multiJournal=nil; self->_multiOwnsProgram=NO;
+            }
+            self->_closingRecording=NO;
+            [self discardStaleCues];
+            MRLog(@"Finished recording writers");
+        });
+    });
+}
+
 - (void)stopMultiCorder
 {
-    if (!self.multicorderActive) return;
+    if (!self.multicorderActive || _closingRecording) return;
     // Parar programa e ISO a la vez para que terminen en el mismo fotograma
     if (_multiOwnsProgram && _recOut) obs_output_stop(_recOut);
+    NSInteger drops=self.recordDrops-(_multiOwnsProgram?0:self.programDrops);
     [self releaseISOs];
+    if(_multiActivity){[NSProcessInfo.processInfo endActivity:_multiActivity];_multiActivity=nil;}
     self.multicorderActive = NO;
     if (_multiOwnsProgram) [self stopRecording];
+    [_multiJournal finishWithDrops:MAX(0,drops) failed:self.isoFailed || (_multiOwnsProgram && self.programFailed)];
+    _multiJournal=nil;
     _multiOwnsProgram=NO;
 }
 
 - (void)releaseISOs
 {
+    if(!self.multicorderActive){ [_multiJournal cancel]; _multiJournal=nil; }
     for (NSValue *v in _isoOutputs)
         obs_output_stop(v.pointerValue);
-    for(BCWaveRecorder *wave in _waves) { [wave stop]; if(wave.failed) self.recordFailed=YES; } [_waves removeAllObjects];
+    for(BCWaveRecorder *wave in _waves) { [wave stop]; if(wave.failed) self.isoFailed=YES; } [_waves removeAllObjects];
     for (NSValue *v in _isoOutputs) {
         for (int i = 0; i < 200 && obs_output_active(v.pointerValue); i++)
             usleep(20000);
         if (obs_output_active(v.pointerValue)) {
+            self.isoFailed=YES;
             obs_output_force_stop(v.pointerValue);
             // obs_output_destroy waits for encoder disconnection and muxer finalization.
         }
-        signal_handler_disconnect(obs_output_get_signal_handler(v.pointerValue), "stop", recordingStopped, (__bridge void *)self);
+    }
+    [self releaseFinishedISOs];
+}
+- (void)releaseFinishedISOs
+{
+    for (NSValue *v in _isoOutputs) {
+        signal_handler_disconnect(obs_output_get_signal_handler(v.pointerValue), "stop", isoStopped, (__bridge void *)self);
         obs_output_release(v.pointerValue);
     }
+    obs_encoder_group_destroy(_syncGroup); _syncGroup=NULL;
     for (NSValue *v in _isoEncoders)
         obs_encoder_release(v.pointerValue);
     for (NSValue *v in _isoCanvases) {
@@ -2177,7 +2484,6 @@ static void recordingStopped(void *ctx, calldata_t *data)
     uint32_t tot = obs_get_total_frames(), lag = obs_get_lagged_frames();
     int dropped = 0;
     dropped += (int)self.recordDrops;
-    for (NSValue *v in _isoOutputs) dropped += obs_output_get_frames_dropped(v.pointerValue);
     NSString *sdrop = @"";
     if (self.streaming) {
         NSInteger total = 0;
@@ -2253,7 +2559,7 @@ static NSString *kindName(MRInputKind k)
         NSString *json = S(obs_data_get_json(saved));
         obs_data_release(saved);
         obs_data_release(s);
-        [ins addObject:@{@"number": @(i.number), @"title": i.title, @"kind": kindName(i.kind), @"group":i.groupName ?: @"", @"markIn":@(i.markIn), @"markOut":@(i.markOut), @"obs_settings": json, @"layers":i.layers, @"triggers":i.triggers ?: @{}, @"pauseAfterTransition":i.pauseOverride ?: @(-1), @"position":i.position, @"isoFormat":i.isoFormat,
+        [ins addObject:@{@"number": @(i.number), @"title": i.title, @"kind": kindName(i.kind), @"group":i.groupName ?: @"", @"markIn":@(i.markIn), @"markOut":@(i.markOut), @"obs_settings": json, @"layers":i.layers, @"triggers":i.triggers ?: @{}, @"pauseAfterTransition":i.pauseOverride ?: @(-1), @"position":i.position, @"isoFormat":i.isoFormat, @"isoOptions":i.isoOptions ?: @{},
                          @"filters":saveFilters(i.source), @"micFilters":i.externalAudio ? saveFilters(i.externalAudio) : @"",
                          @"mono":@((obs_source_get_flags(i.audioSource)&OBS_SOURCE_FLAG_FORCE_MONO)!=0), @"balance":@(obs_source_get_balance_value(i.audioSource)), @"sync":@(obs_source_get_sync_offset(i.audioSource)),
                          @"monitor":@(i.monitorWhenIdle), @"headphonesVolume":@(i.headphonesVolume), @"buses":@(i.buses), @"soloPFL":@(i.soloPFL), @"followProgram":@(i.followProgram), @"deinterlace":@(obs_source_get_deinterlace_mode(i.source)), @"listFiles": i.listFiles ?: @[], @"repeatList": @(i.repeatList), @"listIndex":@(i.listIndex),
@@ -2320,6 +2626,7 @@ static NSString *kindName(MRInputKind k)
     NSNumber *pause = e[@"pauseAfterTransition"];
     if ([pause isEqual:@YES] || [pause isEqual:@NO]) i.pauseOverride = pause;
     if (e[@"position"]) [i applyPosition:e[@"position"]];
+    i.isoOptions=BCIsoOptions(e[@"isoOptions"]);
     if ([MREngine.isoFormats containsObject:e[@"isoFormat"] ?: @""]) i.isoFormat=e[@"isoFormat"];
     loadFilters(i.source,e[@"filters"]); BCEnsureHouseLUTs(i); if (i.externalAudio) loadFilters(i.externalAudio,e[@"micFilters"]);
     BCVoiceCleanEnsure(i.audioSource);
@@ -2438,11 +2745,11 @@ static void draw_cb(void *param, uint32_t cx, uint32_t cy)
     MREngine *e = [MREngine shared];
     obs_source_t *src = NULL;
     if (v.mode == MRVideoViewInput) src = v.input.sceneSource;
-    else if (v.mode == MRVideoViewPreview) src = e.previewInput.sceneSource;
     else if (v.mode == MRVideoViewCustom) src = [v customSourceForDraw];
 
-    float sx = (float)cx / kW, sy = (float)cy / kH, sc = MIN(sx, sy);
-    int w = (int)(kW * sc), h = (int)(kH * sc);
+    float vw=v.portrait?1080:kW,vh=v.portrait?1920:kH;
+    float sx = (float)cx / vw, sy = (float)cy / vh, sc = MIN(sx, sy);
+    int w = (int)(vw * sc), h = (int)(vh * sc);
     int x = ((int)cx - w) / 2, y = ((int)cy - h) / 2;
 
     gs_projection_push();
@@ -2458,19 +2765,37 @@ static void draw_cb(void *param, uint32_t cx, uint32_t cy)
         gs_matrix_scale3f(fit * (mh ? -1 : 1), fit * (mv ? -1 : 1), 1);
         gs_matrix_translate3f(-(float)pW / 2, -(float)pH / 2, 0);
     } else {
-        gs_ortho(0.0f, (float)pW, 0.0f, (float)pH, -100.0f, 100.0f);
+        gs_ortho(0.0f, v.portrait?1080:(float)pW, 0.0f, v.portrait?1920:(float)pH, -100.0f, 100.0f);
         gs_set_viewport(x, y, w, h);
     }
     if (v.measurePresentation) [v countPresentation];
+#ifdef BC_STRESS_TEST
+    if((v.portrait || v.mode==MRVideoViewInput) && src)v.previewFrames++;
+#endif
     if (v.mode == MRVideoViewProgram) {
         obs_canvas_t *pc = [e programCanvas];
         if (pc) obs_render_canvas_texture(pc);
     } else if (src) {
         obs_source_video_render(src);
     }
+    if(v.mode==MRVideoViewPreview)[e renderPreview];
     if (transformed) gs_matrix_pop();
     gs_viewport_pop();
     gs_projection_pop();
+}
+
+- (void)syncTileVisibility
+{
+    if(!_display || _mode!=MRVideoViewInput)return;
+    // AppKit visibility must be read on the main thread. Leave the source
+    // and audio routing active, changing only this thumbnail's OBS display.
+    NSWindow *w=self.window;
+    BOOL draw=w && w.isVisible && !w.isMiniaturized &&
+        !self.isHiddenOrHasHiddenAncestor && !NSIsEmptyRect(self.visibleRect);
+    // Layer-backed subviews can report their full visibleRect outside the clip view.
+    NSClipView *clip=self.enclosingScrollView.contentView;
+    if(draw && clip)draw=NSIntersectsRect([self convertRect:self.bounds toView:clip],clip.bounds);
+    if(obs_display_enabled(_display)!=draw)obs_display_set_enabled(_display,draw);
 }
 
 - (void)createDisplayIfNeeded
@@ -2806,6 +3131,7 @@ static void bcRemoveAllFilters(obs_source_t *source)
         i.triggers = e[@"triggers"] ?: @{};
         NSNumber *pause = e[@"pauseAfterTransition"]; i.pauseOverride = ([pause isEqual:@YES] || [pause isEqual:@NO]) ? pause : nil;
         if (![c[@"position"] isEqual:e[@"position"]] && e[@"position"]) [i applyPosition:e[@"position"]];
+        i.isoOptions=BCIsoOptions(e[@"isoOptions"]);
         if ([MREngine.isoFormats containsObject:e[@"isoFormat"] ?: @""]) i.isoFormat = e[@"isoFormat"];
         if (![c[@"obs_settings"] isEqual:e[@"obs_settings"]]) {
             NSDictionary *a = jsonDict(c[@"obs_settings"]), *b = jsonDict(e[@"obs_settings"]);

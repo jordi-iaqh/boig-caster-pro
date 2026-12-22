@@ -1,5 +1,5 @@
 // Asistente de IA local (Qwen3 4B en llama.cpp), sin conexión a internet.
-// Usa el servidor que ya tenga JB Dictado en marcha (127.0.0.1:8179) o arranca uno propio (8189) con el mismo
+// Usa el servidor que ya tenga JB Dictado en marcha (127.0.0.1:8179) o arranca uno propio en un puerto libre con el mismo
 // modelo. Nunca funciona mientras se emite o se graba: en ese caso no atiende y libera su servidor propio.
 #import <Cocoa/Cocoa.h>
 
@@ -18,6 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)askSystem:(NSString *)system user:(NSString *)user schema:(NSDictionary *)schema keyOrder:(NSArray<NSString *> *)keyOrder maxTokens:(NSInteger)maxTokens
        completion:(void (^)(NSDictionary *_Nullable json, NSString *_Nullable error))done;
 // Detiene el servidor propio (al salir o al emitir).
+- (void)prepareIfPinned;
 - (void)shutdown;
 @end
 

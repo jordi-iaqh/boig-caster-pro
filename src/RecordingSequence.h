@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #include <obs.h>
+NSUInteger BCBlockSeconds(NSUInteger seconds);
 void BCRegisterFileWriters(void);
 NSArray<NSNumber *> *BCBlockMinutes(void);
 NSString *BCSequenceStart(NSString *singlePath, NSUInteger seconds);

@@ -31,6 +31,15 @@ static NSDictionary *legacyFixedKeys(void) {
 // Entradas con atajo propio (como vMix: cada entrada puede tener sus teclas).
 static const int kKeyInputs = 12;
 // Acciones de teclado además de las de la botonera/MIDI.
+NSArray<NSString *> *BCMarkerActions(void) {
+    return @[@"Marcar buena toma",@"Marcar error",@"Marcar repetición",@"Marcar Short",@"Marcar capítulo",@"Marcar nota",@"Short · últimos 15 s",@"Short · últimos 30 s",@"Short · últimos 60 s"];
+}
+static NSDictionary *markerKeys(void) {
+    NSMutableDictionary *d=[NSMutableDictionary dictionary];
+    int i=1;
+    for(NSString *action in BCMarkerActions())d[action]=[NSString stringWithFormat:@"ctrl+shift+%d",i++];
+    return d;
+}
 static NSArray<NSString *> *extraActions(void) {
     NSMutableArray *a=[@[@"Audio de la entrada en Preview",@"Audio de la entrada en Programa",@"Master de la entrada en Preview",@"Master de la entrada en Programa",
                          @"Reproducir/Pausa en Preview",@"Reproducir/Pausa en Programa",@"Reiniciar clip en Preview",@"Reiniciar clip en Programa",@"Stop en Preview",@"Loop en Preview",
@@ -41,6 +50,7 @@ static NSArray<NSString *> *extraActions(void) {
         [a addObject:[NSString stringWithFormat:@"Entrada %d a Programa",i]];
     }
     for(int i=10;i<=kKeyInputs;i++)[a addObject:[NSString stringWithFormat:@"Entrada %d a Preview",i]];
+    [a addObjectsFromArray:BCMarkerActions()];
     return a;
 }
 NSArray<NSString *> *BCKeyboardActions(void) {
@@ -53,7 +63,8 @@ NSDictionary *BCMigrateKeys(NSDictionary *keys) {
         NSString *canonical=BCShortcut(keys[action]);
         if(canonical) result[action]=canonical;
     }
-    NSDictionary *legacy=legacyFixedKeys();
+    NSMutableDictionary *legacy=legacyFixedKeys().mutableCopy;
+    [legacy addEntriesFromDictionary:markerKeys()];
     for(NSString *action in legacy) if(!result[action])
         result[action]=[result.allValues containsObject:legacy[action]] ? @"" : legacy[action];
     return result;
@@ -63,6 +74,7 @@ NSDictionary *BCDefaultKeys(void) {
     for(int i=1;i<=8;i++) d[[NSString stringWithFormat:@"Overlay %d",i]]=[NSString stringWithFormat:@"alt+%d",i];
     [d addEntriesFromDictionary:@{@"Quick Play":@"p",@"Slide":@"s",@"Swipe":@"w",@"Luma Wipe":@"l",@"Stinger 1":@"shift+1",@"Stinger 2":@"shift+2"}];
     [d addEntriesFromDictionary:legacyFixedKeys()];
+    [d addEntriesFromDictionary:markerKeys()];
     return d;
 }
 NSString *BCShortcut(NSString *text) {

@@ -1,4 +1,6 @@
 #import "BCLanguage.h"
+#import "Highlights.h"
+#import "BCLanguage.h"
 #import "MCPServer.h"
 #import "BrandKit.h"
 #import "TitleDesigner.h"
@@ -261,6 +263,15 @@ static NSDictionary *BCMCPPickDevice(NSArray<NSDictionary *> *list, id want)
 }
 
 - (NSDictionary *)call:(NSString *)tool args:(NSDictionary *)a {
+    if([tool hasPrefix:@"shorts_"]){
+        if([tool isEqual:@"shorts_guia"]){
+            NSString *file=[NSBundle.mainBundle pathForResource:@"Shorts" ofType:@"md"];
+            NSString *guide=file?[NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil]:nil;
+            return guide.length?ok(guide):fail(BCTr(@"Guía de Shorts no disponible."));
+        }
+        if(self.live)return fail(BCTr(@"Disponible al terminar de grabar y emitir."));
+        return [BCHighlights shorts:tool args:a];
+    }
     NSDictionary *res = [self run:tool args:a];
     if (![tool isEqual:@"estado"] && ![tool isEqual:@"ver_imagen"] && ![tool hasPrefix:@"listar"]) [self log:tool args:a result:res];
     return res;
@@ -372,6 +383,7 @@ static NSDictionary *BCMCPPickDevice(NSArray<NSDictionary *> *list, id want)
     }
 
     if ([tool isEqual:@"grabacion"]) {
+        if(e.closingRecording)return fail(BCTr(@"Guardando los archivos de grabación…"));
         NSString *act = [a[@"accion"] lowercaseString];
         if ([act isEqual:@"iniciar"]) {
             if (e.recording) return ok(@"Ya se está grabando.");
@@ -381,7 +393,8 @@ static NSDictionary *BCMCPPickDevice(NSArray<NSDictionary *> *list, id want)
         if ([act isEqual:@"detener"]) {
             if (!e.recording) return ok(@"No se estaba grabando.");
             if (!confirmed) return needsConfirm(@"detener la grabación");
-            [e stopRecording]; return ok(@"Grabación detenida.");
+            if(e.multiOwnsProgram)return fail(@"MultiCorder controla la grabación de Programa.");
+            [e finishCaptureInBackground:NO]; return ok(BCTr(@"Guardando los archivos de grabación…"));
         }
         return fail(@"«accion» debe ser «iniciar» o «detener».");
     }

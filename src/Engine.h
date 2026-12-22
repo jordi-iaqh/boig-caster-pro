@@ -4,6 +4,7 @@
 #import <Cocoa/Cocoa.h>
 #include <obs.h>
 #import "StreamOutput.h"
+#import "EncoderWatch.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -52,6 +53,7 @@ NSRect BCLayerContentRect(NSDictionary *layer, double sourceW, double sourceH);
 @property (nonatomic, readonly) obs_sceneitem_t *primaryItem;
 @property (nonatomic, readonly) obs_source_t *audioSource;
 @property (nonatomic, copy) NSString *isoFormat;
+@property (nonatomic, copy) NSDictionary *isoOptions;
 @property (nonatomic, copy) NSDictionary *triggers;
 @property (nonatomic, readonly) int64_t markIn, markOut;
 @property (nonatomic, copy, nullable) NSNumber *pauseOverride;
@@ -120,6 +122,8 @@ NSRect BCLayerContentRect(NSDictionary *layer, double sourceW, double sourceH);
 
 // Realización
 - (void)setPreview:(MRInput *)input;
+@property(nonatomic,readonly) NSUInteger takeGeneration;
+@property(nonatomic,readonly) BOOL podcastBusy;
 - (void)cut;
 - (void)fade;
 - (void)transition:(NSString *)transitionId;     // fade_transition, swipe_transition, slide_transition...
@@ -130,6 +134,11 @@ NSRect BCLayerContentRect(NSDictionary *layer, double sourceW, double sourceH);
 
 // Overlays (1..4): capa superior sobre el programa
 - (void)toggleOverlay:(NSInteger)channel input:(MRInput *)input;
+// Called by the display callback while the graphics context is held.
+- (void)renderPreview;
+- (nullable MRInput *)previewOverlay:(NSInteger)channel;
+- (void)stageOverlay:(NSInteger)channel input:(nullable MRInput *)input;
+- (BOOL)compactOverlays;
 - (nullable MRInput *)overlayInput:(NSInteger)channel;
 // Botón central de overlay: saca lo que esté en el aire o pone la última entrada de ese canal (si no hay, la de Previo).
 - (void)pressOverlay:(NSInteger)channel;
@@ -160,17 +169,25 @@ NSRect BCLayerContentRect(NSDictionary *layer, double sourceW, double sourceH);
 
 // Grabación / emisión
 @property (nonatomic, readonly) BOOL recording;
+// Read on main thread. Ordered cumulative muxer counters plus WAV payloads.
+- (NSArray<NSNumber *> *)recordByteCounts;
+- (BOOL)hardwareAVC;
+@property (nonatomic, readonly) NSUInteger recordingGeneration;
 @property (nonatomic, readonly) BOOL streaming;
 @property (nonatomic, readonly) NSArray<MRStreamOutput *> *streams;
 @property (nonatomic, readonly) NSInteger recordDrops;
 @property (nonatomic, readonly) NSTimeInterval recordStart;
 @property (nonatomic, readonly) NSDictionary *recordSettings;
 @property (atomic, readonly) BOOL recordFailed;
+@property (nonatomic, readonly) BOOL missingAudioDevice;
 - (void)refreshRecordingState;
+- (nullable obs_output_t *)newStudioSampleAt:(NSString *)path bus:(NSUInteger)bus;
 - (BOOL)saveRecordSettings:(NSDictionary *)settings;
 - (BOOL)startStream:(NSInteger)index server:(NSString *)server key:(NSString *)key settings:(NSDictionary *)settings error:(NSString *_Nullable *_Nullable)err;
 - (BOOL)startRecording:(NSString *_Nullable *_Nullable)err;
 - (void)stopRecording;
+@property(nonatomic,readonly) BOOL closingRecording;
+- (void)finishCaptureInBackground:(BOOL)multi;
 - (BOOL)startStreamingServer:(NSString *)server key:(NSString *)key error:(NSString *_Nullable *_Nullable)err;
 - (void)stopStreaming;
 @property (nonatomic, readonly, nullable) NSString *lastRecordingPath;
@@ -188,6 +205,7 @@ NSRect BCLayerContentRect(NSDictionary *layer, double sourceW, double sourceH);
 - (void)stopMultiCorder;
 
 // Estadísticas
+- (BCEncoderWatch *)encodingWatch;
 - (NSString *)statusLine;
 - (nullable obs_canvas_t *)programCanvas;
 
@@ -227,6 +245,12 @@ typedef struct {
 typedef NS_ENUM(NSInteger, MRVideoViewMode) { MRVideoViewProgram, MRVideoViewInput, MRVideoViewPreview, MRVideoViewCustom };
 @interface MRVideoView : NSView
 @property (nonatomic) MRVideoViewMode mode;
+@property (nonatomic) BOOL portrait;
+// Grid-only. Never suspend Program, Preview, external monitors or recording canvases.
+- (void)syncTileVisibility;
+#ifdef BC_STRESS_TEST
+@property (atomic) NSInteger previewFrames;
+#endif
 @property (nonatomic) BOOL measurePresentation;
 @property (atomic, readonly) NSInteger presentationDrops;
 @property (nonatomic, weak, nullable) MRInput *input;

@@ -8,7 +8,7 @@
 #include <unistd.h>
 #include <stdio.h>
 
-static NSString *const kVersion = @"0.5.55";
+static NSString *const kVersion = @"0.6.9";
 
 static NSString *socketPath(void) {
     NSString *env = NSProcessInfo.processInfo.environment[@"BC_MCP_SOCKET"];
@@ -61,6 +61,13 @@ static NSArray *tools(void) {
                  *act = @{@"readOnlyHint":@NO, @"destructiveHint":@NO}, *danger = @{@"readOnlyHint":@NO, @"destructiveHint":@YES};
     NSString *entrada = @"Entrada: su número (p. ej. 3) o su nombre (o parte única de él). También «preview» o «programa».";
     return @[
+        tool(@"shorts_guia", @"Shorts · Guía / Guide", @"Lee la skill de montaje antes de editar Shorts o Reels. Read before editing a Short or Reel.",nil,nil,ro),
+        tool(@"shorts_clip", @"Shorts · Clip / Status", @"Consulta únicamente el clip compartido y el estado. Read shared caption data or local job status.",nil,nil,ro),
+        tool(@"shorts_exportar", @"Shorts · Exportar / Export", @"Crea una copia local 9:16 con segmentos en orden. Render a new vertical copy. Relative seconds, max 90 s. Read shorts_guia first.",
+             @{@"id":prop(@"string",@"ID de shorts_clip / shared clip ID"),
+               @"estilo":@{@"type":@"string",@"enum":@[@"marca",@"neutro",@"iaqh"]},
+               @"segmentos":@{@"type":@"array",@"minItems":@1,@"maxItems":@100,@"items":@{@"type":@"object",@"additionalProperties":@NO,@"properties":@{@"inicio":prop(@"number",@"Start (s)"),@"fin":prop(@"number",@"End (s)"),@"texto":prop(@"string",@"Caption, empty to omit")},@"required":@[@"inicio",@"fin",@"texto"]}}},
+             @[@"id",@"segmentos"],act),
         tool(@"estado", @"Estado de la mesa",
              @"Devuelve el estado completo de Boig Caster Pro: entradas (número, nombre, tipo, texto de rótulos, volumen), qué hay en Preview y en Programa, overlays, grabación, emisiones y si se está EN DIRECTO. Llámala primero para saber qué hay.",
              nil, nil, ro),
@@ -180,7 +187,7 @@ int main(void) {
                                    @"instructions":@"Controla la mesa de realización Boig Caster Pro de este Mac. Empieza con «estado» para ver entradas, Preview y Programa. "
                                                    @"Las entradas se indican por número o por nombre. Si «en_directo» es true, no cambies Programa, ni grabación ni emisión sin preguntar antes al usuario; "
                                                    @"las herramientas te pedirán confirmar=true. Usa «ver_imagen» para comprobar visualmente el resultado. "
-                                                   @"Para cualquier gráfico, rótulo o composición, consulta antes «marca» y respeta los colores, tipografías y logotipos del usuario. Responde en español."});
+                                                   @"Para cualquier gráfico, rótulo o composición, consulta antes «marca» y respeta los colores, tipografías y logotipos del usuario. Para Shorts y Reels lee shorts_guia. For Shorts and Reels read shorts_guia. Reply in the user’s language."});
                 } else if ([method isEqual:@"ping"]) reply(ident, @{});
                 else if ([method isEqual:@"tools/list"]) reply(ident, @{@"tools":tools()});
                 else if ([method isEqual:@"tools/call"]) {

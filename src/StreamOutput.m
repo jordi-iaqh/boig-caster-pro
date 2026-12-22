@@ -1,3 +1,4 @@
+#import "EncoderWatch.h"
 #import "BCLanguage.h"
 #import "StreamOutput.h"
 
@@ -35,8 +36,14 @@ BOOL MRWriteOutputSettings(NSString *name, NSDictionary *settings)
 }
 - (NSString *)preferencesKey { return [NSString stringWithFormat:@"output.stream.%ld",(long)_number]; }
 + (NSDictionary *)defaultSettings {
-    return @{@"provider":BCTr(@"RTMP personalizado"),@"height":@1080,@"bitrate":@6000,@"encoder":@"Apple VT",@"quality":BCTr(@"Alta"),
+    return @{@"provider":@"RTMP personalizado",@"height":@1080,@"bitrate":@6000,@"encoder":@"Apple VT",@"quality":@"Alta",
              @"audioBus":@"Master",@"audioKbps":@160,@"keyframe":@2,@"retries":@3,@"retrySeconds":@2};
+}
++ (NSDictionary *)canonicalSettings:(NSDictionary *)values {
+    NSMutableDictionary *s=values.mutableCopy;
+    if([s[@"provider"] isEqual:@"Custom RTMP"]) s[@"provider"]=@"RTMP personalizado";
+    if([s[@"quality"] isEqual:@"High"]) s[@"quality"]=@"Alta";
+    return s;
 }
 + (BOOL)validAdvanced:(NSDictionary *)s {
     NSDictionary *options=@{@"audioBus":@[@"Master",@"A",@"B",@"C",@"D",@"E"],@"audioKbps":@[@96,@128,@160,@192,@256,@320],
@@ -45,13 +52,13 @@ BOOL MRWriteOutputSettings(NSString *name, NSDictionary *settings)
     return YES;
 }
 - (NSDictionary *)settings {
-    NSMutableDictionary *s=[MRStreamOutput.defaultSettings mutableCopy]; [s addEntriesFromDictionary:MRReadOutputSettings(self.preferencesKey) ?: @{}]; return s;
+    NSMutableDictionary *s=[MRStreamOutput.defaultSettings mutableCopy]; [s addEntriesFromDictionary:MRReadOutputSettings(self.preferencesKey) ?: @{}]; return [MRStreamOutput canonicalSettings:s];
 }
 - (BOOL)saveSettings:(NSDictionary *)values {
     if(self.busy || ![MRStreamOutput validAdvanced:values]) return NO;
     NSMutableDictionary *s=[self.settings mutableCopy];
     for(NSString *key in MRStreamOutput.defaultSettings) if(values[key]) s[key]=values[key];
-    return MRWriteOutputSettings(self.preferencesKey,s);
+    return MRWriteOutputSettings(self.preferencesKey,[MRStreamOutput canonicalSettings:s]);
 }
 + (NSString *)platformServer:(NSString *)provider
 {
@@ -75,6 +82,9 @@ BOOL MRWriteOutputSettings(NSString *name, NSDictionary *settings)
 {
     NSTimeInterval start = self.since;
     return start ? MAX(0,(NSInteger)((self.ended ?: NSProcessInfo.processInfo.systemUptime) - start)) : 0;
+}
+- (void)observeEncoding:(BCEncoderWatch *)watch recording:(BOOL)recording {
+    if (self.phase==MRLive) [watch observe:_video group:recording?BCTr(@"Programa y emisión"):BCTr(@"Emisión")];
 }
 - (NSInteger)currentDrops
 {
@@ -117,7 +127,7 @@ static void stopped(void *ctx, calldata_t *data)
     if (self.busy) { if(err) *err=BCTr(@"Esta salida ya está en uso."); return NO; }
     [self close];
     if(![MRStreamOutput validAdvanced:s]) { if(err) *err=BCTr(@"Revisa los ajustes avanzados de la salida."); return NO; }
-    NSMutableDictionary *merged=[MRStreamOutput.defaultSettings mutableCopy]; [merged addEntriesFromDictionary:s]; s=merged;
+    NSMutableDictionary *merged=[MRStreamOutput.defaultSettings mutableCopy]; [merged addEntriesFromDictionary:s]; s=[MRStreamOutput canonicalSettings:merged];
     BOOL srt = [s[@"provider"] isEqual:@"SRT"];
     NSURLComponents *destination = [NSURLComponents componentsWithString:server ?: @""];
     NSInteger height = [s[@"height"] integerValue], rate = [s[@"bitrate"] integerValue];
@@ -133,18 +143,30 @@ static void stopped(void *ctx, calldata_t *data)
     obs_data_set_string(ss,"key",key.UTF8String ?: "");
     _service=obs_service_create_private("rtmp_custom",name.UTF8String,ss);
     obs_data_release(ss);
+    if (![@[@"Apple VT",@"x264"] containsObject:s[@"encoder"]]) {
+        [self close];
+        if (err) *err=BCTr(@"Revisa el codificador de emisión.");
+        return NO;
+    }
+    _activeEncoder=[s[@"encoder"] copy];
+    _activeHeight=height;
     BOOL software = [s[@"encoder"] isEqual:@"x264"];
     BOOL high = [s[@"quality"] isEqual:@"Alta"];
     obs_data_t *vs=obs_data_create(), *as=obs_data_create();
     obs_data_set_string(vs,"rate_control","CBR");
     obs_data_set_string(vs,"profile",high ? "high" : "main");
     obs_data_set_string(vs,"preset",high ? "veryfast" : "superfast");
+    // A live output must not leave lookahead/B frames behind at RTMP stop.
+    if (software) obs_data_set_string(vs,"tune","zerolatency");
     obs_data_set_int(vs,"bitrate",rate);
     obs_data_set_int(vs,"keyint_sec",[s[@"keyframe"] intValue]);
     obs_data_set_int(as,"bitrate",[s[@"audioKbps"] intValue]);
     if (_service) obs_service_apply_encoder_settings(_service,vs,as);
     _video=obs_video_encoder_create(software ? "obs_x264" : "com.apple.videotoolbox.videoencoder.ave.avc",name.UTF8String,vs,NULL);
     size_t bus=[@[@"Master",@"A",@"B",@"C",@"D",@"E"] indexOfObject:s[@"audioBus"]];
+#ifdef BC_STRESS_TEST
+    if (_video) fprintf(stderr,"ACTIVE %s %ld %ld\n",obs_encoder_get_id(_video),(long)height,(long)rate);
+#endif
     _audio=obs_audio_encoder_create("ffmpeg_aac",name.UTF8String,as,bus,NULL);
     obs_data_release(vs); obs_data_release(as);
     _output=obs_output_create(srt ? "ffmpeg_mpegts_muxer" : "rtmp_output",name.UTF8String,NULL,NULL);
@@ -184,6 +206,7 @@ static void stopped(void *ctx, calldata_t *data)
     obs_encoder_release(_video); _video=NULL;
     obs_encoder_release(_audio); _audio=NULL;
     obs_service_release(_service); _service=NULL;
+    _activeEncoder=nil; _activeHeight=0;
     self.since=0; self.ended=0; _finalDrops=0; self.phase=MRIdle;
 }
 @end

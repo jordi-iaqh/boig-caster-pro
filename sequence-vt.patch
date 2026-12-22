@@ -1,0 +1,126 @@
+--- a/encoder.c
++++ b/encoder.c
+@@ -51,7 +51,7 @@
+ 	const char *vt_encoder_id;
+ 	uint32_t width;
+ 	uint32_t height;
+-	uint32_t keyint;
++	uint32_t keyint, block_seconds;
+ 	uint32_t fps_num;
+ 	uint32_t fps_den;
+ 	const char *rate_control;
+@@ -405,6 +405,7 @@
+ {
+ 
+ 	if (status != noErr) {
++		if (source) CFRelease(source);
+ 		log_osstatus(LOG_ERROR, NULL, "encoder callback", status);
+ 		return;
+ 	}
+@@ -417,7 +418,10 @@
+ 	CVPixelBufferRef pixbuf = source;
+ 	if (buffer != NULL) {
+ 		CFRetain(buffer);
+-		CMSimpleQueueEnqueue(queue, buffer);
++		if (CMSimpleQueueEnqueue(queue, buffer) != noErr) {
++            CFRelease(buffer);
++            VT_LOG(LOG_ERROR, "VideoToolbox output queue full");
++        }
+ 	}
+ 	CFRelease(pixbuf);
+ }
+@@ -539,13 +543,14 @@
+ 					     kVTCompressionPropertyKey_AllowFrameReordering,
+ 					     kVTCompressionPropertyKey_ProfileLevel};
+ 
+-		int actual_frame_rate = enc->fps_num / enc->fps_den;
+-		int key_frame_interval = enc->keyint * actual_frame_rate;
++		// Preserve fractional rates for VideoToolbox scheduling (e.g. 29.97).
++        double actual_frame_rate = (double)enc->fps_num / enc->fps_den;
++		int key_frame_interval = (int)(enc->keyint * actual_frame_rate + 0.5);
+ 
+ 		CFNumberRef MaxKeyFrameInterval =
+ 			CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &key_frame_interval);
+ 		CFNumberRef ExpectedFrameRate =
+-			CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &actual_frame_rate);
++			CFNumberCreate(kCFAllocatorDefault, kCFNumberDoubleType, &actual_frame_rate);
+ 		CFTypeRef AllowFrameReordering = enc->bframes ? kCFBooleanTrue : kCFBooleanFalse;
+ 
+ 		video_t *video = obs_encoder_video(enc->encoder);
+@@ -593,7 +598,10 @@
+ 	}
+ 
+ 	// This can fail depending on hardware configuration
+-	code = session_set_prop(s, kVTCompressionPropertyKey_RealTime, kCFBooleanFalse);
++	// These sessions receive live frames, including when recording to disk.
++    code = session_set_prop(s, kVTCompressionPropertyKey_RealTime, kCFBooleanTrue);
++    if (code == noErr)
++        VT_BLOG(LOG_INFO, "real-time encoding requested at %u/%u", enc->fps_num, enc->fps_den);
+ 	if (code != noErr)
+ 		log_osstatus(LOG_WARNING, enc,
+ 			     "setting kVTCompressionPropertyKey_RealTime failed, "
+@@ -738,6 +746,7 @@
+ 	enc->height = obs_encoder_get_height(enc->encoder);
+ 	enc->fps_num = voi->fps_num;
+ 	enc->fps_den = voi->fps_den;
++	enc->block_seconds = (uint32_t)obs_data_get_int(settings, "bc_block_seconds");
+ 	enc->keyint = (uint32_t)obs_data_get_int(settings, "keyint_sec");
+ 	enc->rate_control = obs_data_get_string(settings, "rate_control");
+ 	enc->bitrate = (uint32_t)obs_data_get_int(settings, "bitrate");
+@@ -1066,7 +1075,7 @@
+ 	OSStatus code;
+ 	CVPixelBufferPoolRef pool = VTCompressionSessionGetPixelBufferPool(enc->session);
+ 	if (!pool)
+-		return kCVReturnError;
++		return false;
+ 
+ 	CVPixelBufferRef pixbuf;
+ 	code = CVPixelBufferPoolCreatePixelBuffer(NULL, pool, &pixbuf);
+@@ -1128,6 +1137,7 @@
+ 
+ 	code = CVPixelBufferLockBaseAddress(pixbuf, 0);
+ 	if (code != noErr) {
++		CFRelease(pixbuf);
+ 		goto fail;
+ 	}
+ 
+@@ -1139,8 +1149,15 @@
+ 		size_t plane_linesize = CVPixelBufferGetBytesPerRowOfPlane(pixbuf, i);
+ 		size_t plane_height = CVPixelBufferGetHeightOfPlane(pixbuf, i);
+ 
+-		for (size_t j = 0; j < plane_height; j++) {
+-			memcpy(p, f, frame->linesize[i]);
++		// Match contiguous rows in one copy. With different strides, never copy
++        // source padding past the end of the destination row.
++        if (plane_linesize == frame->linesize[i]) {
++            memcpy(p, f, plane_height * plane_linesize);
++            continue;
++        }
++        size_t row_bytes = plane_linesize < frame->linesize[i] ? plane_linesize : frame->linesize[i];
++        for (size_t j = 0; j < plane_height; j++) {
++            memcpy(p, f, row_bytes);
+ 			p += plane_linesize;
+ 			f += frame->linesize[i];
+ 		}
+@@ -1148,10 +1165,20 @@
+ 
+ 	code = CVPixelBufferUnlockBaseAddress(pixbuf, 0);
+ 	if (code != noErr) {
++		CFRelease(pixbuf);
+ 		goto fail;
+ 	}
+ 
+-	code = VTCompressionSessionEncodeFrame(enc->session, pixbuf, pts, dur, NULL, pixbuf, NULL);
++	/* Only file encoders opt in. Use absolute presentation ticks, so fractional
++     frame rates never accumulate a rounding error between parts. */
++    CFDictionaryRef options = NULL;
++    int64_t interval = (int64_t)enc->block_seconds * enc->fps_num;
++    if (interval && frame->pts > 0 && frame->pts % interval < enc->fps_den) {
++        const void *key = kVTEncodeFrameOptionKey_ForceKeyFrame, *value = kCFBooleanTrue;
++        options = CFDictionaryCreate(NULL, &key, &value, 1, NULL, NULL);
++    }
++    code = VTCompressionSessionEncodeFrame(enc->session, pixbuf, pts, dur, options, pixbuf, NULL);
++    if (options) CFRelease(options);
+ 	if (code != noErr) {
+ 		goto fail;
+ 	}

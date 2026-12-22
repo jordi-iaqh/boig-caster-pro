@@ -1,3 +1,4 @@
+#import "VolumeSpace.h"
 #import "BCLanguage.h"
 #import "SystemStats.h"
 #import <mach/mach.h>
@@ -19,8 +20,11 @@
     if((self=[super init])) { _q=dispatch_queue_create("boig.stats",DISPATCH_QUEUE_SERIAL); _gpuPercent=-1; _gpuMemGB=-1; _diskFreeGB=-1; }
     return self;
 }
+- (void)dealloc {
+    if(_prevLoad)vm_deallocate(mach_task_self(),(vm_address_t)_prevLoad,_prevCount*sizeof(integer_t));
+}
 - (void)sampleIfNeeded {
-    double now=CFAbsoluteTimeGetCurrent();
+    double now=NSProcessInfo.processInfo.systemUptime;
     if(_busy || now-_lastSample<1.0) return;
     _busy=YES; _lastSample=now;
     NSString *path=self.volumePath;
@@ -31,8 +35,9 @@ static uint64_t nowNs(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 
 - (void)sample:(NSString *)path {
     // CPU del sistema: diferencia de ticks entre muestras.
+    mach_port_t host=mach_host_self();
     natural_t ncpu=0; processor_info_array_t info; mach_msg_type_number_t count;
-    if(host_processor_info(mach_host_self(),PROCESSOR_CPU_LOAD_INFO,&ncpu,&info,&count)==KERN_SUCCESS) {
+    if(host_processor_info(host,PROCESSOR_CPU_LOAD_INFO,&ncpu,&info,&count)==KERN_SUCCESS) {
         processor_cpu_load_info_t load=(processor_cpu_load_info_t)info;
         if(_prevLoad && _prevCount==count) {
             uint64_t busy=0,total=0;
@@ -71,12 +76,13 @@ static uint64_t nowNs(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
     // Memoria del sistema (como Monitor de Actividad: app + cableada + comprimida).
     uint64_t memsize=0; size_t sz=sizeof(memsize); sysctlbyname("hw.memsize",&memsize,&sz,NULL,0);
     vm_statistics64_data_t vm; mach_msg_type_number_t vc=HOST_VM_INFO64_COUNT;
-    vm_size_t page=0; host_page_size(mach_host_self(),&page);
-    if(host_statistics64(mach_host_self(),HOST_VM_INFO64,(host_info64_t)&vm,&vc)==KERN_SUCCESS) {
+    vm_size_t page=0; host_page_size(host,&page);
+    if(host_statistics64(host,HOST_VM_INFO64,(host_info64_t)&vm,&vc)==KERN_SUCCESS) {
         uint64_t appPages=vm.internal_page_count>vm.purgeable_count?vm.internal_page_count-vm.purgeable_count:0;
         uint64_t used=(appPages+vm.wire_count+vm.compressor_page_count)*(uint64_t)page;
         _ramUsedGB=used/1073741824.0;
     }
+    mach_port_deallocate(mach_task_self(),host);
     _ramTotalGB=memsize/1073741824.0;
     int level=0; sz=sizeof(level);
     if(sysctlbyname("kern.memorystatus_vm_pressure_level",&level,&sz,NULL,0)==0) _memoryPressure=level>=2; // 2=aviso, 4=crítico
@@ -101,9 +107,7 @@ static uint64_t nowNs(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
     _gpuPercent=gpu; _gpuMemGB=gmem;
 
     // Disco: espacio libre en la carpeta de grabación y bytes escritos por los discos.
-    NSURL *url=[NSURL fileURLWithPath:path.length?path:NSHomeDirectory()];
-    NSNumber *free=nil; [url getResourceValue:&free forKey:NSURLVolumeAvailableCapacityForImportantUsageKey error:nil];
-    if(!free) [url getResourceValue:&free forKey:NSURLVolumeAvailableCapacityKey error:nil];
+    NSNumber *free=BCFreeBytes(path.length ? path : NSHomeDirectory());
     _diskFreeGB=free?free.doubleValue/1e9:-1;
     uint64_t written=0;
     if(IOServiceGetMatchingServices(kIOMainPortDefault,IOServiceMatching("IOBlockStorageDriver"),&it)==KERN_SUCCESS) {
@@ -116,6 +120,7 @@ static uint64_t nowNs(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
         }
         IOObjectRelease(it);
     }
+    if(dt>0)_diskWriteMBs=0;
     if(_prevWritten && dt>0 && written>=_prevWritten) _diskWriteMBs=(written-_prevWritten)/dt/1e6;
     _prevWritten=written; _prevWall=wall;
     _thermal=NSProcessInfo.processInfo.thermalState;

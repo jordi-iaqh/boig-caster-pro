@@ -8,13 +8,16 @@
 NSString *const BCVoiceChanged = @"BCVoiceChanged";
 #define kSharedPort (getenv("BC_DEBUG_SHARED_PORT_VOZ") ? atoi(getenv("BC_DEBUG_SHARED_PORT_VOZ")) : 8178)   // pruebas: usar el servidor de otra copia
 static const int kSharedPortUnused __attribute__((unused)) = 8178;   // whisper-server de JB Dictado
-static const int kOwnPort = 8188;
 
+@interface BCVoice ()
+@property(atomic,strong) NSTask *ownedServer;
+@end
 @implementation BCVoice {
     AVAudioEngine *_engine; AVAudioConverter *_conv; AVAudioFormat *_target;
     NSMutableData *_pcm; BOOL _listening, _transcribing; float _level;
-    NSTask *_task; CFTimeInterval _lastUse; NSTimer *_watch, *_limit, *_vad;
-    BOOL _heard, _partialBusy; CFTimeInterval _startedAt, _lastVoice; NSUInteger _partialLen; NSInteger _session;
+    int _localPort; BOOL _preparing; CFTimeInterval _nextWarm;
+    CFTimeInterval _lastUse; NSTimer *_watch, *_limit, *_vad;
+    NSInteger _requests; BOOL _heard, _partialBusy; CFTimeInterval _startedAt, _lastVoice; NSUInteger _partialLen; NSInteger _session;
 }
 + (instancetype)shared { static BCVoice *s; static dispatch_once_t o; dispatch_once(&o, ^{ s = [BCVoice new]; }); return s; }
 - (instancetype)init {
@@ -31,7 +34,7 @@ static const int kOwnPort = 8188;
 - (NSString *)unavailableReason {
     if ([BCAssistant productionIsLive]) return BCTr(@"La voz se pausa mientras emites o grabas, para no restar potencia al directo.");
     if (BCAIModels.shared.downloading) return BCTr(@"La IA local se está descargando todavía.");
-    if (_task.isRunning || (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort])) return nil;
+    if (self.ownedServer.isRunning || (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort])) return nil;
     if (!BCAIModels.whisperPath) return BCTr(@"El modelo de voz no está instalado. Puedes descargarlo desde el menú Asistente ▸ IA local.");
     if (![BCAIModels binary:@"whisper-server"]) return BCTr(@"No se encuentra el motor whisper-server.");
     return nil;
@@ -54,6 +57,7 @@ static NSData *wavFrom(NSData *pcm);
     }
     if (st != AVAuthorizationStatusAuthorized) { started(BCTr(@"Boig Caster no tiene permiso de micrófono (Ajustes del Sistema ▸ Privacidad ▸ Micrófono).")); return; }
     // Calienta el servidor mientras se habla, así la transcripción es inmediata.
+    _lastUse=CACurrentMediaTime();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ NSString *e; [self readyPort:&e]; });
     _engine = [AVAudioEngine new];
     AVAudioInputNode *in = _engine.inputNode;
@@ -194,19 +198,19 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
 }
 - (int)readyPort:(NSString **)error {
     @synchronized (self) {
-        if (_task.isRunning && [self healthy:kOwnPort]) return kOwnPort;
+        if (self.ownedServer.isRunning && [self healthy:_localPort]) return _localPort;
         if (!getenv("BC_AI_NO_SHARED") && [self healthy:kSharedPort]) return kSharedPort;
         NSString *model = BCAIModels.whisperPath, *bin = [BCAIModels binary:@"whisper-server"];
         if (!model || !bin) { *error = [self unavailableReason] ?: BCTr(@"Voz no disponible."); return 0; }
-        if (!_task.isRunning) {
-            NSTask *kill = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/pkill" arguments:@[@"-f", [NSString stringWithFormat:@"whisper-server.*--port %d", kOwnPort]]];
-            [kill waitUntilExit];
-            NSTask *t = [BCAIModels launchServer:bin arguments:@[@"-m", model, @"--host", @"127.0.0.1", @"--port", @(kOwnPort).stringValue, @"-t", @"4", @"-l", (BCUsesEnglish()?@"en":@"es")]];
+        if (!self.ownedServer.isRunning) {
+        _localPort=[BCAIModels availablePort];
+        if (!_localPort) { *error=BCTr(@"No se pudo reservar un puerto local para la IA."); return 0; }
+            NSTask *t = [BCAIModels launchServer:bin arguments:@[@"-m", model, @"--host", @"127.0.0.1", @"--port", @(_localPort).stringValue, @"-t", @"4", @"-l", (BCUsesEnglish()?@"en":@"es")]];
             if (!t) { *error = BCTr(@"No se pudo arrancar whisper-server."); return 0; }
-            _task = t;
+            self.ownedServer = t;
         }
-        for (int i = 0; i < 60 && _task.isRunning; i++) {   // hasta 30 s
-            if ([self healthy:kOwnPort]) return kOwnPort;
+        for (int i = 0; i < 60 && self.ownedServer.isRunning; i++) {   // hasta 30 s
+            if ([self healthy:_localPort]) return _localPort;
             [NSThread sleepForTimeInterval:0.5];
         }
         *error = BCTr(@"El reconocimiento de voz no respondió a tiempo."); return 0;
@@ -220,7 +224,12 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
     }];
 }
 // Envía el WAV a whisper-server. done se llama en cualquier hilo.
-- (void)inference:(NSData *)wav done:(void (^)(NSString *, NSString *))finish {
+- (void)inference:(NSData *)wav done:(void (^)(NSString *, NSString *))callback {
+    _requests++;
+    void (^finish)(NSString *,NSString *)=^(NSString *text,NSString *err){
+        dispatch_async(dispatch_get_main_queue(),^{self->_requests--;self->_lastUse=CACurrentMediaTime();});
+        callback(text,err);
+    };
     if ([BCAssistant productionIsLive]) { finish(nil, [self unavailableReason]); return; }
     _lastUse = CACurrentMediaTime();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -251,11 +260,23 @@ static NSString *const kDictKey = @"BCVoiceDictionary";
         }] resume];
     });
 }
-- (void)shutdown { if (_task.isRunning) [_task terminate]; _task = nil; }
+- (void)shutdown { NSTask *task=self.ownedServer; self.ownedServer=nil; if(task.isRunning) [task terminate]; }
+- (void)prepareIfPinned {
+    if (BCAIModels.idleMinutes || _preparing || self.ownedServer.isRunning || _transcribing || _listening || _partialBusy || _requests ||
+        [BCAssistant productionIsLive] || CACurrentMediaTime()<_nextWarm || !BCAIModels.whisperPath)return;
+    _preparing=YES; _nextWarm=CACurrentMediaTime()+30;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0), ^{
+        NSString *err=nil;
+        if (![BCAssistant productionIsLive] && !BCAIModels.idleMinutes) (void)[self readyPort:&err];
+        dispatch_async(dispatch_get_main_queue(),^{self->_preparing=NO;self->_lastUse=CACurrentMediaTime();});
+    });
+}
 - (void)watchdog {
+    [self prepareIfPinned];
+    NSInteger delay=BCAIModels.idleMinutes;
     if (_listening && [BCAssistant productionIsLive]) [self cancel];
-    if (!_task.isRunning) return;
-    if ([BCAssistant productionIsLive] || (!_transcribing && !_listening && CACurrentMediaTime() - _lastUse > 600)) [self shutdown];
+    if (!self.ownedServer.isRunning) return;
+    if ([BCAssistant productionIsLive] || (delay && !_preparing && !_requests && !_partialBusy && !_transcribing && !_listening && CACurrentMediaTime() - _lastUse >= delay*60)) [self shutdown];
 }
 @end
 

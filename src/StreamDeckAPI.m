@@ -137,6 +137,7 @@ static NSDictionary *bad(NSString *m) { return @{@"ok":@NO, @"error":m, @"code":
         NSString *match = nil; for (NSString *a in self.allActions) if ([a caseInsensitiveCompare:name] == NSOrderedSame) match = a;
         if (!match) return bad([NSString stringWithFormat:BCTr(@"Acción desconocida: %@"), name]);
         if (!self.perform) return bad(BCTr(@"La mesa aún no está lista."));
+        if([BCMarkerActions() containsObject:match] && !e.recording && !e.multicorderActive)return bad(BCTr(@"Inicia REC o MultiCorder para marcar momentos."));
         self.perform(match); return okMsg(match);
     }
     if ([path isEqual:@"/api/entrada"]) {

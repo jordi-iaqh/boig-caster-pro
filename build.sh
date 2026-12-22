@@ -17,6 +17,7 @@ ditto "$ROOT/resources/Stingers" "$OUT/Contents/Resources/Stingers"
 ditto "$ROOT/resources/LUTs" "$OUT/Contents/Resources/LUTs"
 rm -rf "$OUT/Contents/Resources/Rotulos"; ditto "$ROOT/resources/Rotulos" "$OUT/Contents/Resources/Rotulos"
 cp "$ROOT/resources/BoigCaster.icns" "$ROOT/resources/grade.effect" "$ROOT/resources/GuestHost.html" "$ROOT/resources/GuestFrames.js" "$ROOT/resources/ReturnHost.html" "$ROOT/resources/ReturnAudio.js" "$ROOT/resources/Web/"* "$OUT/Contents/Resources/"
+cp "$ROOT/../../Skills/boig-caster-shorts/SKILL.md" "$OUT/Contents/Resources/Shorts.md"
 cp "$ROOT/i18n/ProEnglish.json" "$OUT/Contents/Resources/"
 for lang in es en; do
   mkdir -p "$OUT/Contents/Resources/$lang.lproj"
@@ -62,6 +63,12 @@ MUX_BUILD="$ROOT/build/sequence-mux"
 mkdir -p "$MUX_BUILD"
 cp "$MUX_SRC/mp4-mux.c" "$MUX_SRC/mp4-output.c" "$MUX_BUILD/"
 patch -s -d "$MUX_BUILD" -p1 < "$ROOT/sequence-mux.patch"
+# App-private VideoToolbox module. Leave the vendor and system plugins intact.
+cp "$SRC/plugins/mac-videotoolbox/encoder.c" "$MUX_BUILD/encoder.c"
+patch -s -d "$MUX_BUILD" -p1 < "$ROOT/sequence-vt.patch"
+clang -target arm64-apple-macos13.0 -bundle -O2 -DENABLE_HEVC -I"$ROOT/include" -I"$SRC/libobs" -F"$V/obs33/Frameworks" -framework libobs \
+  -framework Cocoa -framework CoreMedia -framework CoreVideo -framework VideoToolbox -framework AVFoundation \
+  "$MUX_BUILD/encoder.c" -o "$OUT/Contents/PlugIns/mac-videotoolbox.plugin/Contents/MacOS/mac-videotoolbox"
 MUX_OBJECTS=()
 for unit in "$MUX_BUILD/mp4-mux.c" "$MUX_BUILD/mp4-output.c" "$MUX_SRC/rtmp-hevc.c" "$MUX_SRC/rtmp-av1.c" \
   "$SRC/shared/opts-parser/opts-parser.c" "$SRC/shared/bpm/bpm.c" "$SRC/deps/libcaption/src/"{caption,cea708,eia608,eia608_charmap,eia608_from_utf8,mpeg,utf8,xds}.c; do
@@ -79,11 +86,29 @@ SWIFT_LIBS=(-L"$(xcrun --show-sdk-path)/usr/lib/swift" -L"$(dirname "$(xcrun -f 
 # para que la comprobación de integridad de la licencia lo acepte (además del certificado local).
 DEVID=$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application:/ {print $2; exit}')
 DEVTEAM=$(echo "$DEVID" | sed -nE 's/.*\(([A-Z0-9]{10})\)$/\1/p')
+# Local clip seeking. Build against the same FFmpeg major as the isolated OBS runtime.
+CLIP_SRC="$SRC/shared/media-playback"
+CLIP_BUILD="$ROOT/build/native/clip"
+CLIP_FF="$SRC/plugins/obs-ffmpeg"
+FF_INCLUDE="${BC_FFMPEG_INCLUDE:-/opt/homebrew/opt/ffmpeg@8/include}"
+[[ -f "$FF_INCLUDE/libavformat/avformat.h" ]] || { echo 'Faltan las cabeceras de FFmpeg 8 (BC_FFMPEG_INCLUDE)' >&2; exit 1; }
+mkdir -p "$CLIP_BUILD"
+cp "$CLIP_SRC/media-playback/media.c" "$CLIP_FF/obs-ffmpeg-source.c" "$CLIP_BUILD"
+(cd "$CLIP_BUILD" && patch -sf -p0 < "$ROOT/clip-seek.patch")
+for unit in "$CLIP_BUILD/media.c" "$CLIP_BUILD/obs-ffmpeg-source.c" "$CLIP_SRC"/media-playback/{decode,cache,media-playback}.c; do
+  object="$CLIP_BUILD/${unit:t:r}.o"
+  clang -target arm64-apple-macos13.0 -O2 -fvisibility=hidden -Wno-deprecated-declarations \
+    -I"$ROOT/include" -I"$SRC/libobs" -I"$CLIP_SRC" -I"$CLIP_SRC/media-playback" -I"$CLIP_FF" -I"$FF_INCLUDE" \
+    -c "$unit" -o "$object"
+  MUX_OBJECTS+=("$object")
+done
+MUX_OBJECTS+=(-L"$V/obs33/Frameworks" -lavformat -lavcodec -lavutil -lswscale -lavdevice)
+
 if [[ -n "$DEVTEAM" && "${BC_CFLAGS:-}" == *BC_RELEASE* ]]; then BC_CFLAGS="${BC_CFLAGS} -DBC_TEAM_ID=\"$DEVTEAM\""; fi
 clang -target arm64-apple-macos13.0 -Werror=unguarded-availability-new -fobjc-arc -O2 -g -Wall -Wno-deprecated-declarations -Wno-unused-function -Wno-missing-braces -Wno-gnu-folding-constant ${=BC_CFLAGS:-} \
   -I"$ROOT/include" -I"$SRC/libobs" \
   -F"$V/obs33/Frameworks" -framework libobs \
-  -framework Cocoa -framework WebKit -framework QuartzCore -framework AVFoundation -framework CoreMediaIO -framework CoreVideo -framework CoreMedia -framework CoreAudio -framework CoreMIDI -framework AudioToolbox -framework Security -framework Network -framework IOKit -framework UniformTypeIdentifiers -framework PDFKit -framework Speech -framework CryptoKit -framework SystemExtensions -lz "${SWIFT_LIBS[@]}" \
+  -framework Cocoa -framework WebKit -framework Vision -framework MediaToolbox -framework AVKit -framework VideoToolbox -framework QuartzCore -framework AVFoundation -framework CoreMediaIO -framework CoreVideo -framework CoreMedia -framework CoreAudio -framework CoreMIDI -framework AudioToolbox -framework Security -framework Network -framework IOKit -framework UniformTypeIdentifiers -framework PDFKit -framework Speech -framework CryptoKit -framework SystemExtensions -lz "${SWIFT_LIBS[@]}" \
   -Wl,-rpath,@executable_path/../Frameworks \
   "$ROOT"/src/*.m "$ROOT/build/native/LicenseCrypto.o" "$ROOT/thirdparty/deepfilternet/libdf.a" -framework Accelerate "${MUX_OBJECTS[@]}" -o "$ROOT/build/native/MesaRealizacion"
 mkdir -p "$OUT/Contents/Helpers"

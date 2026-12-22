@@ -12,7 +12,34 @@ void BCRegisterSoloMonitor(void) {
     info.output_flags|=OBS_SOURCE_DO_NOT_SELF_MONITOR;
     obs_register_source(&info);
 }
-typedef struct { obs_source_t *sink; _Atomic(float) gain; } BCCue;
+// Track arrivals against real playback time. Never touch the source or the REC mix.
+#include <util/platform.h>
+typedef struct { obs_source_t *sink; _Atomic(float) gain; uint64_t last, queued; } BCCue;
+static void discardAudio(obs_source_t *sink) {
+    if(!sink)return;
+    calldata_t stopped={0};
+    calldata_set_ptr(&stopped,"source",sink);
+    signal_handler_signal(obs_source_get_signal_handler(sink),"media_stopped",&stopped);
+    calldata_free(&stopped);
+}
+static bool cueBehind(BCCue *tap,uint64_t now,uint32_t frames) {
+    uint64_t elapsed=now-tap->last;
+    bool gap=tap->last && elapsed>250000000ULL;
+    tap->last=now;
+    tap->queued=(tap->queued>elapsed ? tap->queued-elapsed : 0)+audio_frames_to_ns(48000,frames);
+    if(!gap && tap->queued<200000000ULL)return false;
+    tap->queued=0;
+    return true;
+}
+#if defined(BC_STRESS_TEST) && !defined(BC_RELEASE)
+BOOL BCTestCue(void){
+    BCCue c={0};
+    for(int i=1;i<=500;i++)if(cueBehind(&c,10000000ULL*i,480))return NO;
+    if(!cueBehind(&c,11000000000ULL,480))return NO;
+    for(int i=1;i<30;i++)if(cueBehind(&c,11000000000ULL+i,480))return YES;
+    return NO;
+}
+#endif
 static void routeSolo(void *context,obs_source_t *src,const struct audio_data *data,bool muted) {
     BCCue *tap=context;
     if(!data->data[0]) return;
@@ -26,6 +53,7 @@ static void routeSolo(void *context,obs_source_t *src,const struct audio_data *d
             if(gain==1) out.data[ch]=(const uint8_t *)p;
             else {for(uint32_t n=0;n<count;n++)buffer[ch][n]=p[n]*gain;out.data[ch]=(const uint8_t *)buffer[ch];}
         }
+        if(cueBehind(tap,os_gettime_ns(),count))discardAudio(tap->sink);
         obs_source_output_audio(tap->sink,&out);
     }
 }
@@ -49,6 +77,7 @@ static void routeSolo(void *context,obs_source_t *src,const struct audio_data *d
     return self;
 }
 - (obs_source_t *)monitorSource{return _tap.sink;}
+- (void)discardBacklog { discardAudio(_tap.sink); }
 - (void)setGain:(float)gain {atomic_store_explicit(&_tap.gain,gain,memory_order_relaxed);}
 - (void)dealloc {
     if(_source){obs_source_remove_audio_capture_callback(_source,routeSolo,&_tap);obs_source_release(_source);}
@@ -64,7 +93,7 @@ static void routeSolo(void *context,obs_source_t *src,const struct audio_data *d
 
 // ── Escucha de un bus: la mezcla sale de libobs (audio_output_connect) y entra en una fuente
 // privada con monitorización, como la escucha de una entrada. La fuente no va a ninguna pista.
-typedef struct { obs_source_t *sink; _Atomic(float) gain; } BCBusTap;
+typedef BCCue BCBusTap;
 static void routeBus(void *context,size_t mix,struct audio_data *data) {
     BCBusTap *tap=context;
     if(!data->data[0]) return;
@@ -78,6 +107,7 @@ static void routeBus(void *context,size_t mix,struct audio_data *data) {
             for(uint32_t n=0;n<count;n++)buffer[ch][n]=p[n]*gain;
             out.data[ch]=(const uint8_t *)buffer[ch];
         }
+        if(cueBehind(tap,os_gettime_ns(),count))discardAudio(tap->sink);
         obs_source_output_audio(tap->sink,&out);
     }
 }
@@ -99,6 +129,7 @@ static void routeBus(void *context,size_t mix,struct audio_data *data) {
     _connected=audio_output_connect(obs_get_audio(),_mix,&conv,routeBus,&_tap);
     return _connected?self:nil;
 }
+- (void)discardBacklog { discardAudio(_tap.sink); }
 - (void)setGain:(float)gain {atomic_store_explicit(&_tap.gain,gain,memory_order_relaxed);}
 - (void)dealloc {
     if(_connected) audio_output_disconnect(obs_get_audio(),_mix,routeBus,&_tap);
