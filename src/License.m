@@ -1,5 +1,6 @@
 #import "BCLanguage.h"
 #import "License.h"
+#import "BCTrialOffer.h"
 #import "Engine.h"
 #import "Theme.h"
 #import <IOKit/IOKitLib.h>
@@ -192,7 +193,10 @@ static NSString *BCNormalizeLicense(NSString *s)
     // DJ: el servidor sabe en qué punto de la prueba está cada licencia (57 $ los 15 primeros días, 147 $ después).
     NSString *lic = gDJ ? BCLicense.shared.licenseKey : nil;
     if (lic.length) return [NSString stringWithFormat:@"%@/comprar?l=%@", BCServer(), [lic stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet]];
-    return gDJ ? kBuyURLDJ : (BCUsesEnglish() ? @"https://boigcaster.iahoraquehago.com/en/#precio" : kBuyURLPro);
+    if (gDJ) return kBuyURLDJ;
+    BOOL english = BCUsesEnglish();
+    return BCTrialOfferURL([BCLicense.shared storedCertificate], english,
+                           english ? @"https://boigcaster.iahoraquehago.com/en/#precio" : kBuyURLPro);
 }
 - (NSString *)licenseKey { id l = [self storedCertificate][@"lic"]; return [l isKindOfClass:NSString.class] ? l : nil; }
 
